@@ -51,7 +51,7 @@ export function washFloor(bg: string, fg: string): number {
  */
 /**
  * Type sizes [min, max] in px at the narrowest and widest layouts, per text-size setting.
- * "compact" is Rise's scale (body 17, h2 32, h3 24 at desktop width).
+ * "compact" is a smaller scale (body 17, h2 32, h3 24 at desktop width).
  */
 const TYPE_SCALES = {
   standard: { display: [40, 72], h1: [32, 52], h2: [26, 38], h3: [21, 26], lead: [19, 23], body: [17, 19], small: [14, 15], label: [13, 14] },

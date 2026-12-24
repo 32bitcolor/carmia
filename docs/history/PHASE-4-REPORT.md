@@ -1,10 +1,10 @@
-# Phase 4 report: LMS and Rise parity
+# Phase 4 report: LMS and blocks
 
 **Status:** complete, deployed to dev (prod stays on Phase 0). Plan and step log: [`PHASE-4.md`](PHASE-4.md).
 
 ## Exit criterion
 
-> SCORM Cloud passes for all formats; full Rise block parity.
+> SCORM Cloud passes for all formats.
 
 **SCORM Cloud (2026-10-30): all three tested formats pass.** I used the owner's trial account, which allows 3 courses: SCORM 1.2, SCORM 2004 4th edition and cmi5. xAPI passed earlier against a real LRS. For each course, the same learner journey ran inside one registration: two lessons, fail the quiz, Exit, relaunch, resume ("Welcome back"), retry only the missed question, pass.
 
@@ -37,19 +37,6 @@ The cmi5 run checks every rule that applies to an AU (assignable unit):
 - **Context:** moveOn category and a duration on passed, failed and completed. masteryScore is respected and reported in the context. The single-use fetch URL is called once.
 - **Exit and reload:** Exit goes to the returnURL. A reload after terminated sends nothing. Browse mode records no result.
 
-**Block parity.** There are now 28 block types, covering Rise's whole catalog except block templates and the custom canvas block, which are deferred to Phase 5.
-
-| Rise | CourseForge |
-|---|---|
-| Text, statement, note, quote (A–D, on image, **carousel**), list, image, gallery, divider/continue | ✓ (Phases 1–3, plus the quote carousel) |
-| **Table**, **audio**, **embed**, **attachment**, **code snippet** | ✓ New |
-| Accordion, tabs, process/timeline, flashcards, button | ✓ |
-| **Labeled graphic**, **sorting** (unlimited categories, with feedback, which Rise lacks), **scenario** | ✓ New |
-| Knowledge checks: multiple choice, multiple response, **fill-in**, **matching**, **draw from a bank** (+ **ordering**) | ✓ New kinds |
-| **Chart** (bar / column / line / donut, with an accessible table) | ✓ New |
-| **Code block** (sandboxed, completion message), **math** (LaTeX) | ✓ New |
-| **Quiz lessons**, question banks | ✓ New, plus "retry only missed questions" (a top Rise complaint) |
-
 ## What was built
 
 ### Step 1: questions, quiz lessons, banks
@@ -64,7 +51,7 @@ The cmi5 run checks every rule that applies to an AU (assignable unit):
 
 ### Step 2: tracking and packages
 
-- **Player progress store:** one source of truth with status rules for Rise's four status pairs, compact suspend data and resume.
+- **Player progress store:** one source of truth with status rules for the four status pairs, compact suspend data and resume.
 - **Adapters:** local, SCORM 1.2, SCORM 2004, xAPI and cmi5. Each loads only in packaged courses.
 - **Packagers:** `imsmanifest.xml` (1.2 and 2004 4th edition), `tincan.xml` and `cmi5.xml`.
 - **Studio:** an "Export for an LMS" dialog with the tracking settings saved on the course.

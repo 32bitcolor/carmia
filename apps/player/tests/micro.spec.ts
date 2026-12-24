@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { settled } from "./steady.ts";
 
-// Microlearning (Rise's one-page course type) and stepped pacing (one block at a time).
+// Microlearning and stepped pacing (one block at a time).
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const text = (id: string, body: string) => ({ id, type: "text", variant: "paragraph", content: { body: `<p>${body}</p>` } });
 const kc = { id: "q1", type: "knowledge-check", variant: "default", content: { kind: "single", question: "<p>Which is right?</p>", choices: [{ id: "a", text: "Right", correct: true }, { id: "b", text: "Wrong" }] } };

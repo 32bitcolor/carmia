@@ -8,7 +8,7 @@ import { useMemo, useRef, useState } from "react";
 import { useDialog } from "../use-dialog";
 
 /**
- * Course-wide find and replace (Rise's Find and replace): titles, headings, body text, items and captions.
+ * Course-wide find and replace: titles, headings, body text, items and captions.
  * Ids, links and file paths are never touched. Results list every match; Replace all is one undo step.
  */
 export function FindReplaceDialog({ doc, course, readOnly, onShow, onClose }: { doc: Y.Doc; course: Course; readOnly: boolean; onShow: (hit: FindHit) => void; onClose: () => void }) {

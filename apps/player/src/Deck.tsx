@@ -25,7 +25,7 @@ function checkpointBlock(slide: Slide): string | null {
 const QuizView = lazy(() => import("@carmia/blocks/quiz").then((m) => ({ default: m.QuizView })));
 
 /**
- * Training Deck (course format "deck", Rise's Training Deck). A title slide from the cover, then one slide per
+ * Training Deck (course format "deck"). A title slide from the cover, then one slide per
  * block (blocks with style.joinNext share a slide); lessons are sections; a quiz lesson is one slide. Slides are
  * laid out at 1280×720 and zoomed to fit the window; on a narrow or upright screen they reflow instead. The
  * presenter view (a second window) shows the speaker notes, the next slide and a timer, and follows along.

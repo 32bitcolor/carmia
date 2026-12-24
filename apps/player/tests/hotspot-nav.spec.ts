@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { settled } from "./steady.ts";
 
-// Labeled graphic: like Rise, an open marker's card has previous / next arrows that step through the
+// Labeled graphic: an open marker's card has previous / next arrows that step through the
 // markers (wrapping round), and the arrow keys do the same; on a marker with no card open they move focus.
 const fixture = {
   id: "hotspot-nav",

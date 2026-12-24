@@ -175,7 +175,7 @@ describe("Rise interactive blocks, in every export format", async () => {
     const cat = (t: string) => b[3]!.content.categories.find((c: { title: string }) => c.title === t).id;
     expect(b[3]!.content.items.map((i: { text: string; categoryId: string }) => [i.text, i.categoryId])).toEqual([["Apple", cat("Fruit")], ["Carrot", cat("Vegetable")], ["Pear", cat("Fruit")]]);
     expect(b[5]!.content.html).toBe("<p>Custom widget</p>");
-    // A real Rise survey export (all six question types), not a guess.
+    // All six survey question types.
     const sv = b[6]!.content;
     expect(sv.title).toBe("Import test survey");
     expect(sv.questions.map((q: { kind: string }) => q.kind)).toEqual(["scale", "short", "sentiment", "choice", "multi", "long"]);
@@ -281,7 +281,7 @@ describe("Rise block format settings", async () => {
 });
 
 describe("Rise progress indicator style (a course's menu)", async () => {
-  // Values from Rise's own theme save: Circular Fill, Incomplete/Complete, None.
+  // Circular Fill, Incomplete/Complete, None.
   for (const [rise, carmia] of [["CIRCULAR_FILL", "ring"], ["INCOMPLETE_COMPLETE", "check"], ["NONE", "none"]] as const) {
     it(`${rise} becomes ${carmia}`, async () => {
       const data = structuredClone(riseInteractive) as { course: { theme: Record<string, unknown> } };
@@ -355,7 +355,7 @@ describe("Rise layout variants (names as Rise stores them)", async () => {
   });
 });
 
-describe("Rise parity details (Dec 2026)", () => {
+describe("Rise block details", () => {
   it("keeps timeline dates, flashcard side types (a side without one is text only, as Rise shows it), and marker media/icons", async () => {
     const img = { image: { key: "rise/x/a.png", originalUrl: "a.png" } };
     const course = {
@@ -389,7 +389,7 @@ describe("Rise parity details (Dec 2026)", () => {
   });
 });
 
-describe("Rise parity review (2026-12-09)", () => {
+describe("Rise block settings", () => {
   it("keeps image size, embed border and zoom on click for panels and markers", () => {
     const img = { image: { key: "rise/x/a.png", originalUrl: "a.png" } };
     const course = {
@@ -458,7 +458,7 @@ describe("Rise scenario start card and chat style", () => {
   });
 });
 
-describe("Rise knowledge checks whose correct / corrects hold answer text (seen in a real course)", () => {
+describe("Rise knowledge checks whose correct / corrects hold answer text", () => {
   // Rise kept the answers' text in `corrects`, one entry stale after an edit; the per-answer flags were current.
   const answers = [
     { id: "j", title: '<div data-editor-id="e"><p>Scoped access through a Jump Server</p></div>', correct: true },
@@ -494,7 +494,7 @@ describe("Rise knowledge checks whose correct / corrects hold answer text (seen 
   });
 });
 
-describe("Rise blocks drawn as Rise draws them (from a real export of every block, 2026-12-17)", () => {
+describe("Rise blocks drawn as Rise draws them", () => {
   const img = (key: string) => ({ image: { key, originalUrl: key } });
   const quote = (variant: string, settings: Record<string, unknown> = {}) => ({
     id: `q${variant}`,

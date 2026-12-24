@@ -11,7 +11,7 @@ export const metadata = { title: "Question results" };
 
 const LABEL: Record<string, string> = { web: "Share link", lti: "LMS link (LTI)", scorm12: "SCORM 1.2", scorm2004: "SCORM 2004", xapi: "xAPI", cmi5: "cmi5" };
 
-/** How learners did on each knowledge check and quiz question (Rise's question analytics), most-missed first. */
+/** How learners did on each knowledge check and quiz question, most-missed first. */
 export default async function QuestionResultsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ link?: string }> }) {
   const user = await requireUser();
   const { id } = await params;

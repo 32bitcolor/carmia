@@ -33,7 +33,7 @@ function Inserter({ index, open, setOpen, onPick, onPickTemplate, always, where 
         <Plus size={14} strokeWidth={2.5} />
         {always && <span>Add block</span>}
       </button>
-      {/* The block library docks to the window's left edge (as in Rise), not under the button: always the same place,
+      {/* The block library docks to the window's left edge, not under the button: always the same place,
           never below the fold, and it leaves the insertion line in view. A portal, so canvas stacking contexts can't clip it. */}
       {open &&
         createPortal(

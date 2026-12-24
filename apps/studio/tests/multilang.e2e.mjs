@@ -1,4 +1,4 @@
-// Multi-language publishing (Rise parity, audit 2026-12-21 gap 1): a course and its French and Arabic
+// Multi-language publishing: a course and its French and Arabic
 // translations published together. MCP: export_course (website, SCORM 1.2, cmi5) with languages, errors for
 // unknown languages and for a translation, share link with languages, publish with a new set. The exported
 // website opens from disk: the picker preselects the browser's language, the menu switches language (Arabic

@@ -15,7 +15,7 @@ import { PUBLIC_URL } from "./public-url";
 import { sha256 } from "./hash";
 
 /*
- * Share links (Rise's Quick Share): a public web link to the published course, built on live packages
+ * Share links: a public web link to the published course, built on live packages
  * (standard "web"), so "Publish update", turning it off, progress and survey results work the same way.
  * Optionally a guestbook asks learners for their name (and email) first: then results show who did what.
  * Guest names and emails are personal data: they're only shown to owners and the link's creator, and

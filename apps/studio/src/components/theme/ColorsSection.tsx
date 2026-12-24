@@ -36,7 +36,7 @@ function Well({ label, value, onChange, disabled }: { label: string; value: stri
 
 /**
  * Colors: the theme color (presets or any color), an accent, light or dark appearance, the text on the
- * theme color (Rise's Contrast: Auto, Light, Dark, solved to pass AA), and the brand colors every color
+ * theme color, and the brand colors every color
  * picker offers.
  */
 export function ColorsSection({ theme, tokens, at, locked, modeLocked }: { theme: ThemeSettings; tokens: ThemeTokens; at: (path: (string | number)[], value: unknown) => void; locked: boolean; modeLocked: boolean }) {

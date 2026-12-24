@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { settled, steady } from "./steady.ts";
 
-// Rise-parity features (Dec 2026): survey, subheadings, timeline dates, flashcard sides, marker icons
+// Block features (Dec 2026): survey, subheadings, timeline dates, flashcard sides, marker icons
 // and media, custom accent colors on buttons/dividers/notes, lesson links, progress style.
 const img = { src: "/golden/desk.jpg", alt: "A desk" };
 const fixture = {

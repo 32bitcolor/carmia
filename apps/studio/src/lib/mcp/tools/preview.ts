@@ -144,7 +144,7 @@ export function registerPreviewTools({ user, agent, server, tool, live, assertCo
     {
       title: "Get format presets",
       description:
-        "The organization's format presets (Rise's format presets): per format (course, microlearning, deck), the settings new content starts with: theme choices (preset, mode, motion, textSize), cover, navigation, lessonHeader, animateBlocks and blockDefaults. create_course and the studio's New course apply them; imports and duplicates don't. Also says who may change them and whether you can.",
+        "The organization's format presets: per format (course, microlearning, deck), the settings new content starts with: theme choices (preset, mode, motion, textSize), cover, navigation, lessonHeader, animateBlocks and blockDefaults. create_course and the studio's New course apply them; imports and duplicates don't. Also says who may change them and whether you can.",
       annotations: { readOnlyHint: true },
     },
     async () => {
@@ -183,7 +183,7 @@ export function registerPreviewTools({ user, agent, server, tool, live, assertCo
     {
       title: "Set block defaults",
       description:
-        "Replace a course's block defaults (Rise's block defaults): { <block type>: { variant?, surface?, background?, width?, paddingTop?, paddingBottom?, headingSpacing?, corners?, entrance? } }. New blocks of that type start with them (add_blocks fills them in where your block doesn't say). apply_to_existing: block types whose blocks already in the course take the new defaults too (one undoable change). {} clears them.",
+        "Replace a course's block defaults: { <block type>: { variant?, surface?, background?, width?, paddingTop?, paddingBottom?, headingSpacing?, corners?, entrance? } }. New blocks of that type start with them (add_blocks fills them in where your block doesn't say). apply_to_existing: block types whose blocks already in the course take the new defaults too (one undoable change). {} clears them.",
       inputSchema: { course_id: z.string(), block_defaults: z.record(z.string(), z.record(z.string(), z.unknown())), apply_to_existing: z.array(z.string()).default([]) },
     },
     async ({ course_id, block_defaults, apply_to_existing }: { course_id: string; block_defaults: Record<string, unknown>; apply_to_existing: string[] }) => {

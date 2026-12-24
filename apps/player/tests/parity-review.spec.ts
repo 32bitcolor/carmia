@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { settled } from "./steady.ts";
 
-// Rise parity review (2026-12-09): zoom on click for item images, image-text image size, embed border.
+// Zoom on click for item images, image-text image size, embed border.
 const img = { src: "/golden/desk.jpg", alt: "A desk" };
 const fixture = {
   id: "parity-review",

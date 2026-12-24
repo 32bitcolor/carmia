@@ -168,7 +168,7 @@ export function lmsConfig(): LmsConfig | null {
 }
 
 /**
- * Rise's "Only load in LMS": true when the course is an LMS package that requires an LMS
+ * True when the course is an LMS package that requires an LMS
  * (tracking.lmsOnly) but was opened without one (no SCORM API, no xAPI/cmi5 launch parameters).
  */
 export async function blockedOutsideLms(course: Course): Promise<boolean> {
@@ -183,7 +183,7 @@ export async function blockedOutsideLms(course: Course): Promise<boolean> {
 }
 
 /**
- * Share links without a guestbook: learners may turn off the anonymous reports (Rise's analytics notice).
+ * Share links without a guestbook: learners may turn off the anonymous reports.
  * "ask" until they choose; a browser sending Global Privacy Control starts out of it. The choice is kept per
  * link in this browser. Guestbook links skip this: learners there sign in to be recorded.
  */

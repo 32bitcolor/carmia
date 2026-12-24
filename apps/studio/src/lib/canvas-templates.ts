@@ -3,8 +3,7 @@ import { arrow, canvas, centered, el, fade, img, pill, rise } from "./canvas-kit
 import { MORE_CANVAS_TEMPLATES } from "./canvas-templates-more";
 
 /**
- * Built-in canvas layouts, one for every kind in Rise's custom-block template gallery (same 13 categories,
- * our own designs and wording). The rest are in canvas-templates-more.ts. Each is an ordinary canvas block; instantiate() gives it fresh ids and keeps
+ * Built-in canvas layouts, in 13 categories. The rest are in canvas-templates-more.ts. Each is an ordinary canvas block; instantiate() gives it fresh ids and keeps
  * trigger references pointing at the right elements.
  */
 export const CANVAS_CATEGORIES = [

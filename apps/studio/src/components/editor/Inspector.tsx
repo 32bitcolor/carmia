@@ -72,7 +72,7 @@ function CornersControl({ value, corners, onChange }: { value?: number; corners?
   );
 }
 
-/** Padding for one side: a theme step, or an exact number of pixels (0–200, like Rise's custom padding). */
+/** Padding for one side: a theme step, or an exact number of pixels (0–200). */
 function PaddingControl({ side, value, onChange }: { side: "Top" | "Bottom"; value: number | (typeof SPACING)[number]; onChange: (v: number | (typeof SPACING)[number]) => void }) {
   const custom = typeof value === "number";
   return (

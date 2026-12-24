@@ -1,6 +1,6 @@
-# Phase 4: LMS and Rise parity
+# Phase 4: LMS and blocks
 
-**Exit criterion (plan §2.11):** SCORM 1.2, SCORM 2004, xAPI and cmi5 packages pass in a real LMS / LRS, and full Rise block parity.
+**Exit criterion (plan §2.11):** SCORM 1.2, SCORM 2004, xAPI and cmi5 packages pass in a real LMS / LRS.
 
 ## Steps
 

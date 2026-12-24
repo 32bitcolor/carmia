@@ -63,7 +63,7 @@ export function mergeStoryline(prev: StorylineResult | undefined, next: Storylin
 }
 
 /**
- * The status rules (Rise-compatible status pairs):
+ * The status rules:
  *   completed/incomplete · passed/incomplete · passed/failed · completed/failed
  * "Complete" means the lesson threshold is met (completeBy lessons), the
  * deciding quiz is passed (completeBy quiz), or the deciding Storyline block

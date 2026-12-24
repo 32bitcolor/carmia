@@ -1,4 +1,4 @@
-// Training Deck slide editor (Rise's deck editor): MCP manage_slides (list, add, add onto a slide, move, duplicate,
+// Training Deck slide editor: MCP manage_slides (list, add, add onto a slide, move, duplicate,
 // delete, set_notes) keeps slides whole; the editor opens a deck one slide at a time with a strip and the notes
 // underneath (axe), moves with ←/→, Page Up/Down, Home/End and across sections, writes the slide's notes, resizes the
 // notes (remembered after a reload), adds a slide from the block library, adds a block onto a slide, duplicates,

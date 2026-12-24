@@ -60,7 +60,7 @@ function catalog(course: Course, into: Map<string, Where>) {
 }
 
 /**
- * How learners did on each knowledge check and quiz question (Rise's question analytics), from the
+ * How learners did on each knowledge check and quiz question, from the
  * course's share links and live packages, or one of them. Most-missed first: by first-try success.
  */
 export async function questionResults(courseId: string, packageId?: string): Promise<QuestionResults> {

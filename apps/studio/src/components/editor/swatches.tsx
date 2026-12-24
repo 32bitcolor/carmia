@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react";
 
 /**
- * Brand colors offered in every color picker (Rise's brand "additional colors"): the course's swatches,
+ * Brand colors offered in every color picker: the course's swatches,
  * which applying a brand kit fills from its palette. Provided by the course editor.
  */
 export const SwatchesContext = createContext<string[]>([]);

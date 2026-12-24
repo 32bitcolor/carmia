@@ -1,4 +1,4 @@
-// Reviewer text suggestions (Rise parity, audit 2026-12-21 gap 8): a native speaker reviews a French
+// Reviewer text suggestions: a native speaker reviews a French
 // translation, suggests new wording for a block (the review room's "Suggest new wording", axe), the team applies
 // it from the editor's Comments panel with one click (axe) and the translation changes. Over the API and MCP:
 // a mismatched line count is refused, list_review_comments shows the suggestion, apply_review_suggestion

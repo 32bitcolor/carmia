@@ -16,7 +16,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * The course's design settings, like Rise's Theme panel: cover page,
+ * The course's design settings: cover page,
  * navigation, lesson headers, fonts and block animation. Starter theme and
  * brand kit stay in the top bar's theme menu.
  */

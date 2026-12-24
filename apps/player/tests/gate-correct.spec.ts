@@ -88,7 +88,7 @@ test("requireCorrect: wrong keeps it locked with Try again; right unlocks", asyn
   await expect(page.getByText("Unlocked by a correct answer.")).toBeVisible();
 });
 
-test("requireCompletion alone still unlocks on any answer, as in Rise", async ({ page }) => {
+test("requireCompletion alone still unlocks on any answer", async ({ page }) => {
   await open(page, "l2");
   const cont = page.locator(".cf-btn--continue");
   await expect(cont).toBeDisabled();

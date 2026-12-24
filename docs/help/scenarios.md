@@ -29,7 +29,7 @@ Everything on the map can also be done in the side panel, so the map works by ke
 
 ## The cast
 
-In **Cast and variables**, add characters once, with a picture per expression: neutral, happy, concerned, upset and surprised. **More expressions** adds Rise's finer poses (talking, asking, thinking, worried, confused, stressed, alarmed, angry and disappointed); a pose without its own picture uses the closest of the five, so you only add the ones you need. Rise imports bring every pose across. Each scene then picks who's speaking and how they look. Learners see the expression change, and screen readers hear it ("Maya (looks upset)").
+In **Cast and variables**, add characters once, with a picture per expression: neutral, happy, concerned, upset and surprised. **More expressions** adds finer poses (talking, asking, thinking, worried, confused, stressed, alarmed, angry and disappointed); a pose without its own picture uses the closest of the five, so you only add the ones you need. Rise imports bring every pose across. Each scene then picks who's speaking and how they look. Learners see the expression change, and screen readers hear it ("Maya (looks upset)").
 
 Each scene also has:
 

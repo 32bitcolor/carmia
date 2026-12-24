@@ -11,7 +11,7 @@ const ACCEPT = ".pdf,.docx,.pptx,.xlsx,.txt,.md,.csv,.tsv,.html,.htm,.json,.xml,
 const size = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 /**
- * Rise's Source content, MCP-first: reference files for the course (a policy, slides, a transcript). Their
+ * Source content, MCP-first: reference files for the course (a policy, slides, a transcript). Their
  * text is extracted on upload so AI assistants connected over MCP can read it (get_source_content).
  */
 export function SourceContentDialog({ courseId, readOnly, onClose }: { courseId: string; readOnly: boolean; onClose: () => void }) {

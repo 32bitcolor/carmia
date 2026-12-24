@@ -179,7 +179,7 @@ try {
 
   /* ------------------------------------------------------------------ SCORM */
 
-  // SCORM 2004 editions (Rise offers 2nd, 3rd and 4th): the manifest declares the one chosen.
+  // SCORM 2004 editions: the manifest declares the one chosen.
   if (!only || only === "scorm2004") {
     for (const [edition, version] of [["3rd", "2004 3rd Edition"], ["2nd", "CAM 1.3"]]) {
       await call("update_course", { course_id: course.id, tracking: { scormEdition: edition } });

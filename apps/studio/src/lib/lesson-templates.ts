@@ -1,7 +1,7 @@
 import { starterBlock, type BlockInput } from "@carmia/schema";
 
 /**
- * Built-in whole-lesson templates (Rise's "Add lesson → From template"). Like any template, they can also be
+ * Built-in whole-lesson templates. Like any template, they can also be
  * inserted into an existing lesson.
  */
 let seq = 0;

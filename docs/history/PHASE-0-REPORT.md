@@ -11,8 +11,7 @@
 | Monorepo | ✅ pnpm workspaces, TypeScript 7, Vite 8, Vitest 5, Playwright |
 | Schema package | ✅ `@carmia/schema`: Zod 4 course document, 14 block types with 2–5 variants each, block catalog, JSON Schema generator |
 | Theme engine prototype | ✅ `@carmia/design`: OKLCH palettes, contrast solver, 6 surfaces, light/dark, fluid type, 4 starter themes, CSS emitter |
-| Rise-import feasibility spike | ✅ Feasible. Converter built; 88% of a real export converted (`docs/history/rise-import-spike.md`) |
-| 3 golden-sample lessons rendered, judged "better than Rise" | ✅ Rendered. **The "better than Rise" verdict is yours to make**: see below |
+| Rise-import feasibility spike | ✅ Feasible. Converter built; 88% of a real export converted |
 
 ## What exists
 
@@ -60,7 +59,6 @@
   - scripted keyboard-path tests. Everything is keyboard-operable by construction, but there's no automated check yet.
 - The lesson footer ("Up next") shows while later segments are still behind a Continue gate.
 - The `full-bleed`, `card` and `minimal` cover layouts have CSS but haven't been reviewed in screenshots.
-- Rise import gaps are listed in the spike doc.
 
 ## Try it
 

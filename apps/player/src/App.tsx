@@ -155,7 +155,7 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   const markDone = useCallback((id: string) => tracker.markDone(id), [tracker]);
   const resumeAt = course.lessons.find((l) => l.id === progress.location && !done.includes(l.id));
   const firstIncomplete = resumeAt ?? course.lessons.find((l) => !done.includes(l.id)) ?? course.lessons[0]!;
-  // LMS packages can skip the cover (Rise's "Hide cover page" export option).
+  // LMS packages can skip the cover.
   const coverOn = course.cover.enabled !== false && !(course.tracking.hideCover && lmsConfig());
   // Without a cover page, the course opens on the lesson to resume (or the first).
   const shown: Route = !coverOn && route.view === "cover" ? { view: "lesson", id: firstIncomplete.id } : route;
@@ -501,7 +501,7 @@ function Cover({ course, done, locked, onOpen, onStart, learnerName, onExit, not
   );
 }
 
-/** Live packages: the course was republished since the learner's last visit (Rise's "Notify learners of updates"). */
+/** Live packages: the course was republished since the learner's last visit. */
 function UpdateBanner({ reset }: { reset: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(true);
@@ -516,7 +516,7 @@ function UpdateBanner({ reset }: { reset: boolean }) {
   );
 }
 
-/** Share links: what's recorded, and a way out of it (Rise's analytics notice). */
+/** Share links: what's recorded, and a way out of it. */
 function AnalyticsNotice({ analytics }: { analytics: ShareAnalytics }) {
   const t = useT();
   const [shown, setShown] = useState<"ask" | "off" | null>(analytics.notice);
@@ -731,7 +731,7 @@ function Sidebar(p: SidebarProps) {
                   {active && <motion.span layoutId="cf-active-lesson" className="cf-lesson-link__bg" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
                   {course.navigation.progressStyle !== "none" && (
                     <span className="cf-lesson-link__ring">
-                      {/* ring: fills as the lesson goes (Rise's Circular fill); check: just incomplete / complete. */}
+                      {/* ring: fills as the lesson goes; check: just incomplete / complete. */}
                       <Ring value={done.includes(l.id) ? 1 : active && course.navigation.progressStyle !== "check" ? 0.5 : 0} />
                       {done.includes(l.id) ? <Check size="0.7em" strokeWidth={3.4} className="cf-ring__check" /> : null}
                     </span>
@@ -896,7 +896,7 @@ function LessonView({ course, lesson, index, onDone, done, onMarkDone, onNext, o
     io.observe(el);
     return () => io.disconnect();
   }, [onDone, revealed, isQuiz, manual]);
-  // Rise's quiz "Continue button style": the standard next-lesson footer after an attempt, or only the quiz's own Continue button.
+  // The quiz's continue button style: the standard next-lesson footer after an attempt, or only the quiz's own Continue button.
   const quizOpen = isQuiz && (attempts.length === 0 || (lesson.quiz!.requirePass && !attempts.some((a) => a.passed)) || lesson.quiz!.continueStyle === "button");
   const next = course.lessons[index + 1];
   const buttons = micro ? { ...course.navigation.lessonButtons, show: false } : course.navigation.lessonButtons;

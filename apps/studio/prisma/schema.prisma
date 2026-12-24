@@ -481,7 +481,7 @@ model ReviewLink {
   passwordHash String?
   expiresAt    DateTime?
   revokedAt    DateTime?
-  /// Reviewers can still open the link and read comments, but can't add any (Rise's "Disable comments").
+  /// Reviewers can still open the link and read comments, but can't add any.
   commentsOff  Boolean            @default(false)
   /// The current version's number (Review 360's versions): "Publish latest changes" adds one.
   version      Int                @default(1)
@@ -506,7 +506,7 @@ model LivePackage {
   org              Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   courseId         String
   course           Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  /// scorm12 | scorm2004 | xapi | cmi5, or web: a share link (Rise's Quick Share) learners open at /s/<token>
+  /// scorm12 | scorm2004 | xapi | cmi5, or web: a share link learners open at /s/<token>
   standard         String
   title            String
   /// SHA-256 of the URL token baked into the package.
@@ -547,7 +547,7 @@ model LivePackage {
   @@index([orgId])
 }
 
-/// One learner's submitted survey block (Rise's Survey), from a live package. Anonymous: the launch's random session id only.
+/// One learner's submitted survey block, from a live package. Anonymous: the launch's random session id only.
 model SurveyResponse {
   id            String       @id @default(cuid())
   /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
@@ -902,7 +902,7 @@ model OrgSettings {
   logoSrc                   String?
   /// When the owner finished (or skipped) the first-run setup at /welcome. Null: the home page offers to finish it.
   setupCompletedAt          DateTime?
-  /// Who can see a new course: PRIVATE (Rise-style: the author, plus sharing and team folders) or ORG (everyone).
+  /// Who can see a new course: PRIVATE or ORG (everyone).
   defaultVisibility         Visibility   @default(PRIVATE)
   /// Security
   minPasswordLength         Int          @default(10)
@@ -933,7 +933,7 @@ model OrgSettings {
   slackEvents               String[]     @default([])
   /// Image library: images not updated (screenshots: not checked) for this many days are flagged as stale.
   staleAfterDays            Int          @default(90)
-  /// Format presets (Rise's): per format (course, microlearning, deck), the settings new content starts with.
+  /// Format presets: per format (course, microlearning, deck), the settings new content starts with.
   formatPresets             Json         @default("{}")
   /// Who can change format presets: everyone (editors and owners) or owners.
   presetEditors             String       @default("everyone")
@@ -1014,7 +1014,7 @@ model Notification {
   @@index([orgId])
 }
 
-/// A saved version of a course (Rise's snapshots): named by a person, or automatic before a restore.
+/// A saved version of a course: named by a person, or automatic before a restore.
 model CourseSnapshot {
   id          String       @id @default(cuid())
   /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
@@ -1037,7 +1037,7 @@ model CourseSnapshot {
   @@index([orgId])
 }
 
-/// Course source content (Rise's Source content): reference files the team and AI agents build the course
+/// Course source content: reference files the team and AI agents build the course
 /// from. The file is kept privately (data/sources, never under /assets); its text is extracted on upload.
 model SourceFile {
   id          String       @id @default(cuid())
@@ -1155,7 +1155,7 @@ model FileComment {
   @@index([parentId])
 }
 
-/// A Training Deck presented live from the studio (Present), like Rise's "Presented in live sessions".
+/// A Training Deck presented live from the studio (Present).
 /// The presenting player reports a heartbeat with the slide on show; slides seen and the presenter view are kept.
 model DeckPresentation {
   id            String             @id @default(cuid())
@@ -1528,7 +1528,7 @@ model WebCaptureAsset {
   @@index([orgId])
 }
 
-/// Translation glossaries (Rise's Settings → Glossaries): an organization's approved translations of its
+/// Translation glossaries: an organization's approved translations of its
 /// terms per language, and terms never to translate. Authors pick one when they translate (XLIFF, MCP).
 model TranslationGlossary {
   id           String       @id @default(cuid())

@@ -56,7 +56,7 @@ export const BlockArg = z
   .describe("A block: { type, variant?, style?, content, narration?, notes? }. See list_block_types / get_block_schema for each type's content.");
 export const LessonArg = z.object({
   title: z.string().min(1),
-  section: z.string().max(120).optional().describe("Start a section here: a heading shown above this lesson in the course menu (group lessons like Rise's sections, e.g. 'Module 2: Windows')"),
+  section: z.string().max(120).optional().describe("Start a section here: a heading shown above this lesson in the course menu (e.g. 'Module 2: Windows')"),
   type: z.enum(["lesson", "quiz"]).default("lesson").describe("'quiz' = a scored assessment lesson"),
   description: z.string().optional().describe("Restricted HTML"),
   blocks: z.array(BlockArg).default([]).describe("For quizzes: optional intro content before the quiz"),
@@ -68,7 +68,7 @@ export const ThemeArg = z
     preset: z.enum(Object.keys(PRESETS) as [string, ...string[]]).optional(),
     mode: z.enum(["light", "dark"]).optional(),
     motion: z.enum(["calm", "crisp", "playful", "cinematic"]).optional(),
-    textSize: z.enum(["standard", "compact", "large"]).optional().describe("Text sizes: standard, compact (Rise's sizes) or large"),
+    textSize: z.enum(["standard", "compact", "large"]).optional().describe("Text sizes: standard, compact or large"),
     brand: z.object({ primary: z.string().optional(), secondary: z.string().optional(), accent: z.string().optional(), headingFont: z.string().optional(), bodyFont: z.string().optional(), shape: z.enum(["sharp", "soft", "round"]).optional(), contrast: z.enum(["auto", "light", "dark"]).optional().describe("Text on the primary color: auto, or keep light or dark text (the color is adjusted until it passes AA)") }).optional(),
     swatches: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(24).optional().describe("Brand colors offered in every color picker of this course (#rrggbb)"),
   })

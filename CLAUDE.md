@@ -1,6 +1,6 @@
 # Carmia: notes for Claude
 
-Open-source Rise alternative: MCP-first, design-led, brand kits. Plan: `docs/research/rise-research-and-plan.md`. Specs: `docs/DESIGN-SPEC.md`, `docs/MOTION-SPEC.md`. What's built: `README.md` and `docs/help`.
+Open-source, self-hosted course authoring: MCP-first, design-led, brand kits. Specs: `docs/DESIGN-SPEC.md`, `docs/MOTION-SPEC.md`. What's built: `README.md` and `docs/help`.
 
 ## Rules that must not be broken
 

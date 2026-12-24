@@ -1,4 +1,4 @@
-// Share links (Tier 3, L5: Rise's Quick Share + analytics). An agent shares a course as a public web link;
+// Share links. An agent shares a course as a public web link;
 // a learner opens it with no LMS and their progress reaches the results (one learner per browser, however
 // often they come back). A guestbook link asks for a name and email first, remembers the learner, and
 // shows them on the results page and in the CSV (formulas neutralized). Expiry and turning off close the
@@ -78,7 +78,7 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors[0]}` : ""}`);
   await learner.close();
 
-  /* ------------------------------------------------------------ analytics notice and opt-out (Rise) */
+  /* ------------------------------------------------------------ analytics notice and opt-out */
   // Its own link, so these visits don't change the counts checked below.
   const noticeLink = await call("create_share_link", { course_id: course.id, title: `Notice ${Date.now()}` });
   const learnersNow = async () => (await call("list_share_links", { course_id: course.id })).find((l) => l.id === noticeLink.id).results?.learners ?? 0;
@@ -205,7 +205,7 @@ try {
   await page.keyboard.press("Escape");
 
   /* ------------------------------------------------------------ password */
-  check((await callErr("create_share_link", { course_id: course.id, password: "seven77" })) !== null, "a password shorter than 8 characters is refused (as in Rise)");
+  check((await callErr("create_share_link", { course_id: course.id, password: "seven77" })) !== null, "a password shorter than 8 characters is refused");
   const locked = await call("create_share_link", { course_id: course.id, password: "open sesame" });
   check(locked.has_password === true, "create_share_link takes a password");
   const gate = await fetch(locked.url);

@@ -21,7 +21,7 @@ import { sha256 } from "./hash";
 import { liveEventsUrl, loaderHtml } from "./live-loader";
 
 /*
- * Live packages (Rise calls them connected packages): the LMS gets a tiny
+ * Live packages: the LMS gets a tiny
  * package once. At every launch its index.html fetches the published course
  * and the current player from this server and runs them inside the LMS's own
  * frame, so the SCORM API / xAPI launch work exactly as in a full package.

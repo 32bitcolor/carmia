@@ -8,7 +8,7 @@ import { surveyResults } from "@/lib/surveys";
 
 export const metadata = { title: "Survey results" };
 
-/** Anonymous survey responses (Rise's survey results), collected through the course's live packages. */
+/** Anonymous survey responses, collected through the course's live packages. */
 export default async function SurveyResultsPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;

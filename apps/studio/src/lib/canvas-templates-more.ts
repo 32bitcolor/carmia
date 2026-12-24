@@ -2,8 +2,7 @@ import { arrow, canvas, centered, closeVideo, coachAudio, el, fade, img, pill, r
 import type { CanvasTemplate } from "./canvas-templates";
 
 /**
- * The second half of the built-in canvas layouts: with canvas-templates.ts there is an equivalent for every template in
- * Rise's custom-block gallery (audio guides, presenter videos, conversations, personas, organization, mixed media…).
+ * The second half of the built-in canvas layouts: audio guides, presenter videos, conversations, personas, organization, mixed media and more.
  * Same rule as the first half: text or an icon placed on a card gets that card's surface, so its contrast is solved.
  */
 

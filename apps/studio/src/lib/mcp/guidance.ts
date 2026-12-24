@@ -1,4 +1,4 @@
-export const SERVER_INSTRUCTIONS = `Carmia builds interactive, responsive e-learning courses (like Articulate Rise). A course has lessons; a lesson is a vertical stack of blocks.
+export const SERVER_INSTRUCTIONS = `Carmia builds interactive, responsive e-learning courses. A course has lessons; a lesson is a vertical stack of blocks.
 
 Before you build (a new course, not an edit the person has already described):
 - Find out what the course is for. If the conversation or its sources don't already say, ask, in one short message and never more than five questions: who is it for and what do they already know; what should they be able to do afterwards that they can't or don't do now; what's going wrong today, or what prompted this; what must it be based on (policies, procedures, an expert); and any limits (length, deadline, LMS, languages). Offer your best guess for each so they can just say yes. Don't ask what you can look up or what they've told you.

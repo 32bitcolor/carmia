@@ -1,4 +1,4 @@
-// Course source content (Rise's Source content, MCP-first): upload reference files in the editor, their text
+// Course source content: upload reference files in the editor, their text
 // is extracted (Word, PDF, Excel, captions), agents read it over MCP a slice at a time, files stay private.
 // Usage: node --experimental-strip-types tests/source-content.e2e.mjs [outDir]   (needs the local stack)
 import AxeBuilder from "@axe-core/playwright";

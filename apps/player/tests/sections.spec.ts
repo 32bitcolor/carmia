@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { settled } from "./steady.ts";
 
-// Lesson sections (Rise-style groups): a lesson with `section` starts a group whose heading appears
+// Lesson sections: a lesson with `section` starts a group whose heading appears
 // above it in the menu, on the cover and in print. Sections never change lesson numbering,
 // navigation or progress. AA in light and dark, and in the phone menu.
 const golden = JSON.parse(readFileSync(new URL("../../../examples/golden/the-art-of-feedback.json", import.meta.url), "utf8"));

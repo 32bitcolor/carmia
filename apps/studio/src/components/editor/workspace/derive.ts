@@ -29,7 +29,7 @@ export function deckFirstSlide(course: Course, lesson: Lesson): number | undefin
   return (course.cover.enabled !== false ? 1 : 0) + course.lessons.slice(0, lessonIndex).reduce((n, l) => n + slidesIn(l), 0) + 1;
 }
 
-/** The lesson header's eyebrow: "Quiz", "Lesson 2 of 5" or both. Rise's "Include in lesson count": a quiz can stay out of the numbering. */
+/** The lesson header's eyebrow: "Quiz", "Lesson 2 of 5" or both. A quiz can stay out of the numbering. */
 export function lessonEyebrow(course: Course, lesson: Lesson): string {
   const counted = course.lessons.filter((l) => !(l.type === "quiz" && l.quiz?.countInLessons === false));
   const n = counted.findIndex((l) => l.id === lesson.id);

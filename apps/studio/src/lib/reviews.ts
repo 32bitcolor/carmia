@@ -368,7 +368,7 @@ const csvCell = (v: unknown) => {
   return `"${safe.replace(/"/g, '""')}"`;
 };
 
-/** Every comment and reply on a course as CSV (Rise's "Export comments"), one row each, threads kept together. */
+/** Every comment and reply on a course as CSV, one row each, threads kept together. */
 export async function commentsCsv(courseId: string, course: Course, status?: "OPEN" | "RESOLVED") {
   const threads = await listComments({ courseId, ...(status && { status }) });
   const lesson = (id?: string | null) => course.lessons.find((l) => l.id === id)?.title ?? "";

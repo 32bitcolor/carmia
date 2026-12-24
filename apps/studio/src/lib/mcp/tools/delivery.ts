@@ -256,7 +256,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     },
   );
 
-  // Share links (Rise's Quick Share): a public web link to the published course, with results.
+  // Share links: a public web link to the published course, with results.
   const shareOf = async (course_id: string, share_id: string) => {
     const { listShareLinks } = await import("../../share-links");
     const l = (await listShareLinks(course_id)).find((x) => x.id === share_id);
@@ -285,7 +285,7 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
     {
       title: "Create share link",
       description:
-        "Share the course as a public web link (Rise's Quick Share): anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. password (8–200 characters) makes learners enter it before the course opens; give it to them separately from the link. languages publishes translations on the same link (learners choose at launch; add ?lang=fr to the URL to open one directly). Confirm with the user before sharing a course publicly.",
+        "Share the course as a public web link: anyone with the URL can take it in a browser, with no LMS. It shows the course as it is now; later changes reach learners with publish_share_link. guestbook: off (anonymous), name, or email (name and email; emails are shown only to owners and the link's creator). expected_audience sets the completion rate's denominator; expires_at (ISO date-time) ends the link. password (8–200 characters) makes learners enter it before the course opens; give it to them separately from the link. languages publishes translations on the same link (learners choose at launch; add ?lang=fr to the URL to open one directly). Confirm with the user before sharing a course publicly.",
       inputSchema: { course_id: z.string(), guestbook: z.enum(["off", "name", "email"]).default("off"), expected_audience: z.number().int().min(1).optional(), expires_at: z.string().optional(), title: z.string().optional(), password: z.string().min(8).max(200).optional(), languages: LanguagesArg },
     },
     async ({ course_id, guestbook, expected_audience, expires_at, title, password, languages }: { course_id: string; guestbook: "off" | "name" | "email"; expected_audience?: number; expires_at?: string; title?: string; password?: string; languages?: string[] }) => {

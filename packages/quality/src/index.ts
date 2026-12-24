@@ -48,7 +48,7 @@ function questionIssues(q: QuestionLike, what: string, add: (severity: Severity,
     if (n.answer < n.min || n.answer > n.max) add("error", "numeric-range", `${what}: the answer ${n.answer} is outside the allowed range ${n.min}–${n.max}.`);
     if (n.input === "slider" && (n.max - n.min) / n.step > 1000) add("warning", "numeric-step", `${what}: the slider has over 1,000 steps, which is hard to use by keyboard. Use a bigger step or a number field.`);
   }
-  // Question media (Rise's question video and audio) must be accessible like any other media.
+  // Question media must be accessible like any other media.
   videoIssues((q as { video?: InlineVideoLike }).video, what, "question-video", add);
   const au = (q as { narration?: { src?: string; transcript?: string } }).narration;
   if (au?.src && !au.transcript?.replace(/<[^>]+>/g, "").trim()) add("warning", "question-audio-transcript", `${what}: add a transcript for its audio, for learners who can't hear it.`);

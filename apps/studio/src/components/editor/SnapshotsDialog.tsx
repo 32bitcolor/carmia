@@ -7,7 +7,7 @@ import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDialog } from "../use-dialog";
 
-/** Rise's snapshots: save the course as a named version, and put an earlier version back. */
+/** Save the course as a named version, and put an earlier version back. */
 export function SnapshotsDialog({ courseId, readOnly, onClose }: { courseId: string; readOnly: boolean; onClose: () => void }) {
   const [list, setList] = useState<SnapshotInfo[] | null>(null);
   const [name, setName] = useState("");

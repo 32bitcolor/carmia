@@ -119,7 +119,7 @@ test("quiz: failing, then retrying only the missed questions", async ({ page }) 
   await expect(page.locator(".cf-quiz__progress-label")).toHaveText("Question 1 of 4");
   await answerQuiz(page, true);
   await expect(page.locator(".cf-score__value")).toContainText("100");
-  // Rise's default "Standard next lesson": the lesson's own next-lesson card continues.
+  // The default: the lesson's own next-lesson card continues.
   await expect(page.locator(".cf-lesson-footer")).toBeVisible();
   await expect(page.locator(".cf-next")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
@@ -128,7 +128,7 @@ test("quiz: failing, then retrying only the missed questions", async ({ page }) 
   await expect(page.getByRole("heading", { name: /You passed/ })).toBeVisible();
 });
 
-test("quiz: Rise-style settings (continue button, show selected, by-choice and any-response feedback, timer display, not counted)", async ({ page }) => {
+test("quiz: settings (continue button, show selected, by-choice and any-response feedback, timer display, not counted)", async ({ page }) => {
   await open(page, "#/lesson/q1", (c) => {
     const quiz = c.lessons[1].quiz;
     Object.assign(quiz, { continueStyle: "button", answerReveal: "selected", timeLimit: 5, timerDisplay: "elapsed-total", countInLessons: false, colors: { correct: "#03900f", incorrect: "#ff080c" } });

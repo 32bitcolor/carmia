@@ -1,5 +1,5 @@
 /*
- * Translation glossaries (Rise's Settings → Glossaries): an organization's approved translations of its terms,
+ * Translation glossaries: an organization's approved translations of its terms,
  * per language, and terms never to translate (product names, brands). Pure helpers, shared by the server,
  * the glossary editor and the tests: CSV in and out, finding the terms a text uses, and checking a translation
  * against them.

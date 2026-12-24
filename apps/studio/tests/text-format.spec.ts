@@ -14,7 +14,7 @@ async function signIn(page: Page) {
   await page.waitForURL("/");
 }
 
-// The bar over selected text, on body text and on headings: what Rise's has, stored cleanly and shown on the canvas.
+// The bar over selected text, on body text and on headings: stored cleanly and shown on the canvas.
 async function course(page: Page) {
   await signIn(page);
   await page.waitForLoadState("networkidle");

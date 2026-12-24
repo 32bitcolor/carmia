@@ -37,7 +37,7 @@ await call("insert_template", { course_id: course.id, lesson_id: lessonId, templ
 full = await call("get_course", { course_id: course.id, detail: "full" });
 const ids = full.lessons[0].blocks.map((x) => x.id);
 check(new Set(ids).size === 4, "inserting the same template twice gives distinct block ids");
-// A whole lesson from a template (Rise's "Add lesson → From template").
+// A whole lesson from a template.
 const fromTpl = await call("add_lesson", { course_id: course.id, lesson: { title: "Wrap up" }, template_id: "builtin:lesson-summary" });
 full = await call("get_course", { course_id: course.id, detail: "full" });
 const tplLesson = full.lessons.find((l) => l.id === fromTpl.lesson_id);
@@ -87,7 +87,7 @@ await page.waitForTimeout(1200);
 full = await call("get_course", { course_id: course.id, detail: "full" });
 const fn = full.footnotes.find((f) => f.text.includes("A second source."));
 check(!!fn && full.lessons[1].blocks[0].content.body.includes(`href="#fn:${fn.id}"`), "toolbar \"Footnote\" creates a footnote and cites it");
-// Link to a lesson from the formatting toolbar (Rise lesson links).
+// Link to a lesson from the formatting toolbar.
 await hi.click();
 await page.keyboard.press("ControlOrMeta+a");
 await page.getByRole("button", { name: "Link to lesson" }).click();

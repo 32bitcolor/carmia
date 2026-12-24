@@ -21,7 +21,7 @@ Articulate is ending Rise.com on **December 31, 2026**. Articulate says it can't
 
 On **Courses**, select **Import** and choose the zips, the folder, or the zip of zips. A status panel shows each course as it lands, with anything that came across differently. Under **Brand kit**, **Automatic** keeps each course's Rise colors and fonts; pick a kit to restyle them all at once. See [Importing documents and Rise courses](/help/importing) for the details.
 
-What comes across: lessons, sections, quizzes with their settings, every Rise block (text, statements, notes, quotes, lists, images, galleries, audio, video, embeds, attachments, code, accordions, tabs, process, timeline, flashcards, labeled graphics, sorting, scenarios with every character pose, buttons, knowledge checks, surveys, charts, dividers and continue buttons), the theme (cover, navigation, fonts, lesson headers), background colors, spacing and narration. We test this block by block against a Rise course that uses every block and setting; see [How faithful is a Rise import?](/help/importing#how-faithful-is-a-rise-import).
+What comes across: lessons, sections, quizzes with their settings, every Rise block (text, statements, notes, quotes, lists, images, galleries, audio, video, embeds, attachments, code, accordions, tabs, process, timeline, flashcards, labeled graphics, sorting, scenarios with every character pose, buttons, knowledge checks, surveys, charts, dividers and continue buttons), the theme (cover, navigation, fonts, lesson headers), background colors, spacing and narration.
 
 ## 3. Check each course
 

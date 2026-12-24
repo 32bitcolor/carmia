@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { settled } from "./steady.ts";
 
-// Rise parity B10: the scenario start card and the "chat" style (the character's photo beside the
+// The scenario start card and the "chat" style (the character's photo beside the
 // conversation so far, the learner's replies on the right). Keyboard journey, AA in light and dark,
 // screenshots at 1440 and 390.
 const base = JSON.parse(readFileSync(new URL("./fixtures/scenario-course.json", import.meta.url), "utf8"));

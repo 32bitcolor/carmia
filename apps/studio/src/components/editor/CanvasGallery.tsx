@@ -20,7 +20,7 @@ function layouts() {
 }
 
 /**
- * Rise's custom-block template gallery: every built-in canvas layout as a live thumbnail (the real
+ * The custom canvas gallery: every built-in canvas layout as a live thumbnail (the real
  * renderer, in the course's theme), filtered by category. Picking one inserts it; "Blank canvas"
  * inserts an empty one.
  */

@@ -24,7 +24,7 @@ const day = (d: Date | string | null) => {
 /** The end of a chosen day in the author's own time zone, as an instant the server can store. */
 const endOfDay = (d: string) => new Date(`${d}T23:59:59`).toISOString();
 
-/** Rise's Quick Share: a public link to the published course, with an optional guestbook, and its results. */
+/** A public link to the published course, with an optional guestbook, and its results. */
 export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClose }: { courseId: string; courseLocale?: string; readOnly: boolean; onClose: () => void }) {
   const [links, setLinks] = useState<ShareLinkRow[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

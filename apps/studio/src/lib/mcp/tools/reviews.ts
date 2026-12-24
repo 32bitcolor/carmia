@@ -18,7 +18,7 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
 
   tool(
     "list_review_comments",
-    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment. A reviewer's suggested wording comes as suggestion (text_id, current, suggested): apply it with apply_review_suggestion. format 'csv' returns every comment and reply as CSV text instead (Rise's Export comments), e.g. to hand to someone as a spreadsheet.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN"), format: z.enum(["json", "csv"]).default("json") }, annotations: { readOnlyHint: true } },
+    { title: "List review comments", description: "Comment threads on a course (from review links and the team), with the block each is pinned to. Use them to revise the course, then resolve_comment. A reviewer's suggested wording comes as suggestion (text_id, current, suggested): apply it with apply_review_suggestion. format 'csv' returns every comment and reply as CSV text instead, e.g. to hand to someone as a spreadsheet.", inputSchema: { course_id: z.string(), status: z.enum(["OPEN", "RESOLVED", "ALL"]).default("OPEN"), format: z.enum(["json", "csv"]).default("json") }, annotations: { readOnlyHint: true } },
     async ({ course_id, status, format }: { course_id: string; status: "OPEN" | "RESOLVED" | "ALL"; format?: "json" | "csv" }) => {
       await assertCourse(course_id);
       const { listComments, commentsCsv } = await import("../../reviews");
@@ -69,7 +69,7 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
     "list_source_content",
     {
       title: "List source content",
-      description: "The course's source content (Rise's Source content): reference files the team attached for building the course from — policies, slide decks, transcripts, spreadsheets. Each has its name, size, how many characters of text were extracted, a note if some couldn't be read, and a short preview. Read one with get_source_content. Check this before writing a course that already has sources.",
+      description: "The course's source content: reference files the team attached for building the course from — policies, slide decks, transcripts, spreadsheets. Each has its name, size, how many characters of text were extracted, a note if some couldn't be read, and a short preview. Read one with get_source_content. Check this before writing a course that already has sources.",
       inputSchema: { course_id: z.string() },
       annotations: { readOnlyHint: true },
     },
@@ -207,7 +207,7 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
 
   tool(
     "set_review_comments",
-    { title: "Turn review comments on or off", description: "Let reviewers on a review link add comments, or stop them (Rise's Disable comments). With comments off they can still open the link and read the existing conversation.", inputSchema: { course_id: z.string(), link_id: z.string(), on: z.boolean() } },
+    { title: "Turn review comments on or off", description: "Let reviewers on a review link add comments, or stop them. With comments off they can still open the link and read the existing conversation.", inputSchema: { course_id: z.string(), link_id: z.string(), on: z.boolean() } },
     async ({ course_id, link_id, on }: { course_id: string; link_id: string; on: boolean }) => {
       await assertCourse(course_id, "edit");
       const { listReviewLinks, setReviewComments } = await import("../../reviews");

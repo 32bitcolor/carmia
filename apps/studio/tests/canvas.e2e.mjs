@@ -121,7 +121,7 @@ await page.keyboard.press("Delete");
 await page.waitForTimeout(300);
 check((await full()).lessons[0].blocks[0].content.elements.length === 5, "Delete removes it");
 
-// Lines, video and drawn shapes (Rise custom-block parity).
+// Lines, video and drawn shapes.
 await dlg.getByRole("button", { name: "Line", exact: true }).click();
 await page.waitForTimeout(300);
 let els = (await full()).lessons[0].blocks[0].content.elements;

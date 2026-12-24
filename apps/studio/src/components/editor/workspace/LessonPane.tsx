@@ -65,7 +65,7 @@ function LessonHeader({ course, lesson, readOnly, setCourseTitle, updateLesson }
             <p className="cf-lesson-header__eyebrow">{lessonEyebrow(course, lesson)}</p>
             <input aria-label="Lesson title" className="cf-lesson-header__title w-full rounded-sm bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" value={lesson.title} readOnly={readOnly} onChange={(e) => updateLesson({ title: e.target.value })} />
             {course.authors.length > 0 && !readOnly && (
-              // Rise's per-lesson author: this lesson's header names one person instead of everyone.
+              // A per-lesson author: this lesson's header names one person instead of everyone.
               <label className="mt-2 inline-flex items-center gap-2 font-sans text-[12.5px] text-ink-3">
                 Lesson author
                 <select className="h-7 rounded-md border border-control bg-white px-1.5 text-[12.5px] text-ink" value={lesson.authorId ?? ""} onChange={(e) => updateLesson({ authorId: e.target.value || null })}>

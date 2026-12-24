@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { settled } from "./steady.ts";
 
-// Block narration (Rise's block audio): a compact player above or below a block, and on
+// Block narration: a compact player above or below a block, and on
 // individual accordion/tab/process items. Keyboard-operable, transcript toggles, one plays
 // at a time, and AA in light and dark.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

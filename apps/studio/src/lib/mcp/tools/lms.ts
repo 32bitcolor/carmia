@@ -143,7 +143,7 @@ export function registerLmsTools({ user, tool, assertCourse }: ToolContext) {
     {
       title: "Get question results",
       description:
-        "How learners did on each knowledge check and quiz question (Rise's question analytics), from the course's share links, live packages and LMS links, anonymous. Per question: learners, answers, the share right on the first try and eventually, the most-picked wrong answer, and how many were certain but wrong. Sorted most-missed first. Use it to recommend improvements: a low first-try rate with one dominant wrong answer usually means the content or the question is misleading. link_id narrows it to one share link or package (ids from list_live_packages / list_share_links).",
+        "How learners did on each knowledge check and quiz question, from the course's share links, live packages and LMS links, anonymous. Per question: learners, answers, the share right on the first try and eventually, the most-picked wrong answer, and how many were certain but wrong. Sorted most-missed first. Use it to recommend improvements: a low first-try rate with one dominant wrong answer usually means the content or the question is misleading. link_id narrows it to one share link or package (ids from list_live_packages / list_share_links).",
       inputSchema: { course_id: z.string(), link_id: z.string().optional() },
       annotations: { readOnlyHint: true },
     },

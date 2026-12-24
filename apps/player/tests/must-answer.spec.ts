@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { settled } from "./steady.ts";
 
-// "Must answer correctly" on a knowledge check, scenario scenes' own settings, and canvas media: Rise's last settings.
+// "Must answer correctly" on a knowledge check, scenario scenes' own settings, and canvas media.
 async function open(page: Page, course: object, at = "lesson/l1") {
   await page.route((u) => u.pathname === "/_test/ma.json", (r) => r.fulfill({ json: { id: "ma", title: "Must", ...course } }));
   await page.emulateMedia({ reducedMotion: "reduce" });

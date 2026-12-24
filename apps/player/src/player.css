@@ -21,7 +21,7 @@ body { background: #000; }
 .cf-cover__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cf-cover__panel { display: grid; align-items: center; padding: clamp(36px, 7vw, 112px) clamp(24px, 6vw, 96px); }
 .cf-cover__content { max-width: 560px; }
-/* Cover logo: S / M / L in Rise's 1 : 1.5 : 2 ratio. */
+/* Cover logo: S / M / L in a 1 : 1.5 : 2 ratio. */
 .cf-cover__logo { display: block; width: auto; max-width: 100%; height: auto; max-height: var(--cf-logo-h, 3.5rem); object-fit: contain; margin-bottom: 1.6rem; }
 .cf-cover__logo[data-size="S"] { --cf-logo-h: 2.5rem; }
 .cf-cover__logo[data-size="L"] { --cf-logo-h: 5rem; }
@@ -235,7 +235,7 @@ body { background: #000; }
 .cf-progress__bar span { display: block; height: 100%; background: var(--cf-fill); border-radius: inherit; transform-origin: 0 50%; }
 
 .cf-lessons { list-style: none; padding: 4px 12px; margin: 0; flex: 1; overflow-y: auto; }
-/* Section headings in the menu (Rise-style lesson groups). */
+/* Section headings in the menu. */
 .cf-lessons__section { padding: 1.1em 0.75em 0.35em; font-size: var(--cf-step-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cf-fg-muted); }
 .cf-lessons__section:first-child { padding-top: 0.5em; }
 .cf-lesson-link {

@@ -105,7 +105,7 @@ await rev.getByRole("button", { name: "Go to the current version" }).click();
 await rev.waitForURL((u) => !u.search);
 check(true, "back to the current version");
 
-// Export comments (Rise's "Export comments"): CSV over MCP and from the editor.
+// Export comments: CSV over MCP and from the editor.
 const csv = await call("list_review_comments", { course_id: course.id, status: "ALL", format: "csv" });
 check(typeof csv === "string" && csv.includes('"Thread","Type","Status"') && csv.includes("Rita Reviewer") && csv.includes('"Reply"') && csv.includes("Added a source line"), "list_review_comments format csv: comment and reply rows");
 const csvRes = await team.request.get(`${base}/api/courses/${course.id}/comments?format=csv`);
@@ -113,7 +113,7 @@ check(csvRes.headers()["content-type"]?.startsWith("text/csv") && new RegExp(`at
 const anonCsv = await (await browser.newContext()).request.get(`${base}/api/courses/${course.id}/comments?format=csv`, { maxRedirects: 0 });
 check([307, 401].includes(anonCsv.status()) && !(await anonCsv.text()).includes("Can we cite"), `CSV export needs a sign-in (${anonCsv.status()})`);
 
-// Comments off (Rise's "Disable comments"): reviewers can read, not post.
+// Comments off: reviewers can read, not post.
 await call("set_review_comments", { course_id: course.id, link_id: link.id, on: false });
 check((await call("list_review_links", { course_id: course.id })).find((l) => l.id === link.id)?.comments_off === true, "set_review_comments off; list_review_links reports it");
 await rev.reload();

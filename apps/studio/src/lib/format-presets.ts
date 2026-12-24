@@ -6,7 +6,7 @@ import { defaultKit, kitStart, type KitRow } from "./brand-kits";
 import { orgSettings, updateOrgSettings } from "./org";
 
 /*
- * Format presets (Rise's "format presets"): per format, the settings new content starts with: theme
+ * Format presets: per format, the settings new content starts with: theme
  * choices, cover, navigation, lesson header, animations and block defaults. They apply when content is
  * created, never to imports, translations or duplicates, and the brand kit still supplies colors, fonts
  * and logo.

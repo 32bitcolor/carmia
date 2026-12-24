@@ -74,7 +74,7 @@ export function freshItem(template: unknown, schema: ItemSchema): unknown {
 
 const TEXT_KEYS = ["text", "title", "label", "term", "name", "prompt", "body"];
 
-/** The field a pasted line fills in a list item (Rise's bulk paste), or null if the list has no text field. */
+/** The field a pasted line fills in a list item, or null if the list has no text field. */
 export function pasteKey(schema: ItemSchema): string | null {
   const p = schema.properties ?? {};
   return TEXT_KEYS.find((k) => p[k] && (p[k]!.type === "string" || p[k]!.type === undefined) && !p[k]!.enum) ?? null;

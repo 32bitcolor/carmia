@@ -1,4 +1,4 @@
-// Format presets + block defaults (gap plan phase B, Rise's "format presets" and block defaults).
+// Format presets + block defaults.
 // An org preset decides how new content starts: an agent's create_course and the studio's New course both
 // get it, other formats don't, and imports never do. Block defaults: new blocks of a type start with them
 // (the editor's insert, add_blocks), an explicit variant wins, and "apply to existing" restyles the blocks

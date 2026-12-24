@@ -22,7 +22,7 @@ export const FORMATS = ["course", "microlearning", "deck"] as const;
 export type Format = (typeof FORMATS)[number];
 
 /**
- * A format preset (Rise's format presets): the settings a new course, microlearning or deck starts with.
+ * A format preset: the settings a new course, microlearning or deck starts with.
  * Only the fields set here apply; the course's brand kit still supplies colors, fonts and logo.
  */
 export const FormatPreset = z

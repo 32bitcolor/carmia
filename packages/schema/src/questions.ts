@@ -28,7 +28,7 @@ export const InlineVideo = z.object({
 });
 export type InlineVideo = z.infer<typeof InlineVideo>;
 
-/** What learners see of the answers once they've submitted (Rise's "Reveal answers"). */
+/** What learners see of the answers once they've submitted. */
 export const AnswerReveal = z.enum(["all", "selected", "none"]);
 export const AnswerColors = z.object({ correct: HexColor.optional().meta({ title: "Correct answer color" }), incorrect: HexColor.optional().meta({ title: "Incorrect answer color" }) });
 
@@ -39,7 +39,7 @@ export const questionFields = {
   video: InlineVideo
     .optional()
     .meta({ title: "Video", collapsed: true })
-    .describe("Optional video shown with the question (like Rise's question media: an upload or a web embed)"),
+    .describe("Optional video shown with the question (an upload or a web embed)"),
   narration: z
     .object({
       src: z.string().default("").describe("Audio file (MP3, M4A, OGG, WAV, WebM)"),
@@ -47,7 +47,7 @@ export const questionFields = {
     })
     .optional()
     .meta({ title: "Audio", collapsed: true })
-    .describe("Audio for the question, like Rise's question audio (the player skips it until there's a file)"),
+    .describe("Audio for the question (the player skips it until there's a file)"),
   choices: z
     .array(z.object({ id: Id, text: RichText, correct: z.boolean().default(false), feedback: RichText.optional() }))
     .max(8)

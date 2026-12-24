@@ -6,7 +6,7 @@ import { errorText } from "@/lib/error-text";
 import { escapeAttr } from "@/lib/escape";
 
 /*
- * A share link (Rise's Quick Share): /s/<token>. Public: the token is the credential, plus the link's password
+ * A share link: /s/<token>. Public: the token is the credential, plus the link's password
  * when it has one (a cookie for that link, checked on the course data too). With a guestbook, the
  * learner says who they are first; a cookie for this link remembers it so their progress carries over.
  */

@@ -1,4 +1,4 @@
-// Rise parity Tier 2 in the editor: more authors, a lesson's own author, and the full-screen menu's picture.
+// In the editor: more authors, a lesson's own author, and the full-screen menu's picture.
 // Usage: node tests/authors-menu.e2e.mjs [outDir]
 import AxeBuilder from "@axe-core/playwright";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

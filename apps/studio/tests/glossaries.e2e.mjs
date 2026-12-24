@@ -1,4 +1,4 @@
-// Translation glossaries (Rise parity, audit 2026-12-21 gap 7). MCP: create a glossary from CSV, upsert and
+// Translation glossaries. MCP: create a glossary from CSV, upsert and
 // remove terms, get_translation_units returns the terms a course uses, apply_translation reports text that
 // doesn't follow it, XLIFF export carries the terms (Glossary module) and import is checked. UI: the glossary
 // page lists it and edits a term (axe), the translations dialog offers it.

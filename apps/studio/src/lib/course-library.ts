@@ -20,7 +20,7 @@ export interface LibraryQuery {
   q?: string;
   owner?: string; // "me" | a user id | undefined (anyone)
   status?: CourseStatus | "translation";
-  /** "course", "microlearning" or "deck" (Rise's content type filter). */
+  /** "course", "microlearning" or "deck". */
   type?: "course" | "microlearning" | "deck";
   sort?: LibrarySort;
 }

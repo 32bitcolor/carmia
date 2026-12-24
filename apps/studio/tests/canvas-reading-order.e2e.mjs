@@ -1,4 +1,4 @@
-// Custom canvas reading order (Rise's Dec 17 accessibility order): an agent
+// Custom canvas reading order: an agent
 // reads and sets a canvas's reading order over MCP (update_canvas
 // reading_order), sees new elements flagged and removed ones pruned; an
 // author opens the canvas editor's Reading order tab, keeps a new element

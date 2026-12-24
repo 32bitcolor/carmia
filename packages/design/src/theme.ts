@@ -142,7 +142,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
   const N = palettes.neutral;
   const P = palettes.primary;
 
-  // Text on the theme color (Rise's Contrast): auto lets the solver choose; light or dark asks for
+  // Text on the theme color: auto lets the solver choose; light or dark asks for
   // white or near-black text, and the brand band's color moves (lightness only) until that text passes AA.
   const pref = brand.contrast && brand.contrast !== "auto" ? brand.contrast : null;
   const prefText = pref === "light" ? toHex({ mode: "oklch", l: 0.99, c: 0.005, h: primary.h }) : pref === "dark" ? toHex({ mode: "oklch", l: 0.2, c: 0.02, h: primary.h }) : null;

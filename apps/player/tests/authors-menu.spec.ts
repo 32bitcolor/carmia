@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { settled } from "./steady.ts";
 
-// Rise parity (Tier 2): several course authors, a per-lesson author, and the full-screen menu's background picture.
+// Several course authors, a per-lesson author, and the full-screen menu's background picture.
 const fixture = (tone: "dark" | "light") => ({
   id: "authors-menu",
   title: "Authors and menu test",

@@ -26,7 +26,7 @@ export const TEMPLATES = {
       title,
       format: "microlearning",
       theme: { preset: "meridian" },
-      // Like Rise's microlearning: a full-screen image cover, then one block per screen.
+      // A full-screen image cover, then one block per screen.
       lessonHeader: { surface: "image", image: { src: "/golden/hero-perspective.jpg", alt: "", decorative: true }, size: "full", overlay: { tone: "dark", opacity: 0.55 } },
       navigation: { blocks: "step" },
       lessons: [

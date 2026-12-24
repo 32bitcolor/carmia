@@ -1,4 +1,4 @@
-// Question results (gap plan C1–C2: Rise's question analytics). A learner on a share link answers a knowledge
+// Question results. A learner on a share link answers a knowledge
 // check wrong, then right; their answers reach the course server in the background. More learners report
 // straight to the answers endpoint (a knowledge check and a quiz question). Then: get_question_results
 // (first-try and eventual rates, most-picked wrong answer, certain-but-wrong, most-missed first, one link

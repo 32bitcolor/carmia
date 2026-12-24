@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { setBrandEditorsAction } from "@/app/brand/fonts/actions";
 
-/** Owners choose who can create, edit and delete brand kits and fonts (Rise's "Manage brands"). */
+/** Owners choose who can create, edit and delete brand kits and fonts. */
 export function BrandEditorsSetting({ initial }: { initial: "everyone" | "owners" }) {
   const [who, setWho] = useState(initial);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);

@@ -9,7 +9,7 @@ import { audit } from "./audit";
 import { prisma } from "./db";
 
 /**
- * Course source content (Rise's Source content, MCP-first): reference files the team and AI agents build
+ * Course source content: reference files the team and AI agents build
  * the course from — a policy, slides, a transcript. The original is kept privately (never under the public
  * /assets path) for collaborators to download, and its text is extracted on upload with the same importers
  * that turn documents into courses, so agents can read it with get_source_content.

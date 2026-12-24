@@ -374,7 +374,7 @@ function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; edito
   );
 }
 
-/** Link the selection to a lesson (Rise's lesson links): learners jump to it. */
+/** Link the selection to a lesson: learners jump to it. */
 function LessonLinkPanel({ editor, lessons, onDone }: { editor: Ed; lessons: { id: string; title: string }[]; onDone: () => void }) {
   const { from, to } = editor.state.selection;
   return (

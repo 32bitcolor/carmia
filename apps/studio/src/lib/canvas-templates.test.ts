@@ -4,7 +4,7 @@ import { CANVAS_CATEGORIES, CANVAS_TEMPLATES } from "./canvas-templates";
 import { instantiate } from "./template-ids";
 
 describe("built-in canvas layouts", () => {
-  it("cover all thirteen gallery categories (one per Rise template kind), over eighty in all, with unique ids", () => {
+  it("cover all thirteen gallery categories, over eighty in all, with unique ids", () => {
     expect(CANVAS_TEMPLATES.length).toBeGreaterThanOrEqual(80);
     expect(new Set(CANVAS_TEMPLATES.map((t) => t.id)).size).toBe(CANVAS_TEMPLATES.length);
     expect(CANVAS_CATEGORIES.length).toBe(13);

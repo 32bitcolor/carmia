@@ -187,7 +187,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: true,
-    variants: { steps: "Numbered steps", timeline: "Vertical timeline with a date on each event", slides: "One step at a time in a card, with previous and next (like Rise's process)" },
+    variants: { steps: "Numbered steps", timeline: "Vertical timeline with a date on each event", slides: "One step at a time in a card, with previous and next" },
   },
   stats: {
     type: "stats",
@@ -217,7 +217,7 @@ export const BLOCK_CATALOG: Record<BlockType, BlockMeta> = {
     defaultWidth: "text",
     defaultSurface: "page",
     hasItems: true,
-    variants: { single: "Optional heading and description with the button beside them (like a Rise button block)", stack: "Heading, description and buttons in a panel", list: "One row per button, each with its own title and description (like a Rise button stack)" },
+    variants: { single: "Optional heading and description with the button beside them", stack: "Heading, description and buttons in a panel", list: "One row per button, each with its own title and description (like a Rise button stack)" },
   },
   video: {
     type: "video",

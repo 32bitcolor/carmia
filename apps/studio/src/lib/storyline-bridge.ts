@@ -1,5 +1,5 @@
 /**
- * The Storyline bridge (Rise's "Track using a Storyline block").
+ * The Storyline bridge.
  *
  * A Storyline package published for LMS looks for a SCORM API (`API` for 1.2, `API_1484_11` for 2004) starting
  * with its own window. It runs in a sandboxed, opaque-origin frame, so it can never reach the player's window:

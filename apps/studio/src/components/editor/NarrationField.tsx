@@ -27,7 +27,7 @@ const btn = "btn-ghost h-8 flex-1 border border-dashed border-line px-2 text-[12
 type Mode = null | "choose" | "record" | "ai";
 
 /**
- * Block narration in the inspector (like Rise's block audio): upload a file,
+ * Block narration in the inspector: upload a file,
  * record with the microphone, or create it with an AI voice when the server
  * has a text-to-speech service. Then choose where the player sits and write
  * (or keep) the transcript.

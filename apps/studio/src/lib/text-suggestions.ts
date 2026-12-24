@@ -1,7 +1,7 @@
 import { extractText, type Course, type TextUnit } from "@carmia/schema";
 
 /*
- * Reviewer text suggestions (Rise Review 360's "suggest an edit" for translations): a reviewer proposes new
+ * Reviewer text suggestions: a reviewer proposes new
  * wording for one text of a block, and the course team applies it with a click. Pure helpers shared by the
  * review room, the server and the tests.
  *

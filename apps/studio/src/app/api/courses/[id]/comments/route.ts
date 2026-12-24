@@ -5,7 +5,7 @@ import { commentsCsv, listComments } from "@/lib/reviews";
 
 /**
  * Every comment thread on the course (review links and team), for the editor's comments panel.
- * ?format=csv downloads them as a spreadsheet (Rise's "Export comments"); ?status=OPEN|RESOLVED filters.
+ * ?format=csv downloads them as a spreadsheet; ?status=OPEN|RESOLVED filters.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();

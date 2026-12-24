@@ -1,6 +1,6 @@
 /**
  * A Rise block's own settings (its Format and Style panels) on the Carmia block it became. Names and values are
- * Rise's, read from an export with every one of them changed (2026-12-23), and its player's code for the sizes.
+ * the ones in a Rise export.
  * Only what an author changed is in an export, so nothing here touches a block left as Rise made it.
  */
 type Settings = Record<string, unknown>;

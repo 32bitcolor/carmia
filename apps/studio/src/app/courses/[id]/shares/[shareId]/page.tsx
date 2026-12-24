@@ -16,7 +16,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 const when = (d: Date | null) => (d ? d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "–");
 
-/** Rise's share-link analytics: views, completion against the expected audience, scores, and each learner. */
+/** Share-link analytics: views, completion against the expected audience, scores, and each learner. */
 export default async function ShareResultsPage({ params }: { params: Promise<{ id: string; shareId: string }> }) {
   const user = await requireUser();
   const { id, shareId } = await params;

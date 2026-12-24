@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { settled } from "./steady.ts";
 
-// Block narration in the editor (Rise's block audio): upload, record with the microphone,
+// Block narration in the editor: upload, record with the microphone,
 // or create with an AI voice (needs TTS_BASE_URL; the AI test is skipped without it), then
 // position, transcript and remove. Chromium's fake microphone stands in for a real one.
 // (The other browsers' test builds have no microphone: the recording test runs in Chromium only.)

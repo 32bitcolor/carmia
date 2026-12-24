@@ -6,7 +6,7 @@ import { AccessError } from "./access";
 import { readLiveCourse } from "./live-docs";
 
 /*
- * Multi-language publishing (Rise's multi-language course): one LMS package, website, share link or
+ * Multi-language publishing: one LMS package, website, share link or
  * live package holds the original course and some of its translations; learners choose a language at
  * launch and can switch from the menu. Every language is built here from the original's current
  * content plus that translation's text (as a translation import does), so all languages share one

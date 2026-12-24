@@ -1,4 +1,4 @@
-// Rise-parity editor features (Dec 2026): Paste list, Find and replace (Ctrl+H), the Survey block in the
+// Editor features (Dec 2026): Paste list, Find and replace (Ctrl+H), the Survey block in the
 // editor, survey results page. Studio on :3100, collab on :3200.
 // Usage: node tests/parity.e2e.mjs [screenshot-dir]
 import AxeBuilder from "@axe-core/playwright";

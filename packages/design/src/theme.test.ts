@@ -121,7 +121,7 @@ describe("accent colors", () => {
 
 describe("text size", () => {
   const slide = (css: string, step: string) => new RegExp(`\\.cf-slide\\[data-fit\\]\\{[^}]*--cf-step-${step}:([\\d.]+)rem`).exec(css)?.[1];
-  it("compact is Rise's scale, large is bigger, standard is unchanged", () => {
+  it("compact is smaller, large is bigger, standard is unchanged", () => {
     const css = (textSize?: "standard" | "compact" | "large") => themeToCss(resolveTheme({ preset: "meridian", brand: {}, fonts: [], ...(textSize && { textSize }) } as never));
     // At the widest layout (a deck slide's values): body / h2 / h3 in px.
     const px = (c: string, s: string) => Number(slide(c, s)) * 16;

@@ -23,7 +23,7 @@ interface SectionDef {
 }
 
 /**
- * Theme mode (Rise's full-screen Theme): sections on the left, the real player on the right showing the
+ * Theme mode: sections on the left, the real player on the right showing the
  * course as learners see it, on a desktop, tablet or phone. Every change applies at once and is saved
  * like any edit; Discard changes takes the course back to how it was when Theme mode opened.
  */

@@ -62,7 +62,7 @@ export const ThemeSettings = z
     textSize: z
       .enum(["standard", "compact", "large"])
       .default("standard")
-      .describe("Text sizes: standard (body 19px, headings 38/26), compact (Rise's sizes: body 17px, headings 32/24) or large (body 21px)"),
+      .describe("Text sizes: standard (body 19px, headings 38/26), compact (body 17px, headings 32/24) or large (body 21px)"),
     kit: z
       .object({ id: z.string(), name: z.string(), version: z.number().int(), locks: z.array(KitLock).default([]) })
       .optional()
@@ -76,7 +76,7 @@ export const Tracking = z
     completeBy: z
       .enum(["lessons", "quiz", "storyline"])
       .default("lessons")
-      .describe("What counts as finishing the course: viewing lessons, a quiz result, or the result an embedded Storyline block reports (Rise's 'Track using a Storyline block')"),
+      .describe("What counts as finishing the course: viewing lessons, a quiz result, or the result an embedded Storyline block reports"),
     lessonThreshold: z.number().int().min(1).max(100).default(100).describe("Percent of lessons to complete (when completeBy is 'lessons')"),
     quizLessonId: z.string().optional().describe("The quiz that decides the result (default: the last quiz lesson)"),
     storylineBlockId: z
@@ -94,12 +94,12 @@ export const Tracking = z
       .describe("Standard LMS packages: when the LMS gets a newer upload of this course, learners with saved progress start again (and are told the course was updated). A completion the LMS already recorded is kept"),
     packageVersion: z.number().int().positive().optional().describe("Set by the exporter: when this LMS package was made. Don't set it yourself"),
     exitButton: z.boolean().default(true).describe("Show an 'Exit course' button when running in an LMS"),
-    hideCover: z.boolean().default(false).describe("LMS packages skip the cover page and open on the first lesson (Rise's 'Hide cover page')"),
+    hideCover: z.boolean().default(false).describe("LMS packages skip the cover page and open on the first lesson"),
     scormEdition: z
       .enum(["4th", "3rd", "2nd"])
       .default("4th")
       .describe("SCORM 2004 packages: the edition the manifest declares. 4th is the default; some older LMSs need 3rd or 2nd (those keep resume data under 4,000 characters)"),
-    lmsOnly: z.boolean().default(false).describe("LMS packages refuse to run outside an LMS (Rise's 'Only load in LMS'): opening the files directly shows a message instead of the course"),
+    lmsOnly: z.boolean().default(false).describe("LMS packages refuse to run outside an LMS: opening the files directly shows a message instead of the course"),
   })
   .describe("How progress and results are reported to an LMS");
 export type Tracking = z.infer<typeof Tracking>;
@@ -110,12 +110,12 @@ export const Lesson = z.object({
   title: PlainText,
   section: PlainText.max(120)
     .optional()
-    .describe("Starts a section here: this title appears as a heading above this lesson in the course menu and on the cover (like Rise's sections). Later lessons belong to it until the next lesson with a section"),
+    .describe("Starts a section here: this title appears as a heading above this lesson in the course menu and on the cover. Later lessons belong to it until the next lesson with a section"),
   description: RichText.optional(),
   authorId: z
     .string()
     .optional()
-    .describe("This lesson's author, shown in its header instead of the course's authors (Rise's per-lesson author): \"main\" for course.author, or the id of one of course.authors"),
+    .describe("This lesson's author, shown in its header instead of the course's authors: \"main\" for course.author, or the id of one of course.authors"),
   header: z
     .object({
       style: z.enum(["plain", "band", "image"]).default("plain").describe("'plain' uses the course's lesson header style (lessonHeader); 'band' and 'image' override it for this lesson"),
@@ -137,7 +137,7 @@ export const Course = z
       .enum(["course", "microlearning", "deck"])
       .default("course")
       .describe(
-        "course: lessons with a cover page and a menu. microlearning: one focused page (Rise's Microlearning): the first lesson's blocks under the course title, with no cover, menu or lesson buttons, and a summary at the end. deck: a Training Deck (Rise's Training Deck), presented live or browsed: a title slide from the cover, then one slide per block (a block with style.joinNext shares a slide with the next), fitted to 16:9; lessons are the deck's sections and quiz lessons are one slide each; Continue blocks are ignored. Put the talk track in each block's notes (presenter view). Keep slides short: a heading and a few points, a statement, an image, stats, a process",
+        "course: lessons with a cover page and a menu. microlearning: one focused page: the first lesson's blocks under the course title, with no cover, menu or lesson buttons, and a summary at the end. deck: a Training Deck, presented live or browsed: a title slide from the cover, then one slide per block (a block with style.joinNext shares a slide with the next), fitted to 16:9; lessons are the deck's sections and quiz lessons are one slide each; Continue blocks are ignored. Put the talk track in each block's notes (presenter view). Keep slides short: a heading and a few points, a statement, an image, stats, a process",
       ),
     locale: z.string().default("en").describe("BCP 47 language tag (en, fr-CA, ar…): the player's language, number formats and text direction (right to left for Arabic, Hebrew, Persian, Urdu…)"),
     labels: z
@@ -169,7 +169,7 @@ export const Course = z
           .describe("For full-bleed and card: the wash over the image (text color follows the tone). Default: a dark gradient"),
         image: Media.optional(),
         logo: Media.optional(),
-        logoSize: z.enum(["S", "M", "L"]).default("M").describe("How big the logo is on the cover: S, M or L (Rise's Small, Medium, Large)"),
+        logoSize: z.enum(["S", "M", "L"]).default("M").describe("How big the logo is on the cover: S, M or L"),
         eyebrow: PlainText.optional().describe("Small label above the title, e.g. a program name"),
         showLessonCount: z.boolean().default(true),
         showStartButton: z.boolean().default(true).describe("A Start/Resume button (learners can always start from the lesson list)"),
@@ -186,9 +186,9 @@ export const Course = z
           .describe("sidebar: lesson list beside the content; compact: a small floating menu; topbar: a bar with a lesson menu; overlay: a full-screen menu; none: no menu (lesson buttons only)"),
         restricted: z.boolean().default(false).describe("Lessons unlock in order"),
         showLessonNumbers: z.boolean().default(true),
-        blocks: z.enum(["scroll", "step"]).default("scroll").describe("scroll: one continuous page; step: one block per screen (Rise's Stepped), snapping as learners scroll or use the arrows. Blocks with style.joinNext share a screen with the next block"),
+        blocks: z.enum(["scroll", "step"]).default("scroll").describe("scroll: one continuous page; step: one block per screen, snapping as learners scroll or use the arrows. Blocks with style.joinNext share a screen with the next block"),
         stepIndicator: z.enum(["dots", "numbers", "none"]).default("dots").describe("With step pacing: the progress indicator at the side"),
-        overlayImage: Media.optional().describe("With the full-screen ('overlay') menu: a picture behind it, under a wash (Rise's navigation image)"),
+        overlayImage: Media.optional().describe("With the full-screen ('overlay') menu: a picture behind it, under a wash"),
         overlayWash: z
           .object({ tone: z.enum(["dark", "light"]).default("dark"), opacity: z.number().min(0.75).max(1).default(0.88) })
           .prefault({})
@@ -198,7 +198,7 @@ export const Course = z
         progressStyle: z
           .enum(["ring", "check", "none"])
           .default("ring")
-          .describe("Lesson progress in the menu: ring (fills as the lesson is completed, Rise's Circular fill), check (incomplete / complete only), or none"),
+          .describe("Lesson progress in the menu: ring (fills as the lesson is completed), check (incomplete / complete only), or none"),
         videoSpeed: z.boolean().default(true).describe("Learners can change the playback speed of uploaded videos"),
         lessonButtons: z
           .object({
@@ -210,7 +210,7 @@ export const Course = z
       })
       .prefault({}),
     animateBlocks: z.boolean().default(true).describe("Blocks animate in as they scroll into view (each block's own entrance setting applies when on)"),
-    blockDefaults: BlockDefaults.optional().describe("Per block type, the variant and style new blocks start with (Rise's block defaults). Blocks already in the course keep theirs"),
+    blockDefaults: BlockDefaults.optional().describe("Per block type, the variant and style new blocks start with. Blocks already in the course keep theirs"),
     lessonHeader: z
       .object({
         show: z.boolean().default(true).describe("Show the lesson title header"),

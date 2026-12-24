@@ -128,7 +128,7 @@ trigger covers its write.
 - **No org slug in paths.** URLs stay `web.carmia.io/courses/<id>`. Ids are globally unique, so a URL already names
   its org. This keeps every existing link, bookmark, LMS package, review link and MCP connector working, keeps
   self-hosted installs byte-for-byte the same, and avoids routing every page twice. The cost: two tabs share one
-  active org. That's what Rise, Figma's account switcher and Slack's web client do, and it's acceptable.
+  active org. That's what Figma's account switcher and Slack's web client do, and it's acceptable.
 - **Deep links switch for you.** Opening `/courses/<id>` (or a notification) for a course in another of your orgs
   switches the session to that org and continues; a course in an org you're not in is "not found" (its existence
   isn't revealed).

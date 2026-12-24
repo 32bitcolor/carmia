@@ -1,4 +1,4 @@
-# Phase 5: Beyond Rise
+# Phase 5
 
 **Exit criterion (plan §2.11):** public v1.0 launch: repo, docs site, demo course, one-line Docker install.
 
@@ -39,12 +39,12 @@ Plus:
 
 ### Step 5: Custom block canvas
 
-A free-form block that does what Rise's custom block can't: a responsive grid **with layering**, element **states** (normal, hover, selected, visited), **triggers** (click, hover, enter view, timeline) that change states, show or hide elements, set **variables** or navigate, and a simple **timeline** for entrance animation. One renderer in the player; a dedicated canvas editor in the studio; MCP tools to build it.
+A free-form block that has a responsive grid **with layering**, element **states** (normal, hover, selected, visited), **triggers** (click, hover, enter view, timeline) that change states, show or hide elements, set **variables** or navigate, and a simple **timeline** for entrance animation. One renderer in the player; a dedicated canvas editor in the studio; MCP tools to build it.
 
 ### Step 6: Platform
 
 - **LMS verification, LearnUpon first** (owner's decision, 2026-10-31): test SCORM 1.2/2004 and xAPI packages in LearnUpon, document its quirks and settings in the help center, then Moodle, Canvas, Cornerstone and Workday.
-- **Live packages:** a thin SCORM shim that loads the latest published version from the server (like Rise's connected packages).
+- **Live packages:** a thin SCORM shim that loads the latest published version from the server.
 - **AICC** export (only if cheap after live packages).
 - **XLIFF 2.0** export and import, including code-block strings; per-language course variants; RTL-correct player.
 - **Importers:** Markdown, DOCX, PPTX, PDF → lessons, and the Rise importer (Phase 0 spike) productized in the studio and MCP.
@@ -57,17 +57,14 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
 
 ## After v1 (to-do)
 
-- **Rise microlearning extras** (from a crawl of Rise, 2026-11-06): a gallery of ready-made microlearning templates by topic; **AI Tutor** (learners ask an AI about the content; courses too); **Quick Share** (a public learner link with view tracking).
-- **Rise's other course types** (seen in its player, 2026-11-06): Guide ("guide"; Rise's player also has a separate microlearning variant labeled Quick Reference, "quickReference"), Training Deck ("presentation"), Interactive Video and Scenario. They import as courses today (with a note).
-- **Microlearning**: DONE 2026-11-06 (format "microlearning", one-page player, stepped pacing, library type filter, Rise import). Original request (2026-11-05): Rise's single-lesson course type for one focused objective (Create new → Microlearning). Design and build a CourseForge equivalent: creation flow, a single-page player layout without the lesson menu, and export/LMS support.
+- **Microlearning**: DONE 2026-11-06 (format "microlearning", one-page player, stepped pacing, library type filter, Rise import).
 - **Rise import:** map Storyline blocks (needs a sample export).
 - **Notifications** (owner request, 2026-11-06; low priority): in-app DONE 2026-11-06 (sidebar Notifications); email (SMTP, per-person kinds) and Slack (incoming webhook, owner-chosen kinds) DONE 2026-11-06; kinds: image-review, refresh-failed, review-comment, course-shared. Still to do: mentions, live-package updates, digests, a Slack app (instead of a webhook). Original scope: in-app (a bell with unread items: comments, mentions, shares, review activity, live-package updates), email (per-person preferences, digests), and Slack (an org-level webhook or app posting to channels). Design the events once and send them to each channel.
-- **Rise design-settings parity**: DONE 2026-11-06 (see docs/research/rise-design-settings-audit.md). Original request (2026-11-05): audit Rise's per-block Style and Format tabs (custom background colors and images, content width, card and accent colors, overlay and alignment options, per-variant options) and course-level theme settings (fonts, colors, cover layouts, navigation, lesson headers). Map each in the importer, and build any CourseForge lacks in the renderer and inspector.
 - **Left navigation**: DONE 2026-11-06. Collapsible sidebar (Courses, Review, Brand kits, AI connections, Admin; Help, account, sign-out), drawer on small screens, a Review page (courses in review with open comments), and library search, filters, sort and grid/list views.
-- **Course library organization** (owner request, 2026-11-05), matching Rise's Library:
+- **Course library organization** (owner request, 2026-11-05):
   - **Private & Team folders:** DONE 2026-11-06.
   - **Shortcuts:** DONE 2026-11-06 (star; Shortcuts tab; first eight in the sidebar).
-  - **Course sharing:** DONE 2026-11-06. Rise model: new courses private (Admin default), share with people (edit/view, capped by role), team folders, everyone-in-org visibility; existing courses stayed org-visible. Same rules for MCP. Follow-ups: MCP tools for folders/sharing; groups (share with a team of people); denormalize course descriptions so the library doesn't decode every document.
+  - **Course sharing:** DONE 2026-11-06. New courses private (Admin default), share with people (edit/view, capped by role), team folders, everyone-in-org visibility; existing courses stayed org-visible. Same rules for MCP. Follow-ups: MCP tools for folders/sharing; groups (share with a team of people); denormalize course descriptions so the library doesn't decode every document.
   - **Search and filters:** DONE 2026-11-06 (titles, descriptions and lesson titles; owner, status, sort, grid/list). Add a folder filter when folders exist.
 
 ## Progress
@@ -211,7 +208,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - the test clip is served with byte ranges, because browsers can't seek without them
     - studio Playwright 5; player initial JS 145.8 KB
   - **Flaky tests fixed:** the keyboard test waits for the cover button, and visual baselines wait until every block is revealed.
-- **LearnUpon xAPI fixed** (2026-11-03): LearnUpon authenticates Tin Can requests by the extra parameters on the launch URL, so the player now sends them with every LRS request (as Rise's TinCanJS does) and posts statements one at a time. Verified in the LearnUpon sandbox (fail, resume, pass). Prod promoted to `794aad8`.
+- **LearnUpon xAPI fixed** (2026-11-03): LearnUpon authenticates Tin Can requests by the extra parameters on the launch URL, so the player now sends them with every LRS request and posts statements one at a time. Verified in the LearnUpon sandbox (fail, resume, pass). Prod promoted to `794aad8`.
 - **Step 5 done** (2026-11-03). Delivered:
   - **Custom canvas block** (`canvas`, 34 blocks in total), lazy-loaded in its own chunk:
     - **Elements:** text, image, shape (box, pill or circle, may hold text), button and icon, placed in % of a fixed-shape canvas (16:9, 3:2, 4:3, 1:1, 4:5) and sized in canvas units, so the layout scales as one. Later elements sit on top (layering).
@@ -241,7 +238,7 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
     - studio Playwright 5; scenario, story, quiz, Tier-2 and help e2e and the LMS harness all pass; player initial JS 146.0 KB
   - **Flaky test fixed:** the step 4 hotspot axe check could run while the overlay was still fading in (it accepted opacity 0). It now waits for opacity 1.
 - **Step 6, part 1: live packages done** (2026-11-03). Delivered:
-  - **Live LMS packages** (Rise's "connected packages"): **Export → LMS package… → Live package** creates a ZIP holding only a shim `index.html` and the standard's manifest (SCORM 1.2, SCORM 2004, cmi5 or xAPI). At each launch the shim fetches the published course from `GET /api/live/<token>/course` (public, CORS, no cookies) and the current export player from `/api/live/player/<file>`, then runs them inside the LMS frame, so SCORM API discovery and xAPI/cmi5 launch work exactly as in a full package.
+  - **Live LMS packages**: **Export → LMS package… → Live package** creates a ZIP holding only a shim `index.html` and the standard's manifest (SCORM 1.2, SCORM 2004, cmi5 or xAPI). At each launch the shim fetches the published course from `GET /api/live/<token>/course` (public, CORS, no cookies) and the current export player from `/api/live/player/<file>`, then runs them inside the LMS frame, so SCORM API discovery and xAPI/cmi5 launch work exactly as in a full package.
   - Prisma `LivePackage` (token hash + sealed token, snapshot, version, launches, turned off). **Publish update** replaces the snapshot; learners get it at their next launch. **Turn off** answers 410 and the shim tells learners the course was withdrawn; an unreachable server gets an offline message with Try again.
   - **Resume across versions:** suspend data now carries a 4-character key per lesson, so progress follows lessons that were added, removed or reordered. Older packages still decode by position.
   - Media URLs are made absolute on the server; uploaded assets now send `Access-Control-Allow-Origin: *` (custom brand fonts load cross-origin).
@@ -341,13 +338,13 @@ A free-form block that does what Rise's custom block can't: a responsive grid **
   - **Result:** the real course (29 Rise lessons, about 300 blocks) imports as 23 lessons and 4 quizzes, with only the 6 sections reported. It was reviewed in the exported player.
   - **Tests:** a synthetic 2024-format fixture with 6 new tests (the owner's course isn't in the repo). Unit 169, import e2e 21.
 - **Sections, Continue in the editor, Button text** (2026-11-04, from the owner's Rise imports):
-  - **Lesson sections:** `Lesson.section`, a heading that starts a group (like Rise's section rows). It's a property of the group's first lesson, not a lesson of its own, so numbering, navigation, progress, completion, LMS tracking and translation need no changes.
+  - **Lesson sections:** `Lesson.section`, a heading that starts a group. It's a property of the group's first lesson, not a lesson of its own, so numbering, navigation, progress, completion, LMS tracking and translation need no changes.
     - The player shows it in the menu (`.cf-lessons__section`, not a control), on the cover outline and in print.
     - Editor: the lesson ⋯ menu offers "Start a section here" and "Remove section heading"; double-click a heading to rename it; it moves with its lesson.
     - MCP: `section` on `create_course`, `add_lesson` and `update_lesson` (`""` removes it).
     - Rise sections import as the next lesson's section.
     - New `sections.spec.ts`: order, numbering unchanged, axe light, dark and phone.
   - **Continue in the editor:** the canvas showed a thin "Continue ▾" marker, so the block looked missing. It now draws the real button through a shared `ContinueButton` (one renderer, inert in the editor) with a note on what learners see. Rise's "complete the block above" option maps to `requireCompletion`.
-  - **Button block text:** the single layout ignored `body` (only `stack` showed it), so imported Rise "Help Center" buttons lost their title and description. It now shows the optional heading and description beside the button, stacked on narrow screens, like Rise. Rise's bold first line plus a line break becomes the heading.
+  - **Button block text:** the single layout ignored `body` (only `stack` showed it), so imported Rise "Help Center" buttons lost their title and description. It now shows the optional heading and description beside the button, stacked on narrow screens. On import, a bold first line plus a line break becomes the heading.
   - **Lists in the editor:** Tailwind's base styles removed bullets inside the editor canvas only. `.cf-prose` now sets its list markers explicitly.
   - **Gates:** unit 169, player Playwright 115 (all visual baselines pass), initial JS 148.0 KB; import 21, story 13, canvas 25, translations 25, help 83; mcp and studio-editor OK.

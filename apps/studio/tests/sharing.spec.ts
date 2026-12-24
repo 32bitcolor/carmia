@@ -4,7 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { settled } from "./steady.ts";
 
-// Rise-style access: private courses, sharing with people (edit / view), team
+// Access: private courses, sharing with people (edit / view), team
 // folders, organization-wide visibility, shortcuts, and the same rules for AI
 // assistants (MCP). Three new members: two editors and a viewer.
 const stamp = Date.now().toString(36);

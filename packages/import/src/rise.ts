@@ -1,7 +1,7 @@
 /**
  * Rise 360 import (Phase-0 spike). Reads the course JSON that Rise embeds in
  * every web/SCORM/xAPI export and converts it to a Carmia document,
- * reporting anything it couldn't convert. See docs/history/rise-import-spike.md.
+ * reporting anything it couldn't convert.
  *
  * This reads the user's own exported content for migration (interoperability);
  * it uses no Articulate code.
@@ -145,7 +145,7 @@ interface RiseTheme {
   blockNavigationType?: string;
   /**
    * Rise's "Progress Indicator Style". In a course it's the menu's lesson progress: CIRCULAR_FILL,
-   * INCOMPLETE_COMPLETE or NONE (seen in Rise's theme save, 2026-12-21). In a microlearning (stepped) it's the
+   * INCOMPLETE_COMPLETE or NONE. In a microlearning (stepped) it's the
    * step indicator: DOTS, NUMBERS or NONE. Missing = the theme default.
    */
   progressIndicatorStyle?: string;

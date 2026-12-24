@@ -1,6 +1,6 @@
 import type { Course, Lesson } from "@carmia/schema";
 
-/** Rise's "Include in lesson count": a quiz can stay out of the lesson numbering and the progress. */
+/** A quiz can stay out of the lesson numbering and the progress. */
 export const counts = (l: Lesson) => !(l.type === "quiz" && l.quiz?.countInLessons === false);
 
 /** "Lesson n of total" for a lesson, or null when it isn't counted. */

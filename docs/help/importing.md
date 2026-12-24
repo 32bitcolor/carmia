@@ -122,10 +122,6 @@ The dialog (or the status panel, for several files) lists everything that was le
 - Old .doc and .ppt files: save them as .docx or .pptx first.
 - From Rise: Storyline blocks. The dialog lists anything it left out. Rise sections come through as section headings in the lesson menu.
 
-### How faithful is a Rise import?
-
-We check it block by block against a Rise course that uses every block, layout and quiz question type. In the latest run (December 2026), all 65 blocks and quiz questions came across with nothing lost: every paragraph, list item, table cell, label, caption and line of custom code (179 pieces of text) and every picture, video, audio file, attachment and character pose (46 files). Layouts and settings were compared side by side with Rise's own player. Developers can run the same check on any Rise export: `node packages/import/scripts/rise-fidelity.ts <export.zip>` lists each Rise block, what it became and anything lost.
-
 ## With an AI assistant
 
 Ask your assistant to "import this document as a course". It uses `import_course`, which accepts the same formats as text, a file or a public link, and then improves the draft with the usual tools.

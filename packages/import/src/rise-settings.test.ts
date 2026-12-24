@@ -14,7 +14,7 @@ function apply(type: BlockType, settings: object, { variant, rise = "", items = 
   return { ...changed, ...(out.style && Object.keys(out.style).length && { style: out.style }) };
 }
 
-// Names and values as Rise writes them (an export of 2026-12-23 with every setting changed).
+// Names and values as Rise exports write them.
 describe("a Rise block's settings", () => {
   it("statement, note and list", () => {
     expect(apply("statement", { divider: true, dividerSize: 120, dividerPadding: 5.6, statementWidth: 92 })).toEqual({ dividerSize: "L", dividerSpacing: "L" });

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The Training Deck slide editor (Rise's deck editor): one slide at a time at 16:9, edited in place with the same
+ * The Training Deck slide editor: one slide at a time at 16:9, edited in place with the same
  * block editing as the lesson canvas, a strip of the section's slides to move between and rearrange, and the slide's
  * speaker notes always open underneath in a panel whose height can be dragged (remembered per person and browser).
  * The slide and its thumbnails are drawn by the one renderer (@carmia/blocks), exactly as the player shows them.

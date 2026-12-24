@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { settled } from "./steady.ts";
 
-// Block format settings (Rise's Format panel): exact padding, heading spacing, image zoom on
+// Block format settings: exact padding, heading spacing, image zoom on
 // click, smooth line charts, and links to a block (#/lesson/<id>/<blockId>).
 const golden = JSON.parse(readFileSync(new URL("../../../examples/golden/the-art-of-feedback.json", import.meta.url), "utf8"));
 const image = golden.cover.image;

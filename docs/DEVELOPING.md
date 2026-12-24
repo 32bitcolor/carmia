@@ -44,7 +44,7 @@ cd apps/studio && npx playwright test && node tests/ci/run-e2e.mjs   # or name s
 
 Stop the servers afterwards with the pids in `$CI_LOGS/pids`.
 | Brand kits (needs the renderer on :3300 and internet) | `node apps/studio/tests/brand.e2e.mjs <dir>` |
-| Rise-parity editor features (Paste list, Find and replace, Survey block, survey results) | `node apps/studio/tests/parity.e2e.mjs <dir>` |
+| Editor features (Paste list, Find and replace, Survey block, survey results) | `node apps/studio/tests/parity.e2e.mjs <dir>` |
 | Quizzes over MCP | `node apps/studio/tests/quiz.e2e.mjs <dir>` |
 | Custom canvas (MCP + canvas editor) | `node apps/studio/tests/canvas.e2e.mjs <dir>` |
 | Translation (XLIFF out/in, linked Arabic course, re-import, MCP translate into German) | `node apps/studio/tests/translations.e2e.mjs` |

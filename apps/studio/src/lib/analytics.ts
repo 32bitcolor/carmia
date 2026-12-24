@@ -6,7 +6,7 @@ import { LMS_STANDARDS, type LmsStandard } from "./lms-export";
 import { liveStats } from "./live-packages";
 
 /**
- * The Analytics page (Rise's Analytics): every way a course reaches learners that reports back to this server
+ * The Analytics page: every way a course reaches learners that reports back to this server
  * (share links and live LMS packages), across the courses someone can see. Full LMS packages report only to
  * their LMS, so they aren't here.
  */
@@ -85,7 +85,7 @@ export async function analyticsOverview(user: SessionUser, days = 30) {
   };
 }
 
-/** A Training Deck presented live from the studio (Analytics → Presented live, like Rise's "Presented in live sessions"). */
+/** A Training Deck presented live from the studio (Analytics → Presented live). */
 export type Presentation = { id: string; courseId: string; courseTitle: string; presenter: string; startedAt: Date; minutes: number; seen: number; slides: number; presenterView: boolean; checkpoints: number; answers: number };
 
 /** The latest live presentations of the decks this person can open (a minute or more on screen; shorter ones were a quick check). */

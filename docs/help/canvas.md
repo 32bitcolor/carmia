@@ -9,7 +9,7 @@ A **Custom canvas** block is for the interactions no ready-made block covers: a 
 
 ## Canvas layouts
 
-Choosing **Add block → Custom canvas** opens the layout gallery: 86 layouts to start from, each shown as a live preview in your course's theme. They cover every kind of template in Rise's custom-block gallery, in the same thirteen categories. Audio guide and presenter video layouts use the sample clips that come with Carmia: swap in your own recording. Filter them by category:
+Choosing **Add block → Custom canvas** opens the layout gallery: 86 layouts to start from, each shown as a live preview in your course's theme. They come in thirteen categories. Audio guide and presenter video layouts use the sample clips that come with Carmia: swap in your own recording. Filter them by category:
 
 | Category | Layouts |
 | --- | --- |

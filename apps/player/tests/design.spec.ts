@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { settled, steady } from "./steady.ts";
 
-// Course design settings (Rise's Theme panel): cover layouts and author, navigation types,
+// Course design settings: cover layouts and author, navigation types,
 // course search, learner-marked completion, lesson header styles and lesson buttons.
 // Each variant is checked for WCAG 2.2 AA in light and dark.
 const golden = JSON.parse(readFileSync(new URL("../../../examples/golden/the-art-of-feedback.json", import.meta.url), "utf8"));
