@@ -14,6 +14,7 @@ import { later, useLoadTheRest } from "../../later";
 const ShareCourseDialog = later(() => import("../../library/ShareCourseDialog").then((m) => m.ShareCourseDialog));
 const ReviewDialog = later(() => import("../../review/ReviewDialog").then((m) => m.ReviewDialog));
 const CourseThemeMode = later(() => import("../../theme/CourseThemeMode").then((m) => m.CourseThemeMode));
+const AltTextDialog = later(() => import("../AltTextDialog").then((m) => m.AltTextDialog));
 const CanvasEditor = later(() => import("../CanvasEditor").then((m) => m.CanvasEditor));
 const FindReplaceDialog = later(() => import("../FindReplaceDialog").then((m) => m.FindReplaceDialog));
 const LmsExportDialog = later(() => import("../LmsExportDialog").then((m) => m.LmsExportDialog));
@@ -44,6 +45,7 @@ export function WorkspaceDialogs({
   onError,
   onReviewClosed,
   onShowHit,
+  onShowBlock,
 }: {
   dialogs: Dialogs;
   doc: Y.Doc;
@@ -63,6 +65,8 @@ export function WorkspaceDialogs({
   setTracking: (patch: Partial<Course["tracking"]>) => void;
   onError: (e: unknown) => void;
   onReviewClosed: () => void;
+  /** Go to a lesson, and a block in it. */
+  onShowBlock: (lessonId?: string, blockId?: string) => void;
   onShowHit: ComponentProps<typeof FindReplaceDialog>["onShow"];
 }) {
   const { is, hide } = dialogs;
@@ -77,6 +81,7 @@ export function WorkspaceDialogs({
       <AnimatePresence>{is("snapshots") && <SnapshotsDialog courseId={courseId} readOnly={readOnly} onClose={() => hide("snapshots")} />}</AnimatePresence>
       <AnimatePresence>{is("sources") && <SourceContentDialog courseId={courseId} readOnly={readOnly} onClose={() => hide("sources")} />}</AnimatePresence>
       <AnimatePresence>{is("find") && <FindReplaceDialog doc={doc} course={course} readOnly={readOnly} onClose={() => hide("find")} onShow={(h) => (onShowHit(h), hide("find"))} />}</AnimatePresence>
+      <AnimatePresence>{is("altText") && <AltTextDialog doc={doc} course={course} readOnly={readOnly} onError={onError} onShow={onShowBlock} onClose={() => hide("altText")} />}</AnimatePresence>
       <AnimatePresence>{is("translate") && <TranslationsDialog course={course} readOnly={readOnly} onClose={() => hide("translate")} />}</AnimatePresence>
       <AnimatePresence>{is("shareLink") && <ShareLinkDialog courseId={courseId} courseLocale={course.locale || "en"} readOnly={readOnly} onClose={() => hide("shareLink")} />}</AnimatePresence>
       <AnimatePresence>{is("lti") && <LtiLinkDialog courseId={courseId} courseLocale={course.locale || "en"} readOnly={readOnly} isOwner={role === "OWNER"} onClose={() => hide("lti")} />}</AnimatePresence>

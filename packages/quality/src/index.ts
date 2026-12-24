@@ -5,7 +5,9 @@ import { mathAsText } from "@carmia/schema/text-style";
  * studio get the same answers.
  */
 export * from "./coverage";
-import { BLOCK_CATALOG, analyzeCanvas, analyzeScenario, extractText, phraseLanguage, splitPhrases, STORYLINE_SRC, type Block, type Course, type Media, type Question } from "@carmia/schema";
+export * from "./pictures";
+import { coursePictures, needsAlt } from "./pictures";
+import { BLOCK_CATALOG, analyzeCanvas, analyzeScenario, extractText, phraseLanguage, splitPhrases, STORYLINE_SRC, type Block, type Course, type Question } from "@carmia/schema";
 import { gateBlocks } from "@carmia/schema/completion";
 
 type QuestionLike = Pick<Question, "kind" | "question" | "choices" | "answers" | "pairs" | "sequence" | "feedback"> & Partial<Pick<Question, "regions" | "image" | "numeric" | "scale">>;
@@ -83,17 +85,6 @@ const INTERACTIVE = new Set(["accordion", "tabs", "flashcards", "process", "know
 const words = (html = "") => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
 const plain = (html = "") => mathAsText(html).replace(/<[^>]+>/g, "").trim();
 
-/** Every Media object inside a value, with its path. */
-function media(value: unknown, path: string, out: { path: string; m: Media }[] = []) {
-  if (Array.isArray(value)) value.forEach((v, i) => media(v, `${path}.${i}`, out));
-  else if (value && typeof value === "object") {
-    const o = value as Record<string, unknown>;
-    if (typeof o.src === "string" && "focal" in o && "alt" in o) out.push({ path, m: o as unknown as Media });
-    else for (const [k, v] of Object.entries(o)) media(v, `${path}.${k}`, out);
-  }
-  return out;
-}
-
 function blockText(b: Block): number {
   return words(JSON.stringify(b.content).replace(/"(id|src|variant|kind|url|lessonId|lang)":"[^"]*"/g, ""));
 }
@@ -126,7 +117,11 @@ export function validateCourse(course: Course): Report {
   const allText = JSON.stringify(course.lessons);
   for (const f of course.footnotes) if (!plain(f.text)) add("error", "footnote-empty", "A footnote has no text.");
   for (const f of course.footnotes) if (!allText.includes(`#fn:${f.id}\\"`)) add("suggestion", "footnote-unused", `A footnote ("${plain(f.text).slice(0, 40)}") isn't cited anywhere.`);
-  if (course.cover.image && !course.cover.image.decorative && !course.cover.image.alt.trim()) add("error", "alt-missing", "The cover image has no alt text.");
+  for (const p of coursePictures(course)) {
+    if (!needsAlt(p)) continue;
+    const at = { ...("lessonId" in p.owner && { lessonId: p.owner.lessonId }), ...("blockId" in p.owner && { blockId: p.owner.blockId }), path: p.path };
+    add("error", "alt-missing", p.owner.kind === "cover" ? "The cover image has no alt text." : `${p.place}: a picture has no alt text (or mark it decorative).`, at);
+  }
   if (course.format === "microlearning" && course.lessons.length > 1)
     add("warning", "micro-lessons", `This microlearning has ${course.lessons.length} lessons, but only the first one shows. Move what you need into it, or switch the format to Course in Design.`);
   if (course.format === "deck") deckIssues(course, add);
@@ -208,10 +203,6 @@ export function validateCourse(course: Course): Report {
       textRun = b.type === "text" ? textRun + 1 : 0;
       if (textRun === 4) add("suggestion", "text-wall", `Lesson "${lesson.title}" has four text blocks in a row; break it up with media or an interaction.`, bat);
       if (b.type === "statement") statements++;
-
-      for (const { path, m } of media(b.content, "content")) {
-        if (!m.decorative && !m.alt.trim()) add("error", "alt-missing", `${BLOCK_CATALOG[b.type].label} block: a picture has no alt text (or mark it decorative).`, { ...bat, path });
-      }
 
       // Glossary and footnote references must point at entries that exist.
       for (const m of JSON.stringify(b.content).matchAll(/#(term|fn):([A-Za-z0-9_-]+)/g)) {

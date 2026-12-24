@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 /** Modal dialogs and full-screen overlays (each opens and closes on its own). */
-type DialogName = "preview" | "themeMode" | "find" | "snapshots" | "sources" | "people" | "review" | "lms" | "shareLink" | "lti" | "translate" | "scenarioMap" | "canvasEditor";
+type DialogName = "preview" | "themeMode" | "find" | "altText" | "snapshots" | "sources" | "people" | "review" | "lms" | "shareLink" | "lti" | "translate" | "scenarioMap" | "canvasEditor";
 
 export function useDialogs(initial: Partial<Record<DialogName, boolean>>) {
   const [open, setOpen] = useState(initial);

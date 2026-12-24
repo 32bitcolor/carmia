@@ -3,7 +3,7 @@
 /** The editor's top bar: back, lesson drawer, course title, undo/redo, co-editors, save status, theme and the main tools. */
 import type { Y } from "@carmia/collab";
 import type { Course } from "@carmia/schema";
-import { ArrowLeft, CircleHelp, Eye, FileStack, History, ListChecks, Lock, MessagesSquare, Paintbrush, Palette, PanelLeft, Presentation, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, CircleHelp, Eye, FileStack, History, Image as ImageIcon, ListChecks, Lock, MessagesSquare, Paintbrush, Palette, PanelLeft, Presentation, Redo2, Replace, Share2, Undo2, Users } from "lucide-react";
 import Link from "next/link";
 import { ExportMenu, MoreMenu } from "../EditorMenus";
 import { ThemePicker, type KitOption } from "../ThemePicker";
@@ -141,6 +141,7 @@ export function EditorTopBar({
           { label: panels.checkOpen ? "Hide check" : "Check", icon: <ListChecks size={15} />, onSelect: panels.toggleCheck },
           { label: openComments > 0 ? `Comments (${openComments} open)` : "Comments", icon: <MessagesSquare size={15} />, onSelect: panels.toggleComments },
           { label: "Find and replace", icon: <Replace size={15} />, onSelect: () => show("find") },
+          { label: "Alt text", icon: <ImageIcon size={15} />, onSelect: () => show("altText") },
           { label: "Snapshots", icon: <History size={15} />, onSelect: () => show("snapshots") },
           { label: "Source content", icon: <FileStack size={15} />, onSelect: () => show("sources") },
           { label: "Collaborate", icon: <Users size={15} />, onSelect: () => show("people") },
@@ -153,6 +154,7 @@ export function EditorTopBar({
         className="max-md:hidden"
         items={[
           { label: "Find and replace", icon: <Replace size={15} />, onSelect: () => show("find") },
+          { label: "Alt text", icon: <ImageIcon size={15} />, onSelect: () => show("altText") },
           { label: "Snapshots", icon: <History size={15} />, onSelect: () => show("snapshots") },
           { label: "Source content", icon: <FileStack size={15} />, onSelect: () => show("sources") },
           { label: "Help", icon: <CircleHelp size={15} />, href: "/help" },

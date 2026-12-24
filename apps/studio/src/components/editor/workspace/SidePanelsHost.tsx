@@ -82,7 +82,7 @@ export function SidePanelsHost({
   return (
     <div className={wide ? "grid min-h-0 grid-cols-1" : "fixed bottom-0 right-0 top-14 z-40 grid w-[min(380px,100vw)] grid-cols-1 shadow-2xl"}>
       {visible.showImages && <ImageReviewPanel courseId={courseId} updates={imageReview!.updates} canReview={imageReview!.canReview} onChanged={onImagesChanged} onClose={() => panels.setImagesOpen(false)} />}
-      {panels.checkOpen && !panels.commentsOpen && <CheckPanel course={course} onClose={() => panels.setCheckOpen(false)} onGo={showIssue} />}
+      {panels.checkOpen && !panels.commentsOpen && <CheckPanel course={course} onClose={() => panels.setCheckOpen(false)} onGo={showIssue} onAltText={() => dialogs.show("altText")} />}
       {panels.commentsOpen && (
         <CommentsPanel
           courseId={courseId}

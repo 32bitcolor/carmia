@@ -249,7 +249,7 @@ export function htmlToCourse(html: string, opts: HtmlToCourseOptions = {}): { co
       return null;
     }
     const alt = clean(img.attribs.alt ?? "");
-    if (!alt) r.note("Some images have no alt text. Add it in the editor (the Check panel lists them).");
+    if (!alt) r.note("Some images have no alt text. In the editor, select Check, then Add alt text.");
     const w = Number(img.attribs.width) || undefined;
     const h = Number(img.attribs.height) || undefined;
     const cap = caption || clean(img.attribs.title ?? "") || undefined;

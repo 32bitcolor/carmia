@@ -273,6 +273,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
         onError={fail}
         onReviewClosed={() => void loadComments()}
         onShowHit={showHit}
+        onShowBlock={showIssue}
       />
 
       {course && !readOnly && !overlayOpen && <HeadingLanguage phrases={course.phrases} onSet={setPhrase} />}

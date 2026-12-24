@@ -15,10 +15,12 @@ const LABEL = { error: "Must fix", warning: "Should fix", suggestion: "Suggestio
  * design advice, from the same checker AI assistants use (validate_course).
  * Clicking an issue takes you to its lesson and block.
  */
-export function CheckPanel({ course, onGo, onClose }: { course: Course; onGo: (lessonId?: string, blockId?: string) => void; onClose: () => void }) {
+export function CheckPanel({ course, onGo, onAltText, onClose }: { course: Course; /** Open the list of pictures to describe. */ onAltText: () => void; onGo: (lessonId?: string, blockId?: string) => void; onClose: () => void }) {
   const report = useMemo(() => validateCourse(course), [course]);
   const lessonTitle = (id?: string) => course.lessons.find((l) => l.id === id)?.title;
-  const groups = (["error", "warning", "suggestion"] as const).map((sev) => [sev, report.issues.filter((i) => i.severity === sev)] as const).filter(([, list]) => list.length);
+  // Pictures are described in one place, instead of one line here for each.
+  const pictures = report.issues.filter((i) => i.code === "alt-missing").length;
+  const groups = (["error", "warning", "suggestion"] as const).map((sev) => [sev, report.issues.filter((i) => i.severity === sev && i.code !== "alt-missing")] as const).filter(([sev, list]) => list.length || (sev === "error" && pictures));
   return (
     <aside aria-label="Course check" className="flex min-h-0 flex-col border-l border-line bg-white">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
@@ -40,6 +42,15 @@ export function CheckPanel({ course, onGo, onClose }: { course: Course; onGo: (l
           return (
             <section key={sev} aria-label={LABEL[sev]}>
               <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-ink-3">{LABEL[sev].toUpperCase()}</h3>
+              {sev === "error" && pictures > 0 && (
+                <div className="mb-1 flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px]">
+                  <Icon size={15} className={`shrink-0 ${TONE.error}`} />
+                  <span className="flex-1">{pictures === 1 ? "A picture has" : `${pictures} pictures have`} no alt text.</span>
+                  <button type="button" className="btn-primary h-8 shrink-0 px-2.5 text-[12.5px]" onClick={onAltText}>
+                    Add alt text
+                  </button>
+                </div>
+              )}
               <ul className="space-y-1">
                 {list.map((i: Issue, n) => (
                   <li key={n}>

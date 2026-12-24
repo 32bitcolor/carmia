@@ -40,3 +40,7 @@ It looks for:
 - **Suggestions**: missing feedback on questions, walls of text, a missing course description.
 
 Click an issue to jump to its lesson and block. Aim for **Ready to publish** (no must-fix issues) before you export.
+
+### Describe every picture in one place
+
+When pictures have no alt text, **Add alt text** at the top of the panel opens every picture in the course beside a box for its description: the cover, blocks, quiz questions and question banks. Work straight down the list, and press **Enter** to go on to the next picture. Tick **Decorative** for a picture that adds nothing to the words around it. When the same picture is used elsewhere, one button describes it there too. It's also in the editor's **⋯** menu, as **Alt text**.
