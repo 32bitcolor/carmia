@@ -1,10 +1,11 @@
-import { replaceInCourse, addBlock, addLesson, deleteBlock, findBlock, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, updateBlock, updateLesson, copyBlocks, deleteBlocks, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks, blocksToClipboard, pasteBlocks } from "@carmia/collab";
+import { replaceInCourse, addBlock, addLesson, deleteBlock, findBlock, findLesson, deleteLesson, duplicateBlock, moveBlock, moveLesson, readCourse, setBlockField, updateBlock, updateLesson, copyBlocks, deleteBlocks, duplicateBlocks, duplicateLesson, moveBlocks, styleBlocks, blocksToClipboard, pasteBlocks } from "@carmia/collab";
 import { deleteTemplate, listTemplates, saveTemplate, templateBlocks, templateWithBlocks } from "../../block-templates";
-import { BLOCK_SCHEMAS, Block, analyzeCanvas, elementName, readingOrderInfo, stackedPhoneLayout } from "@carmia/schema";
+import { BLOCK_SCHEMAS, Block, Lesson, analyzeCanvas, elementName, readingOrderInfo, stackedPhoneLayout } from "@carmia/schema";
 import { z } from "zod";
 import { readLiveCourse } from "../../live-docs";
-import { BlockArg, LessonArg, type LessonArgs, type ToolContext, defined, explain, ok, prepBlock, withIds } from "../shared";
+import { BlockArg, LessonArg, type LessonArgs, type ToolContext, defined, ok, readBlocks, withIds } from "../shared";
 import { textToParagraphs } from "../../escape";
+import { IGNORED_NOTE, fitPatch, saidIgnored } from "../given";
 
 export function registerContentTools({ user, tool, live, assertCourse }: ToolContext) {
   /* -------------------------------------------------------------- lessons */
@@ -25,18 +26,14 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
         if (lesson.type === "quiz") throw new Error("A template fills a lesson, not a quiz.");
         lesson.blocks = [...lesson.blocks, ...(t.blocks as never[])];
       }
-      // Validate every block first so a bad one doesn't leave a half-built lesson.
-      lesson.blocks = lesson.blocks.map(prepBlock);
-      lesson.blocks.forEach((b, i) => {
-        const r = Block.safeParse({ ...b, id: "x" });
-        if (!r.success) throw new Error(`blocks.${i}: ${explain(r.error).replace(/\n/g, `\nblocks.${i}: `)}`);
-      });
+      // Every block is checked first, so a bad one doesn't leave a half-built lesson.
+      const { blocks, ignored } = readBlocks(lesson.blocks);
       const id = await live(course_id, (doc) => {
         const lid = addLesson(doc, { title: lesson.title, section: lesson.section, description: lesson.description, type: lesson.type, quiz: lesson.type === "quiz" ? withIds(lesson.quiz ?? {}) : undefined }, position);
-        for (const b of lesson.blocks) addBlock(doc, lid, b as never, undefined, "fill");
+        for (const b of blocks) addBlock(doc, lid, b as never, undefined, "fill");
         return lid;
       }, true);
-      return ok({ lesson_id: id });
+      return ok({ lesson_id: id, ...saidIgnored(ignored) }, ignored.length ? IGNORED_NOTE : undefined);
     },
   );
 
@@ -44,6 +41,7 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
     "update_lesson",
     { title: "Update lesson", description: "Rename a lesson, change its description or header ({ style: plain|band|image, image?: Media }), or start a section at it (section: a heading shown above it in the menu; \"\" removes it). author_id credits one person in this lesson's header instead of all the course's authors: \"main\" for course.author, an id from course.authors, or \"\" for everyone.", inputSchema: { course_id: z.string(), lesson_id: z.string(), title: z.string().optional(), section: z.string().max(120).optional(), description: z.string().optional(), header: z.record(z.string(), z.unknown()).optional(), author_id: z.string().optional() } },
     async ({ course_id, lesson_id, section, author_id, ...patch }: { course_id: string; lesson_id: string; title?: string; section?: string; description?: string; header?: Record<string, unknown>; author_id?: string }) => {
+      let ignored: string[] = [];
       await live(
         course_id,
         (doc) => {
@@ -52,11 +50,13 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
             const ok = author_id === "main" ? !!c.author : (c.authors ?? []).some((a) => a.id === author_id);
             if (!ok) throw new Error(`No author "${author_id}" in this course: use "main" or an id from course.authors (update_course authors adds people).`);
           }
-          updateLesson(doc, lesson_id, { ...(defined(patch) as object), ...(section !== undefined && { section: section.trim() || null }), ...(author_id !== undefined && { authorId: author_id || null }) } as never);
+          const fit = fitPatch(Lesson, findLesson(doc, lesson_id).toJSON(), defined(patch));
+          ignored = fit.ignored;
+          updateLesson(doc, lesson_id, { ...fit.patch, ...(section !== undefined && { section: section.trim() || null }), ...(author_id !== undefined && { authorId: author_id || null }) } as never);
         },
         true,
       );
-      return ok({ updated: lesson_id });
+      return ok({ updated: lesson_id, ...saidIgnored(ignored) });
     },
   );
 
@@ -90,17 +90,13 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
     "add_blocks",
     {
       title: "Add blocks",
-      description: "Insert one or more blocks into a lesson at a 0-based position (default: end). All blocks are validated before any is inserted. Ids (for blocks and list items) are generated for you. Rich text fields use a small HTML subset: p, strong, em, u, a[href], code, mark, ul, ol, li.",
+      description: "Insert one or more blocks into a lesson at a 0-based position (default: end). All blocks are validated before any is inserted. Ids (for blocks and list items) are generated for you. Rich text fields use a small HTML subset (get_block_schema explains it).",
       inputSchema: { course_id: z.string(), lesson_id: z.string(), blocks: z.array(BlockArg).min(1), position: z.number().int().min(0).optional() },
     },
     async ({ course_id, lesson_id, blocks: raw, position }: { course_id: string; lesson_id: string; blocks: Record<string, unknown>[]; position?: number }) => {
-      const blocks = raw.map(prepBlock);
-      blocks.forEach((b, i) => {
-        const r = Block.safeParse({ ...b, id: "x" });
-        if (!r.success) throw new Error(`blocks.${i}: ${explain(r.error).replace(/\n/g, `\nblocks.${i}: `)}`);
-      });
+      const { blocks, ignored } = readBlocks(raw);
       const ids = await live(course_id, (doc) => blocks.map((b, i) => addBlock(doc, lesson_id, b as never, position === undefined ? undefined : position + i, "fill")), true);
-      return ok({ block_ids: ids });
+      return ok({ block_ids: ids, ...saidIgnored(ignored) }, ignored.length ? IGNORED_NOTE : undefined);
     },
   );
 
@@ -205,14 +201,23 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
     {
       title: "Update block",
       description:
-        "Change a block's variant, style, content, narration or notes (a Training Deck's speaker notes, plain text; null removes them). Objects are merged; arrays (e.g. items) are replaced whole, so send the complete list. narration is the block's audio: { src, transcript (rich text, strongly recommended), position: top|bottom } (null removes it; narrate_block creates one with an AI voice). To change a block's type, add a new block and delete the old one.",
+        "Change a block's variant, style, content, narration or notes (a Training Deck's speaker notes, plain text; null removes them). Objects are merged; arrays (e.g. items) are replaced whole: to change one item, use edit_content. narration is the block's audio: { src, transcript (rich text, strongly recommended), position: top|bottom } (null removes it; narrate_block creates one with an AI voice). To change a block's type, add a new block and delete the old one.",
       inputSchema: { course_id: z.string(), block_id: z.string(), variant: z.string().optional(), style: z.record(z.string(), z.unknown()).optional(), content: z.record(z.string(), z.unknown()).optional(), narration: z.union([z.record(z.string(), z.unknown()), z.null()]).optional(), notes: z.union([z.string().max(5000), z.null()]).optional() },
     },
     async ({ course_id, block_id, ...patch }: { course_id: string; block_id: string; variant?: string; style?: Record<string, unknown>; content?: Record<string, unknown>; narration?: Record<string, unknown> | null; notes?: string | null }) => {
       // Only send keys that were provided: an undefined value would mean "remove" to the merge.
-      const clean = Object.fromEntries(Object.entries({ ...patch, content: patch.content && withIds(patch.content) }).filter(([, v]) => v !== undefined));
-      await live(course_id, (doc) => updateBlock(doc, block_id, clean), true);
-      return ok({ updated: block_id });
+      const clean = defined({ ...patch, content: patch.content && withIds(patch.content) });
+      if (!Object.keys(clean).length) throw new Error("Nothing to change: give variant, style, content, narration or notes.");
+      const ignored = await live(
+        course_id,
+        (doc) => {
+          const fit = fitPatch(Block, findBlock(doc, block_id).block.toJSON(), clean);
+          updateBlock(doc, block_id, fit.patch);
+          return fit.ignored;
+        },
+        true,
+      );
+      return ok({ updated: block_id, ...saidIgnored(ignored) }, ignored.length ? IGNORED_NOTE : undefined);
     },
   );
 
@@ -364,7 +369,7 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
 
   tool(
     "delete_block",
-    { title: "Delete block", description: "Delete a block.", inputSchema: { course_id: z.string(), block_id: z.string() }, annotations: { destructiveHint: true } },
+    { title: "Delete block", description: "Delete a block and everything in it. Several at once: manage_blocks.", inputSchema: { course_id: z.string(), block_id: z.string() }, annotations: { destructiveHint: true } },
     async ({ course_id, block_id }: { course_id: string; block_id: string }) => {
       await live(course_id, (doc) => deleteBlock(doc, block_id), true);
       return ok({ deleted: block_id });
@@ -376,7 +381,7 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
     {
       title: "Manage several blocks",
       description:
-        "Act on several blocks at once, always in course order (the editor's Manage blocks): duplicate (copies go after the last one), delete, move (to the end of lesson_id), copy (to the end of lesson_id, fresh ids) or style (the same style fields on each, e.g. { surface: \"subtle\", paddingTop: \"L\" }; background: null clears a custom color). One undo step in the editor.",
+        "Act on several blocks at once, always in course order (the editor's Manage blocks): duplicate (copies go after the last one), delete, move (to the end of lesson_id), copy (to the end of lesson_id, fresh ids) or style (the same style fields on each, e.g. { surface: \"subtle\", paddingTop: \"L\" }; background: null clears a custom color).",
       inputSchema: {
         course_id: z.string(),
         action: z.enum(["duplicate", "delete", "move", "copy", "style"]),
@@ -456,9 +461,22 @@ export function registerContentTools({ user, tool, live, assertCourse }: ToolCon
 
   tool(
     "find_replace",
-    { title: "Find and replace", description: "Replace text across the whole course: titles, headings, body text, items and captions (never ids, links or file paths). Returns how many replacements were made.", inputSchema: { course_id: z.string(), find: z.string().min(1), replace: z.string(), match_case: z.boolean().default(false), whole_word: z.boolean().default(false) } },
-    async ({ course_id, find, replace, match_case, whole_word }: { course_id: string; find: string; replace: string; match_case: boolean; whole_word: boolean }) => {
-      const changed = await live(course_id, (doc) => replaceInCourse(doc, find, replace, { matchCase: match_case, wholeWord: whole_word }), true);
+    { title: "Find and replace", description: "Replace text across the course: titles, headings, body text, items and captions (never ids, links or file paths). lesson_ids and block_ids keep it to those places. See what it would hit first with find_in_course. Returns how many replacements were made.", inputSchema: { course_id: z.string(), find: z.string().min(1), replace: z.string(), match_case: z.boolean().default(false), whole_word: z.boolean().default(false), lesson_ids: z.array(z.string()).max(200).optional().describe("Only in these lessons, their titles included"), block_ids: z.array(z.string()).max(500).optional().describe("Only in these blocks") }, annotations: { destructiveHint: true } },
+    async ({ course_id, find, replace, match_case, whole_word, lesson_ids, block_ids }: { course_id: string; find: string; replace: string; match_case: boolean; whole_word: boolean; lesson_ids?: string[]; block_ids?: string[] }) => {
+      const changed = await live(
+        course_id,
+        (doc) => {
+          let only: Set<string> | undefined;
+          if (lesson_ids || block_ids) {
+            const { lessons } = readCourse(doc);
+            const gone = [...(lesson_ids ?? []).filter((id) => !lessons.some((l) => l.id === id)), ...(block_ids ?? []).filter((id) => !lessons.some((l) => l.blocks.some((b) => b.id === id)))];
+            if (gone.length) throw new Error(`Not in this course: ${gone.join(", ")}. Use get_course for lesson and block ids.`);
+            only = new Set([...(block_ids ?? []), ...lessons.filter((l) => lesson_ids?.includes(l.id)).flatMap((l) => [`lesson:${l.id}`, ...l.blocks.map((b) => b.id)])]);
+          }
+          return replaceInCourse(doc, find, replace, { matchCase: match_case, wholeWord: whole_word }, only);
+        },
+        true,
+      );
       return ok({ replacements: changed });
     },
   );

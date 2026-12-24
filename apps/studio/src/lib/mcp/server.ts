@@ -1,8 +1,10 @@
 import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import type { TokenAuth } from "../tokens";
 import { SERVER_INSTRUCTIONS } from "./guidance";
+import { plainSchema } from "./schema-text";
 import { toolContext } from "./shared";
 import { registerCourseTools } from "./tools/courses";
 import { registerPreviewTools } from "./tools/preview";
@@ -10,6 +12,7 @@ import { registerFolderTools } from "./tools/folders";
 import { registerBrandTools } from "./tools/brand";
 import { registerQuizTools } from "./tools/quizzes";
 import { registerContentTools } from "./tools/content";
+import { registerEditingTools } from "./tools/editing";
 import { registerDeckTools } from "./tools/deck";
 import { registerMediaTools } from "./tools/media";
 import { registerCaptureTools } from "./tools/captures";
@@ -25,7 +28,7 @@ import { registerFileReviewTools } from "./tools/file-reviews";
  * registered here in a fixed order (the order clients list them in); the helpers they share are in ./shared.
  */
 export function buildMcpServer(auth: TokenAuth): McpServer {
-  const server = new McpServer({ name: "carmia", title: "Carmia", version: "0.2.0" }, { instructions: SERVER_INSTRUCTIONS, capabilities: { tools: {}, prompts: {} } });
+  const server = new McpServer({ name: "carmia", title: "Carmia", version: "0.3.0" }, { instructions: SERVER_INSTRUCTIONS, capabilities: { tools: {}, prompts: {} } });
   const ctx = toolContext(auth, server);
   registerCourseTools(ctx);
   registerPreviewTools(ctx);
@@ -33,6 +36,7 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   registerBrandTools(ctx);
   registerQuizTools(ctx);
   registerContentTools(ctx);
+  registerEditingTools(ctx);
   registerDeckTools(ctx);
   registerMediaTools(ctx);
   registerCaptureTools(ctx);
@@ -42,6 +46,15 @@ export function buildMcpServer(auth: TokenAuth): McpServer {
   registerLmsTools(ctx);
   registerReviewTools(ctx);
   registerFileReviewTools(ctx);
+
+  // The SDK's own list, with each input schema said more briefly.
+  const handlers = (server.server as unknown as { _requestHandlers?: Map<string, (req: unknown, extra: unknown) => Promise<unknown>> })._requestHandlers;
+  const list = handlers?.get("tools/list");
+  if (list)
+    handlers!.set("tools/list", async (req, extra) => {
+      const r = (await list(req, extra)) as ListToolsResult;
+      return { ...r, tools: r.tools.map((t) => ({ ...t, inputSchema: plainSchema(t.inputSchema) })) };
+    });
 
   /* -------------------------------------------------------------- prompts */
 

@@ -1,7 +1,8 @@
 import { addBlockToSlide, addSlide, deleteSlide, duplicateSlide, lessonSlides, moveSlide, readCourse, setSlideNotes, slideNotesOf, type SlideRange } from "@carmia/collab";
-import { Block, type Course } from "@carmia/schema";
+import type { Course } from "@carmia/schema";
 import { z } from "zod";
-import { BlockArg, type ToolContext, explain, ok, prepBlock } from "../shared";
+import { IGNORED_NOTE, saidIgnored } from "../given";
+import { BlockArg, type ToolContext, ok, readBlocks } from "../shared";
 
 /** Training Decks (format "deck"): the slide editor's slide operations, for agents. */
 
@@ -66,11 +67,7 @@ export function registerDeckTools({ tool, live }: ToolContext) {
       const deckNote = (course: Course) => (course.format === "deck" ? undefined : "Note: this course isn't a Training Deck (format 'deck'), so it doesn't show as slides until its format is changed.");
       if (action === "add") {
         if (!raw?.length) throw new Error("add needs blocks.");
-        const blocks = raw.map(prepBlock);
-        blocks.forEach((b, i) => {
-          const r = Block.safeParse({ ...b, id: "x" });
-          if (!r.success) throw new Error(`blocks.${i}: ${explain(r.error).replace(/\n/g, `\nblocks.${i}: `)}`);
-        });
+        const { blocks, ignored } = readBlocks(raw);
         const r = await live(
           course_id,
           (doc) => {
@@ -92,7 +89,7 @@ export function registerDeckTools({ tool, live }: ToolContext) {
           },
           true,
         );
-        return ok(r);
+        return ok({ ...r, ...saidIgnored(ignored) }, ignored.length ? IGNORED_NOTE : undefined);
       }
       if (!slide_id) throw new Error(`${action} needs slide_id.`);
       return ok(
