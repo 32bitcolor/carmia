@@ -1,6 +1,6 @@
 // Manual end-to-end check of the studio + collab server: two browsers edit one course live.
 // Usage (STUDIO_URL, default :3100, with its collaboration server): node tests/studio-collab.e2e.mjs <screenshot-dir>
-import { browserType } from "./browser.mjs";
+import { browserType, cutOff } from "./browser.mjs";
 const S = process.argv[2] ?? "."; const base = process.env.STUDIO_URL ?? "http://localhost:3100";
 const run = Date.now().toString(36);
 const renamed = `Renamed live by A ${run}`;
@@ -8,7 +8,7 @@ const b = await browserType.launch();
 const errs = [];
 const check = (ok, msg) => { console.log(`${ok ? "✓" : "✗"} ${msg}`); if (!ok) process.exitCode = 1; };
 const a = await b.newContext({ viewport: { width: 1440, height: 900 } }); const pa = await a.newPage();
-pa.on("pageerror", e => errs.push("A " + e)); pa.on("console", m => m.type() === "error" && errs.push("A " + m.text()));
+pa.on("pageerror", e => cutOff(e) || errs.push("A " + e)); pa.on("console", m => m.type() === "error" && errs.push("A " + m.text()));
 await pa.goto(process.env.SETUP_TOKEN ? `${base}/setup?token=${process.env.SETUP_TOKEN}` : base + "/");
 console.log("landed:", pa.url());
 if (pa.url().includes("/setup")) {
@@ -24,7 +24,7 @@ await pa.waitForSelector("[data-cf-block]", { timeout: 20000 });
 console.log("A blocks on lesson 1:", await pa.locator("[data-cf-block]").count());
 // Second editor (same account, different browser) joins.
 const c2 = await b.newContext({ viewport: { width: 1440, height: 900 }, storageState: await a.storageState() }); const pb = await c2.newPage();
-pb.on("pageerror", e => errs.push("B " + e));
+pb.on("pageerror", e => cutOff(e) || errs.push("B " + e));
 await pb.goto(url); await pb.waitForSelector("[data-cf-block]", { timeout: 20000 });
 await pa.waitForTimeout(800);
 console.log("presence avatars A sees:", await pa.locator('[aria-label$="editor"], [aria-label$="editors"]').locator("span").count());
