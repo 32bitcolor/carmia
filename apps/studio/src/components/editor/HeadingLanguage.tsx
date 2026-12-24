@@ -6,17 +6,17 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LanguagePicker } from "./phrase-language";
 
-/** Plain text edited in place: headings and labels on the canvas, and the lesson or page title (an input). */
-const FIELD = '.cf-editable, input.cf-lesson-header__title';
+/** Plain text edited in place: headings and labels on the canvas, and the lesson or page title (a text box). */
+const FIELD = '.cf-editable, .ed-title textarea';
 
 /** The words selected in one of those, and where to show the button. */
 function selectedWords(): { text: string; el: HTMLElement; left: number; top: number } | null {
   const at = document.activeElement;
   if (!(at instanceof HTMLElement) || !at.matches(FIELD) || !at.closest(".ed-canvas")) return null;
   const sel = getSelection();
-  const text = at instanceof HTMLInputElement ? at.value.slice(at.selectionStart ?? 0, at.selectionEnd ?? 0) : (sel?.toString() ?? "");
+  const text = at instanceof HTMLTextAreaElement ? at.value.slice(at.selectionStart ?? 0, at.selectionEnd ?? 0) : (sel?.toString() ?? "");
   if (!text.trim() || text.length > 200) return null;
-  const r = at instanceof HTMLInputElement || !sel?.rangeCount ? at.getBoundingClientRect() : sel.getRangeAt(0).getBoundingClientRect();
+  const r = at instanceof HTMLTextAreaElement || !sel?.rangeCount ? at.getBoundingClientRect() : sel.getRangeAt(0).getBoundingClientRect();
   return { text: text.trim(), el: at, left: Math.max(8, Math.min(r.left, innerWidth - 316)), top: r.top };
 }
 
@@ -38,7 +38,7 @@ export function HeadingLanguage({ phrases, onSet }: { phrases: Course["phrases"]
       t = setTimeout(() => setAt(selectedWords()), 200);
     };
     document.addEventListener("selectionchange", look);
-    // Browsers differ on selectionchange inside an input.
+    // Browsers differ on selectionchange inside a text box.
     document.addEventListener("select", look, true);
     document.addEventListener("focusout", look);
     window.addEventListener("scroll", look, true);

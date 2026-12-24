@@ -30,9 +30,11 @@ Click a block to select it. Its toolbar lets you drag it (grip), open its settin
 
 ## Drag in images, video and audio
 
-Drag files from your computer straight onto the lesson. A blue line shows where they'll go: let go and each image, video (MP4, WebM) or audio file (MP3, M4A, OGG, WAV) becomes its own block there, in the order you dragged them. Other kinds of file are skipped. Each block shows its upload's progress and fills in when it's done; you can keep working meanwhile. Video and audio get a first title from the file name, and images need their alt text written in the block's settings (**Check** reminds you).
+A new video, audio, embed, Storyline, attachment or interactive video block has its **Upload** button or link box right on the page: upload a file, paste a link, or drop a file on the block. **Cancel** stops an upload that's under way.
 
-To replace a file instead, drag one file onto the middle of a block of the same kind: the block lights up, and its file is swapped. Its alt text, caption and settings are kept.
+You can also drag files from your computer straight onto the lesson. A blue line shows where they'll go: let go and each image, video (MP4, WebM) or audio file (MP3, M4A, OGG, WAV) becomes its own block there, in the order you dragged them. Other kinds of file are skipped. Each block shows its upload's progress and fills in when it's done; you can keep working meanwhile. Video and audio get a first title from the file name, and images need their alt text written in the block's settings (**Check** reminds you).
+
+To replace a file instead, drag one file onto the middle of a block of the same kind (attachments and Storyline too): the block lights up, and its file is swapped. Its alt text, caption and settings are kept.
 
 **Undo** takes back a whole drop at once. Large video (up to 1 GB) and audio (up to 300 MB) is sent in parts, so a dropped connection picks up where it stopped: keep the page open until it finishes.
 

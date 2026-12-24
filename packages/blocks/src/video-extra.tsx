@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, Play, RotateCcw, X } from "lucide-react";
 import { useNoSkip } from "./media-guard.ts";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
+import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useStarter, useT, type BlockProps, Said } from "./core.tsx";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
 import { choiceList, correctAnswer, describeAnswer, feedbackFor, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, questionText, type Answer } from "./questions.ts";
 import { Transcript } from "./transcript.tsx";
@@ -24,6 +24,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
   const t = useT();
   const { src, title, poster, captions, transcript, chapters, questions, hotspots, endChoices } = block.content;
   const editing = useEditing();
+  const starter = useStarter(block);
   const { tokens, reduced } = useMotionTokens();
   const { markComplete, track, goToLesson, presentation } = useRuntime();
   const lessonId = useContext(LessonIdContext);
@@ -72,7 +73,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
       <Frame block={block}>
         <div className="cf-video__frame">
           <div className="cf-video__placeholder">
-            <span>▶</span> {editing ? "Upload a video in the block settings, then add chapters, questions and hotspots" : t("videoUnavailable")}
+            {starter ?? <><span>▶</span> {t("videoUnavailable")}</>}
           </div>
         </div>
       </Frame>

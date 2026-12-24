@@ -109,7 +109,7 @@
 /* The slide is zoomed out: keep the editing chrome at its normal size. */
 /* A slide clips what leaves it, so its toolbar stays inside. */
 .ed-slide .ed-toolbar { --ed-bar-up: 0px; top: 8px; margin-top: 8px; margin-bottom: calc(-8px - var(--ed-bar-h)); }
-.ed-slide .ed-toolbar, .ed-slide .ed-inserter__btn, .ed-slide .ed-upload { zoom: calc(1 / var(--ed-zoom, 1)); }
+.ed-slide .ed-toolbar, .ed-slide .ed-inserter__btn, .ed-slide .ed-upload, .ed-slide .ed-starter { zoom: calc(1 / var(--ed-zoom, 1)); }
 /* A block added at the end goes on this slide: the bar's Add slide starts a new one. */
 .ed-slide .ed-inserter--always { display: none; }
 .ed-deck__fit {

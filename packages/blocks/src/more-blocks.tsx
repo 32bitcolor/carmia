@@ -5,7 +5,7 @@ import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/mo
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, Mail, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BlockHeading, buttonLook, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Words } from "./core.tsx";
+import { BlockHeading, buttonLook, Frame, Rich, Txt, useEditing, useRuntime, useStarter, useT, type BlockProps, Words } from "./core.tsx";
 import { ImageLink, Img } from "./media-blocks.tsx";
 import { useFinish, useNoSkip, useResumePosition } from "./media-guard.ts";
 import { Transcript } from "./transcript.tsx";
@@ -280,11 +280,11 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
 /* ------------------------------------------------------------------ video */
 
 /** Only YouTube and Vimeo are embedded, via their privacy-enhanced players. */
-function embedUrl(src: string): string | null {
+export function embedUrl(src: string): string | null {
   try {
     const u = new URL(src);
     const host = u.hostname.replace(/^www\.|^m\./, "");
-    if (host === "youtu.be") return `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}?rel=0`;
+    if (host === "youtu.be") return u.pathname.length > 1 ? `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}?rel=0` : null;
     if (host === "youtube.com" || host === "youtube-nocookie.com") {
       const id = u.searchParams.get("v") ?? u.pathname.match(/\/(embed|shorts|live)\/([^/?]+)/)?.[2];
       return id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0` : null;
@@ -342,6 +342,7 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
   const t = useT();
   const { source, src, title, poster, captions, caption, transcript, preventSkip } = block.content;
   const editing = useEditing();
+  const starter = useStarter(block);
   const embed = source === "embed" ? embedUrl(src) : null;
   const label = title || plainWords(caption) || t("video");
   const { presentation, markComplete } = useRuntime();
@@ -372,7 +373,7 @@ export function VideoBlock({ block }: BlockProps<BlockOf<"video">>) {
             )
           ) : (
             <div className="cf-video__placeholder">
-              <span>▶</span> {editing ? "Add a YouTube/Vimeo link or upload a video in the block settings" : t("videoUnavailable")}
+              {starter ?? <><span>▶</span> {t("videoUnavailable")}</>}
             </div>
           )}
         </div>

@@ -194,7 +194,7 @@ const LessonRow = memo(function LessonRow({ lesson, index, active, total, action
           >
             <span className="mt-px w-4 shrink-0 text-right text-xs tabular-nums text-ink-3">{index + 1}</span>
             <span className="min-w-0">
-              <span className="block truncate">{lesson.title}</span>
+              <span className="line-clamp-2 break-words" title={lesson.title}>{lesson.title}</span>
               <span className="block text-xs font-normal text-ink-3">
                 {lesson.type === "quiz" ? (
                   <span className="inline-flex items-center gap-1">

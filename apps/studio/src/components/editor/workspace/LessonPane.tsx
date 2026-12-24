@@ -7,7 +7,7 @@ import { MotionProvider } from "@carmia/motion";
 import type { Course, Lesson } from "@carmia/schema";
 import { textDirection } from "@carmia/schema/labels";
 import { SquareCheckBig } from "lucide-react";
-import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { ManageBlocksBar, type ManageBlockActions } from "../ManageBlocksBar";
 import type { BlockClipboardActions } from "./use-block-clipboard";
 import { lessonEyebrow } from "./derive";
@@ -55,8 +55,30 @@ export function LessonPage({
   );
 }
 
+/**
+ * A title edited in place. It wraps where learners see it wrap and grows with its lines: the hidden copy behind the
+ * box has the same words, so it gives the box its height (not every browser can size a text box to its text).
+ */
+function TitleField({ label, value, readOnly, onChange, field }: { label: string; value: string; readOnly: boolean; onChange: (title: string) => void; field?: RefObject<HTMLTextAreaElement | null> }) {
+  return (
+    <div className="ed-title cf-lesson-header__title">
+      <span aria-hidden>{value || " "}{"\u200b"}</span>
+      <textarea
+        ref={field}
+        rows={1}
+        aria-label={label}
+        value={value}
+        readOnly={readOnly}
+        // A title is one line of words, however many it takes on screen: Enter is done, and pasted breaks are spaces.
+        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && (e.preventDefault(), e.currentTarget.blur())}
+        onChange={(e) => onChange(e.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
+      />
+    </div>
+  );
+}
+
 function LessonHeader({ course, lesson, readOnly, setCourseTitle, updateLesson, nameNow, onNaming }: { course: Course; lesson: Lesson; readOnly: boolean; setCourseTitle: (title: string) => void; updateLesson: (patch: { title?: string; authorId?: string | null }) => void; nameNow?: boolean; onNaming?: () => void }) {
-  const title = useRef<HTMLInputElement>(null);
+  const title = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (!nameNow || !title.current) return;
     title.current.focus();
@@ -64,18 +86,18 @@ function LessonHeader({ course, lesson, readOnly, setCourseTitle, updateLesson, 
     onNaming?.();
   }, [nameNow, onNaming]);
   return (
-    <header className="cf-lesson-header" data-surface="page" style={{ paddingBottom: 12 }}>
+    <header className="cf-lesson-header" data-surface="page" style={{ paddingBottom: 28 /* room for the first block's toolbar under a long title */ }}>
       <div className="cf-lesson-header__inner">
         {course.format === "microlearning" ? (
           <>
             {/* One page: its header is the course's title (and the cover's eyebrow, if any). */}
             <p className="cf-lesson-header__eyebrow">{course.cover.eyebrow || "Microlearning"}</p>
-            <input aria-label="Page title" className="cf-lesson-header__title w-full rounded-sm bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" value={course.title} readOnly={readOnly} onChange={(e) => setCourseTitle(e.target.value)} />
+            <TitleField label="Page title" value={course.title} readOnly={readOnly} onChange={setCourseTitle} />
           </>
         ) : (
           <>
             <p className="cf-lesson-header__eyebrow">{lessonEyebrow(course, lesson)}</p>
-            <input ref={title} aria-label="Lesson title" onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="cf-lesson-header__title w-full rounded-sm bg-transparent outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" value={lesson.title} readOnly={readOnly} onChange={(e) => updateLesson({ title: e.target.value })} />
+            <TitleField field={title} label="Lesson title" value={lesson.title} readOnly={readOnly} onChange={(title) => updateLesson({ title })} />
             {course.authors.length > 0 && !readOnly && (
               // A per-lesson author: this lesson's header names one person instead of everyone.
               <label className="mt-2 inline-flex items-center gap-2 font-sans text-[12.5px] text-ink-3">

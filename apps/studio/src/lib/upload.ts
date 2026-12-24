@@ -140,12 +140,56 @@ export function mediaKind(file: File): { kind: MediaKind; type: string } | null 
 }
 
 /** Upload a dropped image, video or audio file with progress (big video and audio in chunks). */
-export async function uploadMedia(file: File, onProgress: (p: number) => void): Promise<{ src: string; width?: number; height?: number }> {
+export async function uploadMedia(file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<{ src: string; width?: number; height?: number }> {
   const m = mediaKind(file);
   if (!m) throw new Error("Drop an image, a video (MP4, WebM) or audio (MP3, M4A, OGG, WAV).");
   const q = `/api/assets?name=${encodeURIComponent(file.name)}${m.kind === "image" && keepOriginalImages() ? "&keep=1" : ""}`;
   if (m.kind === "image" && file.size > 20 * 1024 * 1024) throw new Error(`${file.name} is too large (images up to 20 MB).`);
-  const d = await uploadInParts(q, "/api/assets/uploads", file, onProgress, m.type);
+  const d = await uploadInParts(q, "/api/assets/uploads", file, onProgress, m.type, signal);
   if (typeof d.src !== "string") throw new Error(d.error ?? "The upload failed.");
   return d as { src: string; width?: number; height?: number };
+}
+
+/* ------------------------------------------------------------ a block's own file */
+
+/** Documents an attachment takes (a ZIP too). */
+const DOCUMENTS = ["pdf", "docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "csv", "txt", "md", "zip", "rtf"];
+const MB = 1024 * 1024;
+
+/** Blocks that hold one file: what they take, for the file picker and in words. */
+export const FILE_BLOCKS = {
+  image: { accept: "image/*", says: "an image" },
+  video: { accept: "video/mp4,video/webm", says: "an MP4 or WebM video" },
+  audio: { accept: ".mp3,.m4a,.aac,.ogg,.oga,.wav,.weba,audio/*", says: "an MP3, M4A, OGG or WAV file" },
+  "interactive-video": { accept: "video/mp4,video/webm", says: "an MP4 or WebM video" },
+  attachment: { accept: DOCUMENTS.map((x) => `.${x}`).join(","), says: "a PDF, Word, Excel, PowerPoint, CSV, text or ZIP file" },
+  storyline: { accept: ".zip,application/zip", says: "a Storyline web publish as a .zip" },
+} as const;
+export type FileBlock = keyof typeof FILE_BLOCKS;
+export const isFileBlock = (type: string): type is FileBlock => type in FILE_BLOCKS;
+
+/** Why `file` can't go in a block of this type, or null. */
+export function wrongFile(type: FileBlock, file: File): string | null {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const kind = mediaKind(file)?.kind;
+  const ok = type === "attachment" ? DOCUMENTS.includes(ext) : type === "storyline" ? ext === "zip" : kind === (type === "interactive-video" ? "video" : type);
+  if (!ok) return `This block takes ${FILE_BLOCKS[type].says}.`;
+  if (file.size === 0) return "That file is empty.";
+  const most = type === "attachment" ? 60 : type === "storyline" ? 95 : type === "audio" ? 300 : type === "image" ? 20 : 1024;
+  return file.size > most * MB ? `That file is too large: up to ${most === 1024 ? "1 GB" : `${most} MB`}.` : null;
+}
+
+/** Upload the file of a block of this type, with progress. */
+export async function uploadForBlock(type: FileBlock, file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<{ src: string; name: string; size: number; type?: string; width?: number; height?: number }> {
+  const wrong = wrongFile(type, file);
+  if (wrong) throw new Error(wrong);
+  const name = encodeURIComponent(file.name);
+  const d =
+    type === "storyline"
+      ? await sendWithProgress("POST", `/api/storyline?name=${name}`, file, onProgress, "application/zip", signal)
+      : type === "attachment"
+        ? await sendWithProgress("POST", `/api/assets?name=${name}`, file, onProgress, file.type || "application/octet-stream", signal)
+        : ((await uploadMedia(file, onProgress, signal)) as Sent);
+  if (typeof d.src !== "string") throw new Error(d.error ?? "The upload failed.");
+  return { name: file.name, size: file.size, ...d } as { src: string; name: string; size: number };
 }

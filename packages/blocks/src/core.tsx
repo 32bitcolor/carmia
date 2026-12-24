@@ -315,6 +315,8 @@ export interface EditBridge {
   setField: (blockId: string, path: FieldPath, value: unknown) => void;
   /** The studio's rich-text editor (Tiptap); kept out of the blocks package. */
   RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string; label?: string; inline?: boolean }>;
+  /** What an empty media block shows on the canvas: ways to add its file or link. */
+  Starter?: ComponentType<{ block: Block }>;
 }
 
 const EditCtx = createContext<EditBridge | null>(null);
@@ -326,6 +328,12 @@ export function EditingProvider({ bridge, children }: { bridge: EditBridge; chil
 
 /** True inside the studio's editable canvas. */
 export const useEditing = () => useContext(EditCtx) !== null;
+
+/** In the editor: the way to fill this empty block, else null (learners read that it's unavailable). */
+export function useStarter(block: Block): ReactNode {
+  const Starter = useContext(EditCtx)?.Starter;
+  return Starter ? <Starter block={block} /> : null;
+}
 
 /** In the editor: write any field of the current block (null when not editing). */
 export function useBlockSetter(): ((path: FieldPath, value: unknown) => void) | null {

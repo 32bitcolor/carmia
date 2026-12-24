@@ -3,10 +3,11 @@
 /** The lesson canvas's block actions: insert, move, duplicate, delete, file drops with uploads, templates, links. */
 import { addBlock, deleteBlock, duplicateBlock, moveBlock, setBlockField, type Y } from "@carmia/collab";
 import { BLOCK_CATALOG, starterBlock, type Block, type BlockInput, type BlockType, type Course, type Lesson } from "@carmia/schema";
-import { useCallback, useMemo, useState, type RefObject } from "react";
-import { mediaKind, uploadMedia, type MediaKind } from "@/lib/upload";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import { isFileBlock, mediaKind, uploadForBlock, wrongFile, type FileBlock } from "@/lib/upload";
 import type { CanvasActions, Upload } from "../LessonCanvas";
-import { droppedBlock, STARTER_IMAGE_SRC } from "../dropped-media";
+import { droppedBlock, STARTER_IMAGE_SRC, titleFromName } from "../dropped-media";
+import type { Starters } from "../MediaStarter";
 import type { Guard } from "./use-edit-guards";
 
 type LiveLesson = RefObject<Lesson | undefined>;
@@ -54,37 +55,79 @@ export function useBlockActions({
   /** Files uploading into blocks (dropped onto the lesson or onto a media block), by block id. */
   const [uploads, setUploads] = useState<Record<string, Upload>>({});
 
+  /** A block as the document has it right now. */
+  const blockNow = useCallback((id: string) => (doc.getMap("course").toJSON() as Course).lessons.flatMap((l) => l.blocks).find((x) => x.id === id), [doc]);
+  const running = useRef(new Map<string, AbortController>());
+
   /**
    * Upload `file` into block `id` with progress on the block, then put it in with `apply` (as an undo step, or not).
-   * Resolves false if it failed (said in a toast).
+   * Resolves with what went wrong, or null: also when it was canceled, or the block was deleted meanwhile.
    */
   const uploadInto = useCallback(
-    async (id: string, file: File, kind: MediaKind, apply: (fill: () => void) => void): Promise<boolean> => {
+    async (id: string, file: File, type: FileBlock, apply: (fill: () => void) => void): Promise<{ error?: string; canceled?: boolean }> => {
+      const stop = new AbortController();
+      running.current.get(id)?.abort();
+      running.current.set(id, stop);
       const progress = (p: number) => setUploads((u) => ({ ...u, [id]: { name: file.name, progress: p } }));
       progress(0);
       try {
-        const media = await uploadMedia(file, progress);
+        const media = await uploadForBlock(type, file, progress, stop.signal);
+        if (stop.signal.aborted) return { canceled: true };
         apply(() => {
-          const b = (doc.getMap("course").toJSON() as Course).lessons.flatMap((l) => l.blocks).find((x) => x.id === id);
+          const b = blockNow(id);
           if (!b) return; // deleted while it uploaded
-          if (kind === "image") {
+          const set = (field: string, value: unknown) => setBlockField(doc, id, ["content", field], value);
+          const old = b.content as { title?: string };
+          if (type === "image") {
             const current = b.type === "image" ? b.content.image : undefined;
             const fresh = !current?.src || current.src === STARTER_IMAGE_SRC;
-            setBlockField(doc, id, ["content", "image"], { ...current, src: media.src, width: media.width, height: media.height, alt: fresh ? "" : (current?.alt ?? ""), decorative: current?.decorative ?? false, focal: { x: 0.5, y: 0.5 } });
+            set("image", { ...current, src: media.src, width: media.width, height: media.height, alt: fresh ? "" : (current?.alt ?? ""), decorative: current?.decorative ?? false, focal: { x: 0.5, y: 0.5 } });
+          } else if (type === "attachment") {
+            set("file", { src: media.src, name: media.name, size: media.size, type: media.type });
+            // The starter's words are about a file that isn't this one.
+            const starter = starterBlock("attachment").content as { title: string; description: string };
+            if (!old.title || old.title === starter.title) set("title", titleFromName(file.name));
+            if ((b.content as { description?: string }).description === starter.description) set("description", undefined);
+          } else if (type === "storyline") {
+            set("package", { src: media.src, name: media.name, size: media.size });
+            if (!old.title) set("title", titleFromName(file.name));
           } else {
-            if (kind === "video") setBlockField(doc, id, ["content", "source"], "file");
-            setBlockField(doc, id, ["content", "src"], media.src);
+            if (type === "video") set("source", "file");
+            set("src", media.src);
+            if (!old.title) set("title", titleFromName(file.name));
           }
         });
-        return true;
+        return {};
       } catch (e) {
-        fail(new Error(`${file.name}: ${e instanceof Error ? e.message : "the upload failed."}`));
-        return false;
+        if (stop.signal.aborted) return { canceled: true };
+        return { error: e instanceof Error ? e.message : "The upload failed." };
       } finally {
-        setUploads(({ [id]: _, ...rest }) => rest);
+        if (running.current.get(id) === stop) {
+          running.current.delete(id);
+          setUploads(({ [id]: _, ...rest }) => rest);
+        }
       }
     },
-    [doc, fail],
+    [doc, blockNow],
+  );
+  const cancelUpload = useCallback((id: string) => running.current.get(id)?.abort(), []);
+
+  // What an empty block on the canvas uses to fill itself (see MediaStarter): one undo step each.
+  const starters: Starters = useMemo(
+    () => ({
+      upload: async (id, type, file) => wrongFile(type, file) ?? (await uploadInto(id, file, type, (fill) => step(safe(() => doc.transact(fill)))())).error ?? null,
+      link: (id, type, url) =>
+        step(
+          safe(() =>
+            doc.transact(() => {
+              if (type === "video") setBlockField(doc, id, ["content", "source"], "embed");
+              setBlockField(doc, id, ["content", type === "video" ? "src" : "url"], url);
+            }),
+          ),
+        )(),
+      select,
+    }),
+    [doc, safe, step, select, uploadInto],
   );
 
   // Built once per lesson (not per change): the latest lesson is read when an action runs, so the canvas
@@ -101,17 +144,20 @@ export function useBlockActions({
       move: step(safe((id: string, to: number) => moveBlock(doc, id, L().id, to))),
       duplicate: step(safe((id: string) => select(duplicateBlock(doc, id)))),
       remove: step(safe((id: string) => {
+        cancelUpload(id);
         const i = L().blocks.findIndex((b) => b.id === id);
         deleteBlock(doc, id);
         select(L().blocks[i + 1]?.id ?? L().blocks[i - 1]?.id ?? null);
       })),
-      // A file dropped onto an image, video or audio block replaces its file (one undo step once it's in).
+      // A file dropped onto a block that holds one replaces its file (one undo step once it's in).
       dropMedia: (id: string, file: File) => {
-        const m = mediaKind(file);
         const b = L().blocks.find((x) => x.id === id);
-        if (!m || !b || b.type !== m.kind) return fail(new Error(`Drop ${b?.type === "image" ? "an image" : b?.type === "video" ? "an MP4 or WebM video" : "an audio file"} here to replace it.`));
-        void uploadInto(id, file, m.kind, (fill) => step(safe(fill))());
+        if (!b || !isFileBlock(b.type)) return;
+        const wrong = wrongFile(b.type, file);
+        if (wrong) return fail(new Error(`${file.name}: ${wrong}`));
+        void uploadInto(id, file, b.type, (fill) => step(safe(() => doc.transact(fill)))()).then(({ error }) => error && fail(new Error(`${file.name}: ${error}`)));
       },
+      cancelUpload,
       // Files dropped between blocks: a block for each, in order, as one undo step; each fills in as its upload finishes.
       dropFiles: (files: File[], index: number) => {
         const items = files.flatMap((f) => {
@@ -135,8 +181,14 @@ export function useBlockActions({
         void (async () => {
           for (let i = 0; i < ids.length; i++) {
             // Filling in isn't its own undo step: undoing the drop removes the blocks, uploaded or not.
-            const ok = await uploadInto(ids[i]!, items[i]!.f, items[i]!.kind, (fill) => doc.transact(fill, "cf-upload"));
-            if (!ok) doc.transact(() => L().blocks.some((b) => b.id === ids[i]) && deleteBlock(doc, ids[i]!), "cf-upload");
+            // Undone or deleted while it waited its turn (asked of the document: the lesson on screen catches up later).
+            if (!blockNow(ids[i]!)) {
+              setUploads(({ [ids[i]!]: _, ...rest }) => rest);
+              continue;
+            }
+            const { error, canceled } = await uploadInto(ids[i]!, items[i]!.f, items[i]!.kind, (fill) => doc.transact(fill, "cf-upload"));
+            if (error) fail(new Error(`${items[i]!.f.name}: ${error}`));
+            if (error || canceled) doc.transact(() => blockNow(ids[i]!) && deleteBlock(doc, ids[i]!), "cf-upload");
           }
         })();
       },
@@ -167,7 +219,7 @@ export function useBlockActions({
           .catch(() => fail(new Error(`Copy this link: ${link}`)));
       },
     };
-  }, [doc, lessonKey, liveLesson, safe, step, fail, show, select, saveTemplate, uploadInto]);
+  }, [doc, lessonKey, liveLesson, safe, step, fail, show, select, saveTemplate, uploadInto, cancelUpload, blockNow]);
 
-  return { actions, uploads };
+  return { actions, uploads, starters };
 }

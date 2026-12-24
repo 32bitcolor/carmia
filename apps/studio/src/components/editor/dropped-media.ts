@@ -7,7 +7,7 @@ import { type MediaKind } from "@/lib/upload";
 export const STARTER_IMAGE_SRC = (starterBlock("image") as { content: { image: { src: string } } }).content.image.src;
 
 /** "team-meeting_v2.mp4" → "Team meeting v2": a first title for a dropped video or audio file. */
-const titleFromName = (name: string) => {
+export const titleFromName = (name: string) => {
   const t = name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
   return t ? t[0]!.toUpperCase() + t.slice(1) : "";
 };

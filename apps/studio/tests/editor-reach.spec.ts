@@ -122,3 +122,31 @@ test("the top bar names its tools, and nothing is pushed out", async ({ page }) 
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const name of ["Theme", "Design", "Share for review", "Collaborate"]) await expect(bar.getByRole("button", { name, exact: true }).getByText(name)).toBeVisible();
 });
+
+test("a long lesson title wraps in full at any width, clear of the first block's toolbar", async ({ page }) => {
+  await newCourse(page);
+  const title = page.getByRole("textbox", { name: "Lesson title" });
+  const words = "Enrolling a new laptop, phone or tablet before someone's first day in the office";
+  await title.fill(`${words.slice(0, 30)}\n${words.slice(30)}`); // a pasted line break is a space
+  await expect(title).toHaveValue(/^Enrolling a new laptop, phone ?or tablet/);
+  await title.fill(words);
+  const first = page.locator(".ed-block").first();
+  for (const width of [1920, 1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const fit = () => title.evaluate((el: HTMLTextAreaElement) => ({ lines: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)), cut: el.scrollHeight - el.clientHeight > 2 || el.scrollWidth - el.clientWidth > 1 }));
+    await expect.poll(async () => (await fit()).cut, { message: `${width}px` }).toBe(false);
+    expect((await fit()).lines, `${width}px`).toBeGreaterThan(1);
+    if (width >= 1024) {
+      await first.click({ position: { x: 6, y: 40 } });
+      const bar = first.getByRole("toolbar");
+      await page.locator("main").evaluate((m) => (m.scrollTop = 0));
+      await expect.poll(async () => (await box(bar)).y - (await box(title)).y - (await box(title)).height, { message: `${width}px` }).toBeGreaterThanOrEqual(0);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The lesson list gives it two lines.
+  await expect.poll(() => page.getByRole("navigation", { name: "Lessons" }).getByTitle(words).evaluate((el) => Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)))).toBe(2);
+  // One endless word breaks instead of running out of the page.
+  await title.fill("A single title with a verylongunbrokenwordthatnobodywouldtypebutsomebodywillpasteanywayintothebox");
+  await expect.poll(() => title.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

@@ -10,6 +10,7 @@ import { addTextFonts, editBankArray, editBlockArray, editCourseArray, editLesso
 import { withKind, type Block, type Course, type Lesson } from "@carmia/schema";
 import { useCallback, useMemo } from "react";
 import type { OutlineLesson } from "../LessonOutline";
+import { MediaStarter } from "../MediaStarter";
 import { RichField } from "../RichField";
 import type { RichRefs } from "../rich-refs";
 import type { FormOps } from "../SchemaForm";
@@ -18,7 +19,7 @@ import { uid } from "@/lib/uid";
 
 export function useFormOps({ doc, selected, lesson, safe, step }: { doc: Y.Doc; selected: Block | null; lesson: Lesson | undefined; safe: Guard; step: Guard }) {
   const bridge: EditBridge = useMemo(
-    () => ({ setField: (blockId, path, value) => safe(setBlockField)(doc, blockId, path, value), RichEditor: RichField }),
+    () => ({ setField: (blockId, path, value) => safe(setBlockField)(doc, blockId, path, value), RichEditor: RichField, Starter: MediaStarter }),
     [doc, safe],
   );
 

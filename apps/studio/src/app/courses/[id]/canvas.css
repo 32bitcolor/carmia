@@ -3,6 +3,12 @@
 .cf-lesson-header__inner { max-width: var(--cf-w-text); margin-inline: auto; }
 .cf-lesson-header__eyebrow { font-size: var(--cf-step-label); font-weight: 700; letter-spacing: 0.04em; color: var(--cf-accent); margin-bottom: 0.9em; }
 .cf-lesson-header__title { font-family: var(--cf-font-heading); font-weight: var(--cf-heading-weight); font-size: var(--cf-step-h1); line-height: 1.06; letter-spacing: var(--cf-track-h1); color: var(--cf-fg-heading); }
+/* The padding (given back by the margin) is for the tails of letters like g and y, which reach below so tight a line. */
+.ed-title { display: grid; border-radius: 2px; margin-bottom: -0.18em; }
+.ed-title > * { grid-area: 1 / 1; min-width: 0; margin: 0; padding: 0 0 0.18em; font: inherit; letter-spacing: inherit; text-align: inherit; white-space: pre-wrap; overflow-wrap: break-word; text-wrap: balance; }
+.ed-title > span { visibility: hidden; }
+.ed-title > textarea { width: 100%; height: 100%; border: 0; outline: 0; background: transparent; color: inherit; resize: none; overflow: hidden; }
+.ed-title:focus-within { outline: 2px solid var(--ed-accent); outline-offset: 4px; }
 /* Continue in the editor: the real (inert) button, then a dashed line where the lesson splits. */
 .ed-continue { position: relative; padding-bottom: 28px; }
 .ed-continue .cf-btn--continue { pointer-events: none; }
@@ -52,7 +58,7 @@ body:has(.ed-textbar:not([hidden]) > *) .ed-block > .ed-toolbar:not(:focus-withi
    so hovering a block never covers its (yellow) comment bubble. */
 .ed-block .cf-commentpin { inset-inline-end: 10px; }
 .ed-block:has(.cf-commentpin) > .ed-toolbar { margin-right: 68px; }
-.ed-toolbar__label { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: #16181d; letter-spacing: 0.01em; }
+.ed-toolbar__label { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: #16181d; letter-spacing: 0.01em; }
 .ed-tool { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #4a4f59; cursor: pointer; transition: background 120ms, color 120ms; }
 .ed-tool:hover:not(:disabled) { background: #f0f1f4; color: #16181d; }
 .ed-tool:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 1px; }
@@ -109,6 +115,46 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
 .ed-upload__pct { font-variant-numeric: tabular-nums; color: #4b5565; }
 .ed-upload__track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #e6e7ea; overflow: hidden; }
 .ed-upload__track > span { display: block; height: 100%; background: var(--ed-accent); transform-origin: left; transition: transform .2s ease-out; }
+
+.ed-upload__cancel { grid-column: 1 / -1; justify-self: end; min-height: 28px; padding: 0 8px; margin: -2px -8px -6px 0; border: 0; border-radius: 6px; background: transparent; color: var(--ed-accent); font: inherit; cursor: pointer; }
+.ed-upload__cancel:hover { background: #f0f1f4; }
+.ed-upload__cancel:focus-visible { outline: 2px solid var(--ed-accent); }
+
+/* An empty media block: upload, paste or drop. Studio chrome, so it reads on any course theme and size of text. */
+.ed-starter { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; width: min(400px, 100%); font: 500 13px/1.35 "Inter Variable", ui-sans-serif, system-ui, sans-serif; letter-spacing: normal; color: #3c4049; }
+.ed-starter:not([data-type="attachment"]) { padding: 14px; border-radius: 12px; background: #fff; border: 1px solid #e6e7ea; box-shadow: 0 1px 2px rgb(16 18 24 / 0.06), 0 8px 24px -10px rgb(16 18 24 / 0.2); }
+.ed-starter[data-type="audio"] { width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 8px 14px; box-shadow: none; }
+.ed-starter[data-type="attachment"] { justify-items: start; margin-top: 10px; }
+/* The frame keeps its shape, and grows when that's too short for this (a phone, a low fixed height). */
+:is(.cf-video__frame, .cf-embed__frame):has(.ed-starter) { display: grid; grid-template-columns: minmax(0, 1fr); overflow: clip; /* not hidden: a box that clips this way still grows with what's in it */ }
+:is(.cf-video__placeholder, .cf-embed__placeholder):has(.ed-starter) { position: relative; inset: auto; padding: 14px; grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: center; }
+.ed-starter[data-busy] { visibility: hidden; }
+.ed-starter__upload { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--ed-accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.ed-starter__upload:hover { background: #13635c; }
+.ed-starter__upload:focus-visible, .ed-starter__link button:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 2px; }
+.ed-starter__link { display: flex; align-items: center; gap: 6px; width: 100%; height: 36px; padding: 0 4px 0 10px; border: 1px solid #858a94; border-radius: 8px; background: #fff; color: #5b606b; }
+.ed-starter__link:focus-within { border-color: var(--ed-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ed-accent) 18%, transparent); }
+.ed-starter__link:has([aria-invalid]) { border-color: #b3261e; }
+.ed-starter__link input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #16181d; font: inherit; }
+.ed-starter__link input::placeholder { color: #5b606b; opacity: 1; }
+.ed-starter__link button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #eef0f3; color: #16181d; font: inherit; font-weight: 600; cursor: pointer; }
+.ed-starter__link button:hover { background: #e2e5ea; }
+.ed-starter p { margin: 0; font-size: 12px; text-align: center; }
+.ed-starter[data-type="audio"] p, .ed-starter[data-type="attachment"] p { text-align: start; }
+.ed-starter__hint { color: #5b606b; }
+.ed-starter[data-type="attachment"] .ed-starter__hint { color: var(--cf-fg-muted); }
+.ed-starter__error { color: #b3261e; font-weight: 600; }
+.ed-starter[data-type="attachment"] .ed-starter__error { color: var(--cf-danger); }
+@media (hover: none) and (pointer: coarse) {
+  .ed-starter__drop { display: none; }
+  .ed-starter__upload, .ed-starter__link { min-height: 44px; }
+  /* Under 16px, iPhones zoom the page in when the box is tapped. */
+  .ed-starter__link input { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .ed-starter:not([data-type="attachment"]) { padding: 10px; }
+  .ed-starter[data-type="audio"] { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Phones and touch-only screens: the toolbar would cover the block's first lines (there's no
    hover to reveal it briefly). The selected block's toolbar sits in the flow instead: a

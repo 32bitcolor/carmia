@@ -16,8 +16,9 @@ export interface CanvasActions {
   move: (blockId: string, toIndex: number) => void;
   duplicate: (blockId: string) => void;
   remove: (blockId: string) => void;
-  /** Upload a dropped file into an image, video or audio block, replacing its file. */
+  /** Upload a dropped file into a block that holds one, replacing its file. */
   dropMedia: (blockId: string, file: File) => void;
+  cancelUpload: (blockId: string) => void;
   /** Files dropped between blocks: an image, video or audio block for each, at `index`. */
   dropFiles: (files: File[], index: number) => void;
   insertTemplate: (templateId: string, index: number) => void;
@@ -62,14 +63,13 @@ export interface Upload {
 }
 
 /** What a dragged file's type can go into (during a drag only types are known, not names). */
-const MEDIA_BLOCK: Record<string, BlockType> = { image: "image", video: "video", audio: "audio" };
-const draggedKind = (type: string) => MEDIA_BLOCK[type.split("/")[0] ?? ""];
+const TAKES: Partial<Record<BlockType, RegExp>> = { image: /^image\//, video: /^video\//, "interactive-video": /^video\//, audio: /^audio\//, attachment: /^(?!image\/|video\/|audio\/)/, storyline: /zip/ };
 
 type Drop = { at: number; y: number } | { replace: string };
 
 /**
- * Where dragged files would land: between two blocks (the nearest gap), or, over the middle of an image,
- * video or audio block when one file of that kind is dragged, into that block (replacing its file).
+ * Where dragged files would land: between two blocks (the nearest gap), or, over the middle of a block that
+ * holds a file when one of that kind is dragged, into that block (replacing its file).
  */
 function dropTarget(e: React.DragEvent, list: HTMLElement, blocks: Map<string, Block>): Drop | null {
   if (!e.dataTransfer.types.includes("Files")) return null;
@@ -80,7 +80,7 @@ function dropTarget(e: React.DragEvent, list: HTMLElement, blocks: Map<string, B
   for (let i = 0; i < els.length; i++) {
     const r = els[i]!.getBoundingClientRect();
     const b = blocks.get(els[i]!.dataset.blockId ?? "");
-    if (files.length === 1 && b && y > r.top + r.height * 0.25 && y < r.bottom - r.height * 0.25 && draggedKind(files[0]!.type) === b.type) return { replace: b.id };
+    if (files.length === 1 && b && y > r.top + r.height * 0.25 && y < r.bottom - r.height * 0.25 && TAKES[b.type]?.test(files[0]!.type)) return { replace: b.id };
     if (y < r.top + r.height / 2) {
       const prev = els[i - 1]?.getBoundingClientRect();
       return { at: i, y: (prev ? (prev.bottom + r.top) / 2 : r.top - 6) - top };
@@ -89,6 +89,9 @@ function dropTarget(e: React.DragEvent, list: HTMLElement, blocks: Map<string, B
   const last = els[els.length - 1]?.getBoundingClientRect();
   return { at: els.length, y: (last ? last.bottom + 10 : 0) - top };
 }
+
+/** Buttons on an unselected block that select it themselves: selecting on the press opens the settings, which moves them. */
+const pressOnly = (target: EventTarget) => !!(target as Element).closest?.("[data-press]");
 
 /** Manage-blocks mode: which blocks are ticked, and how to tick one (Shift ticks a range). */
 export interface ManageState {
@@ -115,6 +118,8 @@ const EditableBlock = memo(function EditableBlock({
   clipboard?: BlockClipboardActions;
 }) {
   const select = () => onSelect(block.id);
+  // A press on a button that selects the block itself (once it's let go) is under way.
+  const pressing = useRef(false);
   const controls = useDragControls();
   const meta = BLOCK_CATALOG[block.type];
   const Icon = BLOCK_ICONS[block.type];
@@ -133,8 +138,9 @@ const EditableBlock = memo(function EditableBlock({
       data-block-id={block.id}
       data-file-over={fileOver || undefined}
       data-managing={manage ? true : undefined}
-      onPointerDownCapture={manage ? undefined : select}
-      onFocusCapture={manage ? undefined : select}
+      onPointerDownCapture={manage ? undefined : (e) => ((pressing.current = pressOnly(e.target)), !pressing.current && select())}
+      onClickCapture={() => void (pressing.current = false)}
+      onFocusCapture={manage ? undefined : () => !pressing.current && select()}
       layout="position"
       transition={{ type: "spring", stiffness: 500, damping: 40 }}
     >
@@ -145,6 +151,9 @@ const EditableBlock = memo(function EditableBlock({
           <span className="ed-upload__track" aria-hidden>
             <span style={{ transform: `scaleX(${upload.progress})` }} />
           </span>
+          <button type="button" data-press className="ed-upload__cancel" aria-label={`Cancel uploading ${upload.name}`} onClick={() => actions.cancelUpload(block.id)}>
+            Cancel
+          </button>
         </div>
       )}
       {slide !== undefined && (

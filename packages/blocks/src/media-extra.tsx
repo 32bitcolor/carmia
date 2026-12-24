@@ -3,7 +3,7 @@ import type { BlockOf } from "@carmia/schema";
 import { motion, useMotionTokens } from "@carmia/motion";
 import { Check, Copy, Download, FileArchive, FileSpreadsheet, FileText, FileType, Gauge, Globe, Pause, Play, Presentation } from "lucide-react";
 import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Frame, LessonIdContext, Rich, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { Frame, LessonIdContext, Rich, Txt, useEditing, useRuntime, useStarter, useT, type BlockProps } from "./core.tsx";
 import { useFinish, useNoSkip } from "./media-guard.ts";
 import { safeHref } from "./href.ts";
 import { Transcript } from "./transcript.tsx";
@@ -28,6 +28,7 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
   const t = useT();
   const { src, title, caption, transcript } = block.content;
   const editing = useEditing();
+  const starter = useStarter(block);
   const { markComplete } = useRuntime();
   const audio = useRef<HTMLAudioElement>(null);
   const furthest = useRef(0);
@@ -105,7 +106,7 @@ export function AudioBlock({ block }: BlockProps<BlockOf<"audio">>) {
             </div>
           </>
         ) : (
-          <p className="cf-audio__empty">{editing ? "Upload an audio file in the block settings" : t("audioUnavailable")}</p>
+          starter ?? <p className="cf-audio__empty">{t("audioUnavailable")}</p>
         )}
         {(caption || editing) && <Txt format as="figcaption" className="cf-figure__caption" value={caption} field={["content", "caption"]} placeholder="Caption (optional)" />}
         <Transcript html={transcript} />
@@ -120,6 +121,7 @@ export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
   const t = useT();
   const { url, title, aspect, height, caption } = block.content;
   const editing = useEditing();
+  const starter = useStarter(block);
   const safe = /^https:\/\//i.test(url) ? url : "";
   const label = title || t("embeddedContent");
   const style = aspect === "fixed" ? { height } : { aspectRatio: aspect.replace(":", " / ") };
@@ -131,8 +133,12 @@ export function EmbedBlock({ block }: BlockProps<BlockOf<"embed">>) {
             <iframe src={safe} title={label} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen; clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation" />
           ) : (
             <div className="cf-embed__placeholder">
-              <Globe size="1.6em" aria-hidden />
-              <span>{safe ? `${label} · ${new URL(safe).hostname}` : editing ? "Paste an https:// address in the block settings" : t("contentUnavailable")}</span>
+              {(!safe && starter) || (
+                <>
+                  <Globe size="1.6em" aria-hidden />
+                  <span>{safe ? `${label} · ${new URL(safe).hostname}` : t("contentUnavailable")}</span>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -183,6 +189,7 @@ export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
   const t = useT();
   const { package: pkg, title, aspect, height, caption } = block.content;
   const editing = useEditing();
+  const starter = useStarter(block);
   const { track, markComplete } = useRuntime();
   const lessonId = useContext(LessonIdContext);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -213,8 +220,12 @@ export function StorylineBlock({ block }: BlockProps<BlockOf<"storyline">>) {
             <iframe ref={frame} src={address} title={label} loading="lazy" referrerPolicy="no-referrer" allow="fullscreen; autoplay" allowFullScreen sandbox={`allow-scripts allow-forms allow-popups allow-downloads allow-presentation${fromDisk ? " allow-same-origin" : ""}`} />
           ) : (
             <div className="cf-embed__placeholder">
-              <Presentation size="1.6em" aria-hidden />
-              <span>{ready ? `${label} · ${pkg.name}` : editing ? "Upload the Storyline web publish (.zip) in the block settings" : t("contentUnavailable")}</span>
+              {(!ready && starter) || (
+                <>
+                  <Presentation size="1.6em" aria-hidden />
+                  <span>{ready ? `${label} · ${pkg.name}` : t("contentUnavailable")}</span>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -245,6 +256,7 @@ export function AttachmentBlock({ block }: BlockProps<BlockOf<"attachment">>) {
   const t = useT();
   const { file, title, description } = block.content;
   const editing = useEditing();
+  const starter = useStarter(block);
   const Icon = fileIcon(file.name);
   const ext = file.name.split(".").pop()?.toUpperCase();
   return (
@@ -256,7 +268,7 @@ export function AttachmentBlock({ block }: BlockProps<BlockOf<"attachment">>) {
         <div className="cf-attachment__body">
           <Txt as="p" className="cf-attachment__title" value={title || file.name} field={["content", "title"]} placeholder="Title" />
           {(description || editing) && <Rich html={description ?? ""} className="cf-prose cf-attachment__desc" field={["content", "description"]} placeholder="Description (optional)" />}
-          <p className="cf-attachment__meta">{[ext, sizeText(file.size)].filter(Boolean).join(" · ") || (editing ? "Upload a file in the block settings" : "")}</p>
+          {file.src || !starter ? <p className="cf-attachment__meta">{[ext, sizeText(file.size)].filter(Boolean).join(" · ")}</p> : starter}
         </div>
         {safeHref(file.src) && (
           <a className="cf-btn" href={safeHref(file.src)} download={file.name || true}>
