@@ -75,7 +75,7 @@ test("narrow windows: lessons drawer, settings sheet, nothing wider than the win
   // Other blocks show no toolbar (there's no hover on a phone).
   await expect(page.locator(".ed-block").nth(2).getByRole("toolbar")).toBeHidden();
 
-  // Wide windows keep the floating toolbar over the block.
+  // Wide windows float the toolbar across the block's top edge.
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(toolbar).toHaveCSS("position", "absolute");
+  await expect.poll(async () => { const [bar, edge] = [(await toolbar.boundingBox())!, (await page.locator(".ed-block").nth(1).boundingBox())!.y]; return bar.y < edge && bar.y + bar.height > edge; }).toBe(true);
 });

@@ -104,3 +104,10 @@ export function mix(a: string, b: string, t: number): string {
     clampChroma({ mode: "oklab", l: A.l + (B.l - A.l) * t, a: A.a + (B.a - A.a) * t, b: A.b + (B.b - A.b) * t }, "oklch"),
   );
 }
+
+const oklab = converter("oklab");
+/** How different two colors look: 0 is the same, about 0.02 is just visible side by side. */
+export function difference(a: string, b: string): number {
+  const [x, y] = [oklab(a)!, oklab(b)!];
+  return Math.hypot(x.l - y.l, x.a - y.a, x.b - y.b);
+}

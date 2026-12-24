@@ -1,0 +1,93 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/** Small things that get in an author's way: tools over the words, lists cut off, new blocks shown from their end. */
+async function newCourse(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/login");
+  await page.fill("#email", "owner@courseforge.local");
+  await page.fill("#password", "dev-password-123");
+  await page.click("button:has-text('Sign in')");
+  await page.waitForURL("/");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
+  await page.fill("#title", `Reach ${Date.now().toString(36)}`);
+  await page.click("button:has-text('Create course')");
+  await page.waitForURL(/\/courses\//);
+  await page.locator(".ed-block").first().waitFor();
+}
+async function add(page: Page, name: string): Promise<Locator> {
+  await page.getByRole("button", { name: "Add block" }).click();
+  await page.keyboard.type(name);
+  await page.keyboard.press("Enter");
+  const block = page.locator(".ed-block[data-selected]");
+  await expect(block.getByRole("toolbar", { name: `${name} block` })).toBeVisible();
+  return block;
+}
+const box = async (l: Locator) => (await l.boundingBox())!;
+
+test("the block toolbar is clear of the block's words, and follows a long block", async ({ page }) => {
+  await newCourse(page);
+  for (const [name, part] of [["Stats", ".cf-stats"], ["Code snippet", ".cf-code__copy"], ["Cards", "h2"], ["Math", ".cf-math__formula"]] as const) {
+    const block = await add(page, name);
+    const bar = block.getByRole("toolbar", { name: `${name} block` });
+    const words = part === ".cf-stats" ? block.getByText("87%").or(block.getByText(/^\d+%$/)).first() : block.locator(part).first();
+    await bar.getByRole("button", { name: "Duplicate" }).click({ trial: true }); // nothing lies over its buttons
+    await expect.poll(async () => (await box(bar)).y + (await box(bar)).height, { message: name }).toBeLessThanOrEqual((await box(words)).y + 1);
+  }
+  const survey = await add(page, "Survey");
+  const bar = survey.getByRole("toolbar", { name: "Survey block" });
+  await survey.evaluate((el) => { const m = el.closest("main")!; m.scrollTop += el.getBoundingClientRect().top + 200; });
+  await expect(bar).toBeInViewport({ ratio: 1 });
+});
+
+test("a new block taller than the window opens at its start", async ({ page }) => {
+  await newCourse(page);
+  for (const name of ["Image", "Quote"]) await add(page, name);
+  const story = await add(page, "Scrollytelling");
+  await expect.poll(async () => (await box(story)).height).toBeGreaterThan(900);
+  await expect.poll(async () => { const y = (await box(story)).y; return y > 40 && y < 540; }).toBe(true);
+});
+
+test("one-line settings show their words whole; a code caption is clear of the code", async ({ page }) => {
+  await newCourse(page);
+  const code = await add(page, "Code snippet");
+  const field = page.getByRole("textbox", { name: "Caption" }).last();
+  await field.fill("How to say hello");
+  const gaps = await field.evaluate((el) => { const outer = el.parentElement!.getBoundingClientRect(), p = el.querySelector("p")!.getBoundingClientRect(); return [p.top - outer.top, outer.bottom - p.bottom]; });
+  expect(Math.abs(gaps[0]! - gaps[1]!)).toBeLessThanOrEqual(3);
+  const caption = code.locator("figcaption"), pre = code.locator("pre");
+  await expect(caption).toHaveText("How to say hello");
+  expect((await box(caption)).y).toBeGreaterThanOrEqual((await box(pre)).y + (await box(pre)).height - 1);
+});
+
+test("Add lesson from template shows whole, over the lesson list", async ({ page }) => {
+  await newCourse(page);
+  await page.getByRole("button", { name: "Add lesson from template" }).click();
+  const list = page.getByRole("dialog", { name: "Add lesson from template" });
+  await expect(list).toContainText("Goes after the current lesson");
+  await expect.poll(async () => (await box(list)).x).toBe(0);
+  await expect(list.getByRole("button", { name: /Lesson opener/ }).first()).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+});
+
+test("a quiz question has the knowledge check's settings, and its type can change", async ({ page }) => {
+  await newCourse(page);
+  await page.getByRole("button", { name: "Add quiz" }).click();
+  await page.getByRole("button", { name: "One answer", exact: true }).click();
+  const quiz = page.getByRole("region", { name: "Quiz" });
+  await expect(quiz.getByRole("textbox", { name: "Question" })).toBeVisible();
+  await expect(quiz).not.toContainText("Rise");
+  await quiz.getByRole("radio", { name: "Choice 2 is correct" }).click();
+  await expect(quiz.getByRole("radio", { name: "Choice 1 is correct" })).not.toBeChecked();
+  await quiz.getByRole("spinbutton", { name: "Points" }).fill("3");
+  await quiz.getByRole("radio", { name: "A number" }).click();
+  await quiz.getByRole("spinbutton", { name: "Correct answer" }).fill("42");
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await page.getByRole("navigation", { name: "Lessons" }).getByText("Quiz", { exact: true }).click();
+  await quiz.getByRole("button", { expanded: false }).filter({ hasText: "A number" }).first().click();
+  await expect(quiz.getByRole("spinbutton", { name: "Correct answer" })).toHaveValue("42");
+  await expect(quiz.getByRole("spinbutton", { name: "Points" })).toHaveValue("3");
+});

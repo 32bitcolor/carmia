@@ -1,5 +1,6 @@
 import { contrast } from "./color.ts";
 import type { FontFace, Surface } from "@carmia/schema";
+import { chartSeries } from "./series.ts";
 import { SURFACES, type SurfaceTokens, type ThemeTokens } from "./theme.ts";
 
 const MIN_VW = 360;
@@ -108,6 +109,7 @@ export function themeToCss(t: ThemeTokens, scope = ".cf-theme"): string {
     `--cf-ease-out:cubic-bezier(0.2, 0.8, 0.2, 1);`,
     `--cf-distance:${m.distance}px;`,
     palettes,
+    chartSeries(t.palettes, t.mode, [t.surfaces.page.bg, t.surfaces.raised.bg]).map((c, i) => `--cf-series-${i + 1}:${c};`).join(""),
   ].join("");
 
   // A Training Deck slide is laid out at 1280px and scaled to the screen, so its type and spacing are the

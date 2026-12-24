@@ -24,6 +24,7 @@ export const outlineOf = (l: Lesson): OutlineLesson => ({
 import { BookA, BookmarkPlus, Copy, FileText, GripVertical, Heading, LayoutTemplate, Library, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "motion/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { BlockPicker } from "./BlockPicker";
 import { useMenu } from "../use-menu";
 
@@ -320,17 +321,19 @@ export const LessonOutline = memo(function LessonOutline({ lessons, activeId, ac
             <button className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" aria-expanded={fromTemplate} onClick={() => setFromTemplate((o) => !o)} title="Add a lesson made from a template after the current one">
               <LayoutTemplate size={15} /> Add lesson from template
             </button>
-            {fromTemplate && (
-              <div className="absolute left-0 top-9 z-40">
+            {/* Docked like the block library: inside this list, the list would cut it off. */}
+            {fromTemplate &&
+              createPortal(
                 <BlockPicker
                   templatesOnly
+                  panel={{ where: "Goes after the current lesson" }}
                   label="Add lesson from template"
                   onPick={() => {}}
                   onClose={() => setFromTemplate(false)}
                   onPickTemplate={(id) => (setFromTemplate(false), actions.addFromTemplate(id))}
-                />
-              </div>
-            )}
+                />,
+                document.body,
+              )}
           </div>
           <button className="btn-ghost h-8 w-full justify-start px-2 text-[13px] text-ink-3" onClick={actions.addQuiz} title="Add a quiz after the current lesson">
             <ListChecks size={15} /> Add quiz

@@ -118,7 +118,7 @@ export function TextInput({ label, value, onChange, placeholder, hint, maxLength
 export function InlineInput({ label, value, onChange, placeholder, hint }: { label: string; value?: string; onChange: (v: string | undefined) => void; placeholder?: string; hint?: ReactNode }) {
   return (
     <Field label={label} hint={hint}>
-      <RichField inline compact label={label} html={value ?? ""} placeholder={placeholder ?? ""} onChange={(h) => onChange(h || undefined)} className={`${inputCls} h-auto min-h-9 cursor-text`} />
+      <RichField inline compact label={label} html={value ?? ""} placeholder={placeholder ?? ""} onChange={(h) => onChange(h || undefined)} className={`${inputCls} h-auto min-h-9 cursor-text py-[7px] leading-5`} />
     </Field>
   );
 }

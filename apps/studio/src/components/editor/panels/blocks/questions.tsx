@@ -1,29 +1,17 @@
 "use client";
 
 import { isScoredKind, type QuestionKind } from "@carmia/schema";
-import { ArrowDownUp, Check, CheckSquare, CircleDot, Crosshair, Hash, Link2, MessageSquareText, SlidersHorizontal, TextCursorInput } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check } from "lucide-react";
+import { QUESTION_KINDS } from "../../question-kinds";
 import type { Path } from "../../SchemaForm";
 import { ColorInput, StringList, useAt } from "../extras";
 import { AutoAt, ImagePicker, ItemList, More, newId, NumberInput, plain, RichInput, Section, Seg, Select, Switch, TextInput, useField, usePanel } from "../kit";
-
-const KINDS: { id: QuestionKind; label: string; icon: ReactNode }[] = [
-  { id: "single", label: "One answer", icon: <CircleDot size={16} /> },
-  { id: "multiple", label: "Several answers", icon: <CheckSquare size={16} /> },
-  { id: "fill-in", label: "Fill in the blank", icon: <TextCursorInput size={16} /> },
-  { id: "matching", label: "Matching", icon: <Link2 size={16} /> },
-  { id: "ordering", label: "Put in order", icon: <ArrowDownUp size={16} /> },
-  { id: "hotspot", label: "Click the picture", icon: <Crosshair size={16} /> },
-  { id: "numeric", label: "A number", icon: <Hash size={16} /> },
-  { id: "likert", label: "Rating scale", icon: <SlidersHorizontal size={16} /> },
-  { id: "reflection", label: "Reflection", icon: <MessageSquareText size={16} /> },
-];
 
 /** Question type as a grid of tiles: what learners will do. */
 function KindPicker({ value, onChange }: { value: QuestionKind; onChange: (k: QuestionKind) => void }) {
   return (
     <div role="radiogroup" aria-label="Question type" className="grid grid-cols-3 gap-1.5">
-      {KINDS.map((k) => (
+      {QUESTION_KINDS.map((k) => (
         <button
           key={k.id}
           type="button"
@@ -32,7 +20,7 @@ function KindPicker({ value, onChange }: { value: QuestionKind; onChange: (k: Qu
           onClick={() => onChange(k.id)}
           className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center text-[11.5px] leading-tight font-semibold transition ${value === k.id ? "border-accent bg-accent/5 text-accent ring-1 ring-accent/30" : "border-line text-ink-2 hover:border-ink-3"}`}
         >
-          {k.icon}
+          <k.icon size={16} />
           {k.label}
         </button>
       ))}
@@ -102,7 +90,7 @@ export function QuestionEditor({ at, title = "Question" }: { at: Path; title?: s
               <button
                 type="button"
                 role={kind === "single" ? "radio" : "checkbox"}
-                aria-checked={c.correct}
+                aria-checked={!!c.correct}
                 aria-label={`Choice ${i + 1} is correct`}
                 title="Correct answer"
                 className={`grid size-7 shrink-0 place-items-center rounded-full border transition ${c.correct ? "border-emerald-600 bg-emerald-600 text-white" : "border-line text-transparent hover:border-emerald-600 hover:text-emerald-600"}`}

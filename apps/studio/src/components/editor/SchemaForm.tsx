@@ -100,7 +100,7 @@ const isRich = (s: JsonSchema) => s.type === "string" && ((s as { "x-cf-rich"?: 
 const isMedia = (s: JsonSchema) => s.type === "object" && !!s.properties?.src && !!s.properties?.focal;
 /** Field names whose label reads better spelled out than humanized. */
 const LABELS: Record<string, string> = { colors: "Colors", color: "Color", more: "More quotes", sequence: "Items in order", endChoices: "End choices", requireCompletion: "Require completion", requireCorrect: "Require a correct answer" };
-const humanize = (k: string) => LABELS[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+const humanize = (k: string) => LABELS[k] ?? k.replace(/([A-Z])/g, (c) => ` ${c.toLowerCase()}`).replace(/^./, (c) => c.toUpperCase());
 /** The noun on a list's "Add …" button, from the list's field name. */
 const IRREGULAR: Record<string, string> = { series: "series", more: "quote", sequence: "item", colors: "color", when: "condition", cells: "cell" };
 function singular(name: string): string {

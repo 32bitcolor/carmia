@@ -68,7 +68,7 @@ await page.screenshot({ path: `${out}/t2-hotspot-editor.png`, fullPage: false })
 
 // The quiz editor: the new kinds and the pre-test lesson picker.
 await page.getByRole("navigation", { name: "Lessons" }).getByText("Pre-test").click();
-for (const k of ["Hotspot", "Numeric", "Rating", "Reflection"]) check(await page.getByRole("button", { name: k, exact: true }).count() === 1, `"Add ${k}" in the quiz editor`);
+for (const k of ["Click the picture", "A number", "Rating scale", "Reflection"]) check(await page.getByRole("button", { name: k, exact: true }).count() === 1, `"Add ${k}" in the quiz editor`);
 await page.getByRole("checkbox", { name: "Basics" }).check();
 await page.waitForTimeout(1200);
 full = await call("get_course", { course_id: course.id, detail: "full" });

@@ -126,7 +126,7 @@ const kept = (await call("list_library_banks")).banks.find((x) => x.id === made.
 check(kept.title === `${tag} Phishing triage v3`, "…and the other person's version is kept");
 // An invalid question blocks saving.
 await page.reload();
-await page.getByRole("button", { name: "Single choice" }).last().click();
+await page.getByRole("button", { name: "One answer" }).last().click();
 await page.getByRole("textbox", { name: "Bank title" }).fill("");
 check(await seen(page.getByRole("alert").filter({ hasText: "Give the bank a title" })), "an empty title blocks saving");
 check(await page.getByRole("button", { name: "Save", exact: true }).isDisabled(), "Save is disabled while something's invalid");

@@ -29,18 +29,21 @@
   padding: 4px 7px; border-radius: 5px;
 }
 
-/* Block toolbar: light, like the rest of the studio chrome; legible on any course theme. */
+/* Block toolbar: light, like the rest of the studio chrome; legible on any course theme. It sits across the block's top
+   edge, clear of the words and buttons under it, and stays in reach while a block taller than the window scrolls by.
+   In the flow (so it can stick) but taking no room: its margin gives its height back. */
 .ed-toolbar {
-  position: absolute; top: 8px; right: 10px; z-index: 6;
+  --ed-bar-h: 36px; --ed-bar-up: 18px;
+  position: sticky; top: 26px; z-index: 8; /* over the "insert here" strip on the same edge */ width: max-content; height: var(--ed-bar-h); margin: 0 10px calc(-1 * var(--ed-bar-h)) auto;
   display: flex; align-items: center; gap: 1px; padding: 3px;
   border-radius: 10px; background: #fff; color: #3c4049;
   border: 1px solid #e6e7ea;
   box-shadow: 0 1px 2px rgb(16 18 24 / 0.06), 0 8px 24px -6px rgb(16 18 24 / 0.18);
   font: 600 12px/1 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  opacity: 0; transform: translateY(-3px); pointer-events: none;
+  opacity: 0; transform: translateY(calc(-1 * var(--ed-bar-up) - 3px)); pointer-events: none;
   transition: opacity 140ms ease, transform 160ms cubic-bezier(.2,.8,.2,1);
 }
-.ed-block:hover > .ed-toolbar, .ed-block[data-selected] > .ed-toolbar, .ed-toolbar:focus-within { opacity: 1; transform: none; pointer-events: auto; }
+.ed-block:hover > .ed-toolbar, .ed-block[data-selected] > .ed-toolbar, .ed-toolbar:focus-within { opacity: 1; transform: translateY(calc(-1 * var(--ed-bar-up))); pointer-events: auto; }
 /* One block bar at a time: pointing at another block shows that one's instead of the selected block's. None while text
    is being formatted: its own bar is up, and it's about the words. */
 body:has(.ed-block:hover:not([data-selected])) .ed-block[data-selected]:not(:hover) > .ed-toolbar:not(:focus-within),
@@ -48,7 +51,7 @@ body:has(.ed-textbar:not([hidden]) > *) .ed-block > .ed-toolbar:not(:focus-withi
 /* With comments open, a block's comment pin keeps the top-right corner and the toolbar sits to its left,
    so hovering a block never covers its (yellow) comment bubble. */
 .ed-block .cf-commentpin { inset-inline-end: 10px; }
-.ed-block:has(.cf-commentpin) > .ed-toolbar { right: 68px; }
+.ed-block:has(.cf-commentpin) > .ed-toolbar { margin-right: 68px; }
 .ed-toolbar__label { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: #16181d; letter-spacing: 0.01em; }
 .ed-tool { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #4a4f59; cursor: pointer; transition: background 120ms, color 120ms; }
 .ed-tool:hover:not(:disabled) { background: #f0f1f4; color: #16181d; }
@@ -92,6 +95,8 @@ body:has(.ed-textbar:not([hidden]) > *) .ed-block > .ed-toolbar:not(:focus-withi
 .cf-acc__trigger[data-editing] { cursor: text; }
 kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px solid var(--color-line, #e6e7ea); border-bottom-width: 2px; border-radius: 4px; background: #fff; margin: 0 1px; }
 .ed-block:focus { outline: none; }
+/* Scrolled to, a block leaves room for its toolbar above it. */
+.ed-block { scroll-margin-top: 32px; }
 .ed-block[data-file-over]::before { box-shadow: inset 0 0 0 3px var(--ed-accent); background: color-mix(in oklab, var(--ed-accent) 10%, transparent); }
 /* Files dragged in from the desktop: a line where they'll land (between blocks), and a progress bar on a block while its file uploads. */
 .ed-drop { position: relative; }
@@ -112,7 +117,7 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
   .ed-block > .ed-toolbar { display: none; }
   .ed-block[data-selected] > .ed-toolbar,
   .ed-block > .ed-toolbar:focus-within {
-    display: flex; position: sticky; top: 6px; margin: 6px 6px 0 auto; width: max-content; max-width: calc(100% - 12px);
+    display: flex; top: 6px; height: auto; margin: 6px 6px 0 auto; max-width: calc(100% - 12px);
     overflow-x: auto; opacity: 1; transform: none; pointer-events: auto;
   }
   .ed-block:has(.cf-commentpin) > .ed-toolbar { margin-right: 60px; }

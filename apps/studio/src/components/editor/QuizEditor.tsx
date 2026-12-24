@@ -1,41 +1,49 @@
 "use client";
 
-import { Question, QuizSettings, starterQuestion, withKind, type Lesson, type QuestionBank, type QuestionKind } from "@carmia/schema";
-import { ArrowDown, ArrowUp, CheckSquare, ChevronRight, CircleDot, Copy, Eye, Gauge, Library, ListOrdered, MousePointerClick, NotebookPen, Plus, Shuffle, SlidersHorizontal, TextCursorInput, Trash2, Waypoints } from "lucide-react";
+import { isScoredKind, QuizSettings, starterQuestion, withKind, type Block, type Lesson, type Question, type QuestionBank, type QuestionKind } from "@carmia/schema";
+import { ArrowDown, ArrowUp, ChevronRight, Copy, Eye, Library, Plus, Shuffle, Trash2, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { z } from "zod";
-import { SchemaForm, type FormOps, type JsonSchema } from "./SchemaForm";
+import { QuestionEditor } from "./panels/blocks/questions";
+import { NumberInput, PanelProvider, Section } from "./panels/kit";
+import { SchemaForm, type FormOps, type JsonSchema, type Path } from "./SchemaForm";
+import { QUESTION_KINDS } from "./question-kinds";
 import { uid } from "@/lib/uid";
 
-const KINDS: { id: QuestionKind; label: string; icon: typeof CircleDot }[] = [
-  { id: "single", label: "Single choice", icon: CircleDot },
-  { id: "multiple", label: "Multiple choice", icon: CheckSquare },
-  { id: "fill-in", label: "Fill in", icon: TextCursorInput },
-  { id: "matching", label: "Matching", icon: Waypoints },
-  { id: "ordering", label: "Ordering", icon: ListOrdered },
-  { id: "hotspot", label: "Hotspot", icon: MousePointerClick },
-  { id: "numeric", label: "Numeric", icon: SlidersHorizontal },
-  { id: "likert", label: "Rating", icon: Gauge },
-  { id: "reflection", label: "Reflection", icon: NotebookPen },
-];
-const kindOf = (k: QuestionKind) => KINDS.find((x) => x.id === k)!;
+const kindOf = (k: QuestionKind) => QUESTION_KINDS.find((x) => x.id === k)!;
 const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
-/** JSON Schema of one question, without `kind` (picked with the segmented control instead). */
-function useQuestionSchema(): JsonSchema {
-  return useMemo(() => {
-    const s = z.toJSONSchema(Question, { io: "input", unrepresentable: "any" }) as JsonSchema;
-    const { kind: _kind, ...rest } = s.properties ?? {};
-    void _kind;
-    return { ...s, properties: rest };
-  }, []);
+/** One question, edited with the knowledge check's own panel: the panel sees a knowledge check whose content is the question. */
+function QuestionForm({ question, path, ops, banks }: { question: Question; path: Path; ops: FormOps; banks: { id: string; title: string }[] }) {
+  const env = useMemo(() => {
+    const here = (p: Path): Path => [...path, ...p.slice(1)];
+    return {
+      block: { id: question.id, type: "knowledge-check", variant: "default", style: {}, content: question } as unknown as Block,
+      ops: {
+        // Changing the type brings that type's starting answers with it.
+        set: (p: Path, v: unknown) => (p.length === 2 && p[1] === "kind" ? ops.set(path, withKind(question, v as QuestionKind)) : ops.set(here(p), v)),
+        array: (p: Path, op: Parameters<FormOps["array"]>[1]) => ops.array(here(p), op),
+      },
+      lessons: [],
+      banks,
+    };
+  }, [question, path.join("/"), ops, banks]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <PanelProvider value={env}>
+      <QuestionEditor at={[]} />
+      {isScoredKind(question.kind) && (
+        <Section>
+          <NumberInput label="Points" value={question.points} onChange={(v) => v && ops.set([...path, "points"], Math.min(10, Math.max(1, Math.round(v))))} min={1} max={10} hint="How much it counts toward the score." />
+        </Section>
+      )}
+    </PanelProvider>
+  );
 }
 
 /** A list of questions (a quiz's or a bank's). `ops` paths are relative to the owner (lesson or bank). */
 export function QuestionList({ questions, basePath, ops, readOnly, banks, emptyHint }: { questions: Question[]; basePath: (string | number)[]; ops: FormOps; readOnly: boolean; banks: { id: string; title: string }[]; emptyHint: string }) {
   const [open, setOpen] = useState<string | null>(null);
-  const schema = useQuestionSchema();
   const add = (kind: QuestionKind) => {
     const id = uid();
     ops.array(basePath, { insert: { id, ...starterQuestion(kind) } });
@@ -70,25 +78,9 @@ export function QuestionList({ questions, basePath, ops, readOnly, banks, emptyH
             <AnimatePresence initial={false}>
               {expanded && (
                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                  <div className="space-y-4 border-t border-line px-4 py-4">
-                    <div role="radiogroup" aria-label="Question type" className="flex flex-wrap gap-1 rounded-lg bg-canvas p-1">
-                      {KINDS.map((k) => (
-                        <button
-                          key={k.id}
-                          role="radio"
-                          aria-checked={q.kind === k.id}
-                          disabled={readOnly}
-                          onClick={() => q.kind !== k.id && ops.set([...basePath, i], withKind(q, k.id))}
-                          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-semibold transition ${q.kind === k.id ? "bg-white text-ink shadow-sm" : "text-ink-3 hover:text-ink-2"}`}
-                        >
-                          <k.icon size={13} /> {k.label}
-                        </button>
-                      ))}
-                    </div>
-                    <fieldset disabled={readOnly} className="min-w-0">
-                      <SchemaForm schema={schema} value={q} path={[...basePath, i]} ops={ops} banks={banks} />
-                    </fieldset>
-                  </div>
+                  <fieldset disabled={readOnly} className="min-w-0 border-t border-line">
+                    <QuestionForm question={q} path={[...basePath, i]} ops={ops} banks={banks} />
+                  </fieldset>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -98,7 +90,7 @@ export function QuestionList({ questions, basePath, ops, readOnly, banks, emptyH
       {!readOnly && (
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           <span className="mr-1 text-[12.5px] font-semibold text-ink-3">Add</span>
-          {KINDS.map((k) => (
+          {QUESTION_KINDS.map((k) => (
             <button key={k.id} className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" onClick={() => add(k.id)}>
               <k.icon size={13} /> {k.label}
             </button>
@@ -109,7 +101,7 @@ export function QuestionList({ questions, basePath, ops, readOnly, banks, emptyH
   );
 }
 
-function IconBtn({ label, icon: Icon, onClick, disabled }: { label: string; icon: typeof Plus; onClick: () => void; disabled?: boolean }) {
+function IconBtn({ label, icon: Icon, onClick, disabled }: { label: string; icon: LucideIcon; onClick: () => void; disabled?: boolean }) {
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="grid size-7 place-items-center rounded-md text-ink-3 transition hover:bg-black/5 hover:text-ink disabled:opacity-30">
       <Icon size={14} />

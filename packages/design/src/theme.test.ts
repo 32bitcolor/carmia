@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, solve, toOklch } from "./color.ts";
+import { contrast, difference, solve, toOklch } from "./color.ts";
 import { PRESETS } from "./presets.ts";
 import { courseBackgrounds, SURFACES, resolveTheme } from "./theme.ts";
 import { themeToCss } from "./css.ts";
@@ -177,5 +177,29 @@ describe("usedFaces", () => {
     const { usedFaces } = await import("./presets.ts");
     const faces = [{ family: "Acme Sans", src: "a" }, { family: "Old Pick", src: "b" }, { family: "inter", src: "c" }];
     expect(usedFaces(faces, ["Acme Sans", undefined, "Inter Variable"]).map((f) => f.src)).toEqual(["a", "c"]);
+  });
+});
+
+describe("chart colors", () => {
+  const of = (settings: Parameters<typeof resolveTheme>[0]) => {
+    const t = resolveTheme(settings);
+    const css = themeToCss(t);
+    return { t, series: [1, 2, 3, 4, 5, 6].map((n) => css.match(new RegExp(`--cf-series-${n}:(#[0-9a-f]{6});`))![1]!) };
+  };
+  const brands = [{}, { primary: "#0f766e", accent: "#008080", secondary: "#f59e0b" }, { primary: "#0f766e", secondary: "#0f766e", accent: "#0f766e" }, { primary: "#444444", secondary: "#555555", accent: "#444444" }];
+  for (const mode of ["light", "dark"] as const)
+    it(`${mode}: six colors you can tell apart, 3:1 on the page and on cards, whatever the brand`, () => {
+      for (const preset of Object.keys(PRESETS))
+        for (const brand of brands) {
+          const { t, series } = of({ preset, mode, brand });
+          series.forEach((c, i) => {
+            for (const bg of [t.surfaces.page.bg, t.surfaces.raised.bg]) expect(contrast(c, bg)).toBeGreaterThanOrEqual(3);
+            for (const other of series.slice(i + 1)) expect(difference(c, other), `${preset} ${JSON.stringify(brand)} ${c} ${other}`).toBeGreaterThanOrEqual(0.05);
+          });
+        }
+    });
+  it("a theme whose colors already differ keeps them", () => {
+    const { t, series } = of({ preset: "meridian", mode: "light" });
+    expect(series.slice(0, 3)).toEqual([t.palettes.primary[600], t.palettes.accent[600], t.palettes.secondary[600]]);
   });
 });

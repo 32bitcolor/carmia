@@ -146,10 +146,10 @@ export function BlockPicker({
       {panel && (
         <div className="flex shrink-0 items-start gap-3 border-b border-line px-4 pb-3 pt-3.5">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-semibold">Add a block</h2>
+            <h2 className="text-[15px] font-semibold">{templatesOnly ? label : "Add a block"}</h2>
             <p className="text-xs text-ink-2">{panel.where}</p>
           </div>
-          <button type="button" aria-label="Close block library" className="grid size-8 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-black/[0.05]" onClick={onClose}>
+          <button type="button" aria-label={templatesOnly ? "Close templates" : "Close block library"} className="grid size-8 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-black/[0.05]" onClick={onClose}>
             <X size={16} />
           </button>
         </div>

@@ -33,9 +33,31 @@ export function useWorkspaceNav(course: Course | null, provider: HocuspocusProvi
     }
   }, [course, startAt]);
 
-  // Keep the selected block in view when it changes via keyboard.
+  // Keep the selected block in view when it changes (keyboard, or just added). One too tall to fit shows its start,
+  // unless part of it is on screen already: pressing in the middle of a long block must not move the page.
   useEffect(() => {
-    if (selectedId) document.querySelector(`[data-block-id="${selectedId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (!selectedId) return;
+    const grown = new ResizeObserver(([entry]) => {
+      const el = entry!.target;
+      if (el.getBoundingClientRect().height <= innerHeight - 160) return;
+      grown.disconnect();
+      el.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+    let frame = 0;
+    const show = (tries: number) => {
+      const el = document.querySelector(`[data-block-id="${selectedId}"]`);
+      // A block just added is selected a moment before it's on the page, then grows as its code and pictures arrive.
+      if (!el) return void (tries && (frame = requestAnimationFrame(() => show(tries - 1))));
+      const isNew = tries < 60;
+      const { top, bottom, height } = el.getBoundingClientRect();
+      const tall = height > innerHeight - 160;
+      if (tall && !isNew && top < innerHeight * 0.6 && bottom > innerHeight * 0.4) return;
+      el.scrollIntoView({ block: tall ? "start" : "nearest", behavior: "smooth" });
+      if (!tall && isNew) grown.observe(el);
+    };
+    show(60);
+    const settled = setTimeout(() => grown.disconnect(), 2500);
+    return () => (cancelAnimationFrame(frame), clearTimeout(settled), grown.disconnect());
   }, [selectedId]);
 
   /** From the Check panel: open the issue's lesson (if it still exists) and select its block, or nothing. */

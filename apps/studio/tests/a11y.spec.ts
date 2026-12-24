@@ -187,7 +187,7 @@ test("question library pages have no violations", async ({ page }) => {
   const bankUrl = page.url();
   const bankTitle = `Axe bank ${Date.now().toString(36)}`;
   await page.getByRole("textbox", { name: "Bank title" }).fill(bankTitle);
-  await page.getByRole("button", { name: "Single choice" }).last().click();
+  await page.getByRole("button", { name: "One answer" }).last().click();
   await page.waitForLoadState("networkidle");
   await scan(page, "library bank editor");
   await page.getByRole("button", { name: "Save", exact: true }).click();
