@@ -1,5 +1,6 @@
 import { completeReview, currentReviewer, linkByToken } from "@/lib/reviews";
 import { linkRoute } from "@/lib/org-links";
+import { readJson } from "@/lib/read-body";
 
 /** A reviewer says they've finished reviewing (or takes it back): { done: boolean }. The course owner is notified. */
 async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -7,7 +8,7 @@ async function POST_handler(req: Request, { params }: { params: Promise<{ token:
   if ("error" in r) return Response.json({ error: r.error }, { status: 404 });
   const reviewer = await currentReviewer(r.link.id);
   if (!reviewer) return Response.json({ error: "Start reviewing first." }, { status: 403 });
-  const { done } = (await req.json().catch(() => ({}))) as { done?: boolean };
+  const { done } = ((await readJson(req, 20_000)) ?? {}) as { done?: boolean };
   await completeReview(reviewer, done !== false);
   return Response.json({ ok: true, done: done !== false });
 }

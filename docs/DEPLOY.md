@@ -27,7 +27,7 @@ Secrets live in `~/courseforge/.env` on each server (mode 600, never in git; see
 
 **First run:** the owner account is claimed at `/setup?token=<SETUP_TOKEN>`. Read the token with `ssh ladmin@10.0.1.39 'grep SETUP_TOKEN ~/courseforge/.env'`.
 
-**Internal API:** the edge refuses `/api/internal/` from the internet. After any change to `deploy/edge.nginx.conf`, run `deploy/check-edge.sh` (needs docker or podman). Nightly backups: [hosting/backups.md](hosting/backups.md).
+**Internal API:** the edge refuses `/api/internal/` from the internet. After any change to `deploy/edge.nginx.conf`, run `deploy/check-edge.sh` (needs docker or podman); after any change to `deploy/selfhost/Caddyfile`, `deploy/selfhost/check-caddy.sh`. Nightly backups: [hosting/backups.md](hosting/backups.md).
 
 **Known:** a deploy restarts containers, so expect a few seconds of 502s. The edge proxy re-resolves containers per request, so it recovers on its own. Zero-downtime deploys come later.
 

@@ -1,6 +1,7 @@
 import { addFileComment, currentFileReviewer, fileReviewByToken, listFileComments, type Anchor } from "@/lib/file-reviews";
 import { linkRoute } from "@/lib/org-links";
 import { errorText } from "@/lib/error-text";
+import { readJson } from "@/lib/read-body";
 
 async function session(token: string) {
   const r = await fileReviewByToken(token);
@@ -21,7 +22,7 @@ async function GET_handler(_req: Request, { params }: { params: Promise<{ token:
 async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const s = await session((await params).token);
   if ("error" in s) return s.error;
-  const b = (await req.json().catch(() => ({}))) as { body?: string; parentId?: string; version?: number; anchor?: Anchor };
+  const b = ((await readJson(req, 200_000)) ?? {}) as { body?: string; parentId?: string; version?: number; anchor?: Anchor };
   try {
     return Response.json({ id: await addFileComment({ fileReviewId: s.review.id, version: b.version, parentId: b.parentId, anchor: b.anchor, body: b.body ?? "", author: { name: s.reviewer.name, email: s.reviewer.email } }) });
   } catch (e) {

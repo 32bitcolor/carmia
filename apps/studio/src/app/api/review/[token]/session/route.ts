@@ -1,11 +1,12 @@
 import { startReview } from "@/lib/reviews";
 import { linkRoute } from "@/lib/org-links";
 import { errorText } from "@/lib/error-text";
+import { readJson } from "@/lib/read-body";
 
 /** Start reviewing: name (and the link's password, if it has one). Sets the reviewer cookie. */
 async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const body = (await req.json().catch(() => ({}))) as { name?: string; email?: string; password?: string; invite?: string };
+  const body = ((await readJson(req, 20_000)) ?? {}) as { name?: string; email?: string; password?: string; invite?: string };
   try {
     await startReview(token, { name: body.name ?? "", email: body.email, password: body.password, invite: body.invite });
     return Response.json({ ok: true });

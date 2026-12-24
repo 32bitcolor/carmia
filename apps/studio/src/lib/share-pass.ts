@@ -1,6 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { verifyPassword } from "./auth";
-import { LoginThrottle } from "./login-throttle";
+import { checkLinkPassword } from "./link-password";
 import { sessionSecret } from "./session-secret";
 
 /*
@@ -21,19 +20,9 @@ export function passOk(row: { id: string; passwordHash: string | null }, cookie:
   return timingSafeEqual(Buffer.from(got), want);
 }
 
-// Wrong guesses, per link and per client IP (as sign-in). On globalThis: one instance per server.
-const g = globalThis as typeof globalThis & { __cfShareThrottle?: LoginThrottle };
-const throttle: LoginThrottle = (g.__cfShareThrottle ??= new LoginThrottle());
-const LINK_LIMIT = 50;
-
 /** Check a learner's password; returns the cookie value to set. Throws a message to show them. */
 export async function unlock(row: { id: string; passwordHash: string | null }, password: string, ip: string): Promise<string> {
   if (!row.passwordHash) return "";
-  const key = `share:${row.id}`;
-  if (throttle.blocked(key, ip, LINK_LIMIT)) throw new Error("Too many wrong passwords. Wait 15 minutes and try again.");
-  if (!password || !(await verifyPassword(password.slice(0, 200), row.passwordHash))) {
-    throttle.fail(key, ip);
-    throw new Error("That password isn't right.");
-  }
+  await checkLinkPassword(`share:${row.id}`, row.passwordHash, password, ip);
   return value(row.id, row.passwordHash);
 }

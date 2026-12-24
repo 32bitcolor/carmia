@@ -27,4 +27,21 @@ describe("LoginThrottle", () => {
     expect(t.size.emails).toBeLessThanOrEqual(20_000);
     expect(t.size.ips).toBeLessThanOrEqual(20_000);
   });
+  it("counts a password while it's being checked, so a burst at once can't get past the limit", () => {
+    const t = new LoginThrottle();
+    const burst = Array.from({ length: 500 }, () => t.attempt("a@x.com", "1.1.1.1", 10, 1000));
+    expect(burst.filter((x) => typeof x === "object")).toHaveLength(10);
+  });
+  it("a right password doesn't count, and leaves the wrong ones counted", () => {
+    const t = new LoginThrottle();
+    for (let i = 0; i < 100; i++) {
+      const a = t.attempt("a@x.com", "1.1.1.1", 5, 1000);
+      if (typeof a === "string") throw new Error(a);
+      a.right();
+    }
+    for (let i = 0; i < 4; i++) t.attempt("a@x.com", "1.1.1.1", 5, 1000);
+    const fifth = t.attempt("a@x.com", "1.1.1.1", 5, 1000);
+    expect(fifth).toMatchObject({ failures: 5 });
+    expect(t.attempt("a@x.com", "2.2.2.2", 5, 1000)).toBe("email");
+  });
 });

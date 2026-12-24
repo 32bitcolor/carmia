@@ -70,7 +70,7 @@ export function ReviewDialog({ courseId, courseTitle, onClose }: { courseId: str
                 <label className="label" htmlFor="rv-pass">
                   Password <span className="font-normal text-ink-3">(optional)</span>
                 </label>
-                <input id="rv-pass" name="password" type="password" className="field h-9" autoComplete="new-password" />
+                <input id="rv-pass" name="password" type="password" minLength={8} maxLength={200} className="field h-9" autoComplete="new-password" />
               </div>
               <div>
                 <label className="label" htmlFor="rv-exp">

@@ -105,6 +105,8 @@ if [ "$MEM_MB" -ge 3500 ]; then ok "Memory: $(((MEM_MB + 512) / 1024)) GB"; else
 # Building the images here (--source) takes far more memory than running them.
 if [ -n "${SOURCE:-}" ] && [ "$MEM_MB" -lt 7000 ]; then warn "Building from source needs about 8 GB of memory; with ${MEM_MB} MB the build may fail. The prebuilt images (leave out --source) need only 4 GB."; fi
 mkdir -p "$DIR"
+# Not in /tmp, where another account on this server could have put something under the same name.
+LOGS="$DIR/logs"; mkdir -p "$LOGS"
 FREE_GB=$(df -Pk "$DIR" | awk 'NR==2 {print int($4/1048576)}')
 if [ "$FREE_GB" -ge 5 ]; then ok "Disk: $FREE_GB GB free in $DIR"; else warn "Disk: only $FREE_GB GB free in $DIR. Carmia needs about 5 GB, plus room for uploads and backups."; fi
 command -v curl >/dev/null 2>&1 || die "curl is needed." "Install it with your package manager (apt install curl, dnf install curl)."
@@ -116,8 +118,8 @@ if ! command -v docker >/dev/null 2>&1; then
   if [ -n "$YES" ] || { [ -n "$ASK" ] && yes_no "Install Docker now, with Docker's official script (get.docker.com)?" Y; }; then
     [ "$(id -u)" = 0 ] || die "Installing Docker needs root." "Run the installer with sudo."
     info "Installing Docker (a minute or two)…"
-    curl -fsSL https://get.docker.com | sh >/tmp/carmia-docker-install.log 2>&1 \
-      || die "Docker didn't install." "See /tmp/carmia-docker-install.log, or install it yourself: https://docs.docker.com/engine/install/"
+    curl -fsSL https://get.docker.com | sh >"$LOGS/docker-install.log" 2>&1 \
+      || die "Docker didn't install." "See $LOGS/docker-install.log, or install it yourself: https://docs.docker.com/engine/install/"
     command -v systemctl >/dev/null 2>&1 && systemctl enable --now docker >/dev/null 2>&1 || true
     ok "Docker installed"
   else
@@ -252,17 +254,17 @@ fi
 # --- 4. Images ------------------------------------------------------------------
 if [ -n "$SOURCE" ]; then
   step "Building Carmia from $SOURCE (10 minutes or so the first time)"
-  "${COMPOSE[@]}" build >/tmp/carmia-build.log 2>&1 || die "The build failed." "See /tmp/carmia-build.log"
+  "${COMPOSE[@]}" build >"$LOGS/build.log" 2>&1 || die "The build failed." "See $LOGS/build.log"
   ok "Built"
 else
   step "Downloading Carmia ($( [ "${CF_VERSION:-latest}" = latest ] && echo "latest release" || echo "version $CF_VERSION"))"
-  "${COMPOSE[@]}" pull --quiet >/tmp/carmia-pull.log 2>&1 || die "Couldn't download the images." "See /tmp/carmia-pull.log. Check the internet connection, or the version (--version)."
+  "${COMPOSE[@]}" pull --quiet >"$LOGS/pull.log" 2>&1 || die "Couldn't download the images." "See $LOGS/pull.log. Check the internet connection, or the version (--version)."
   ok "Downloaded"
 fi
 
 # --- 5. Start -------------------------------------------------------------------
 step "Starting Carmia"
-"${COMPOSE[@]}" up -d --remove-orphans >/tmp/carmia-up.log 2>&1 || die "Carmia didn't start." "See /tmp/carmia-up.log, and: carmia logs"
+"${COMPOSE[@]}" up -d --remove-orphans >"$LOGS/up.log" 2>&1 || die "Carmia didn't start." "See $LOGS/up.log, and: carmia logs"
 printf '  Waiting for it to answer'
 for _ in $(seq 1 120); do
   if "${COMPOSE[@]}" exec -T studio wget -qO- http://127.0.0.1:3000/api/health </dev/null >/dev/null 2>&1; then READY=1; break; fi

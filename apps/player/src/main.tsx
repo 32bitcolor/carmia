@@ -38,7 +38,9 @@ async function load(): Promise<Loaded> {
   if (!src && !preset) return prepared;
   const [{ Course }, { prepareThemes, courseBackgrounds }] = await Promise.all([import("@carmia/schema"), import("@carmia/design")]);
   // ?src= takes a course, or a multi-language bundle: { course, languages: [{ locale, course }] }.
-  const raw = src ? ((await (await fetch(src)).json()) as { course?: unknown; languages?: { locale: string; course: unknown }[] }) : null;
+  // Only from this site: a course from elsewhere would look like one of yours.
+  if (src && new URL(src, location.href).origin !== location.origin) throw new Error("?src= takes a course on this site only.");
+  const raw = src ? ((await (await fetch(src, { redirect: "error" })).json()) as { course?: unknown; languages?: { locale: string; course: unknown }[] }) : null;
   const bundle = raw && Array.isArray(raw.languages) ? raw : null;
   const course = raw ? Course.parse(bundle ? bundle.course : raw) : structuredClone(prepared.course);
   if (preset) course.theme = { ...course.theme, preset, mode: undefined };

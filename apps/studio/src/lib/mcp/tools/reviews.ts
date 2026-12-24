@@ -7,7 +7,7 @@ export function registerReviewTools({ user, agent, tool, live, assertCourse }: T
 
   tool(
     "create_review_link",
-    { title: "Create review link", description: "Share a snapshot of the course with reviewers (no account needed). They pin comments to blocks; read them with list_review_comments.", inputSchema: { course_id: z.string(), title: z.string().optional(), password: z.string().optional(), expires_days: z.number().int().min(1).max(365).optional() } },
+    { title: "Create review link", description: "Share a snapshot of the course with reviewers (no account needed). They pin comments to blocks; read them with list_review_comments.", inputSchema: { course_id: z.string(), title: z.string().optional(), password: z.string().min(8).max(200).optional(), expires_days: z.number().int().min(1).max(365).optional() } },
     async ({ course_id, title, password, expires_days }: { course_id: string; title?: string; password?: string; expires_days?: number }) => {
       await assertCourse(course_id, "edit");
       const { createReviewLink } = await import("../../reviews");

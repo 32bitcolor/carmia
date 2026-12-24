@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeIp, pickClientIp, trustedMatcher } from "./client-ip";
+import { networkOf, normalizeIp, pickClientIp, trustedMatcher } from "./client-ip";
 
 const headers = (h: Record<string, string>) => ({ get: (n: string) => h[n.toLowerCase()] ?? null });
 const privateHops = trustedMatcher(undefined);
@@ -62,5 +62,15 @@ describe("pickClientIp", () => {
   });
   it("ignores X-Real-IP, which a client can send", () => {
     expect(pick({ "x-real-ip": "1.2.3.4" })).toBe("");
+  });
+});
+
+describe("networkOf", () => {
+  it("keeps an IPv4 address, and counts an IPv6 home connection as one", () => {
+    expect(networkOf("203.0.113.9")).toBe("203.0.113.9");
+    expect(networkOf("2001:db8:1:2:aaaa::1")).toBe("2001:db8:1:2::/64");
+    expect(networkOf("2001:db8:1:2:ffff:1:2:3")).toBe(networkOf("2001:db8:1:2::9"));
+    expect(networkOf("2001:db8:1:3::1")).not.toBe(networkOf("2001:db8:1:2::1"));
+    expect(networkOf("")).toBe("");
   });
 });

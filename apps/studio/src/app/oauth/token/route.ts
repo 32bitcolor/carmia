@@ -4,11 +4,12 @@ import { withOrg } from "@/lib/org-context";
 import { ACCESS_TTL, CORS, REFRESH_TTL, json, oauthError, pkceS256 } from "@/lib/oauth";
 import { hashToken, issueToken } from "@/lib/tokens";
 import { sha256 } from "@/lib/hash";
+import { readJson, readText } from "@/lib/read-body";
 
 async function params(req: Request): Promise<URLSearchParams> {
   const type = req.headers.get("content-type") ?? "";
-  if (type.includes("application/json")) return new URLSearchParams((await req.json().catch(() => ({}))) as Record<string, string>);
-  return new URLSearchParams(await req.text());
+  if (type.includes("application/json")) return new URLSearchParams(((await readJson(req, 100_000)) ?? {}) as Record<string, string>);
+  return new URLSearchParams((await readText(req, 100_000)) ?? "");
 }
 
 async function tokens(orgId: string, userId: string, clientId: string, name: string) {

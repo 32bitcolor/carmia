@@ -1,3 +1,5 @@
+import { networkOf } from "./client-ip";
+
 /**
  * Failed sign-in tracking (in memory: a restart clears it, which is fine for a lockout).
  *
@@ -23,9 +25,25 @@ export class LoginThrottle {
 
   /** Why this attempt must wait, or null. */
   blocked(email: string, ip: string, emailLimit: number, now = Date.now()): "email" | "ip" | null {
-    if (ip && this.recent(this.byIp, ip, now).length >= IP_LIMIT) return "ip";
+    if (ip && this.recent(this.byIp, networkOf(ip), now).length >= IP_LIMIT) return "ip";
     if (emailLimit > 0 && this.recent(this.byEmail, email, now).length >= emailLimit) return "email";
     return null;
+  }
+
+  /**
+   * Ask to check one password. It counts as a failure from the start, so guesses sent all at once can't slip past the
+   * limit while the first is still being checked; `right()` takes it back. A string says why it must wait.
+   */
+  attempt(email: string, ip: string, emailLimit: number, now = Date.now()): "email" | "ip" | { failures: number; right(): void } {
+    const wait = this.blocked(email, ip, emailLimit, now);
+    if (wait) return wait;
+    return { failures: this.fail(email, ip, now), right: () => (this.takeBack(this.byEmail, email, now), this.takeBack(this.byIp, networkOf(ip), now)) };
+  }
+
+  private takeBack(map: Map<string, number[]>, key: string, at: number) {
+    const list = map.get(key);
+    const i = list?.indexOf(at) ?? -1;
+    if (i >= 0) map.set(key, list!.toSpliced(i, 1));
   }
 
   /** Record a failure; returns how many this email now has in the window. */
@@ -33,7 +51,8 @@ export class LoginThrottle {
     this.prune(now);
     const e = [...this.recent(this.byEmail, email, now), now];
     this.byEmail.set(email, e);
-    if (ip) this.byIp.set(ip, [...this.recent(this.byIp, ip, now), now]);
+    const net = networkOf(ip);
+    if (net) this.byIp.set(net, [...this.recent(this.byIp, net, now), now]);
     return e.length;
   }
 

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
-import { requireUser, revokeSessions, verifyPassword } from "@/lib/auth";
+import { requireUser, revokeSessions } from "@/lib/auth";
+import { TOO_MANY_WRONG, wrongPassword } from "@/lib/confirm-password";
 import { prisma, rootPrisma } from "@/lib/db";
 import { KIND_IDS } from "@/lib/notification-kinds";
 import { readPreferences } from "@/lib/preferences";
@@ -18,7 +19,8 @@ export async function updateProfileAction(_: ProfileState, form: FormData): Prom
   if (!email.includes("@")) return { error: "Enter a valid email." };
   if (email !== user.email) {
     const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    if (!(await verifyPassword(String(form.get("password") ?? ""), row.passwordHash))) return { error: "Enter your current password to change your email." };
+    const wrong = await wrongPassword(user.id, String(form.get("password") ?? ""), row.passwordHash);
+    if (wrong) return { error: wrong === "wait" ? TOO_MANY_WRONG : "Enter your current password to change your email." };
     if (await rootPrisma.user.findUnique({ where: { email } })) return { error: "Another account already uses that email." };
   }
   await prisma.user.update({ where: { id: user.id }, data: { name, email } });

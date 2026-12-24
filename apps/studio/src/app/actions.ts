@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, clientIp } from "@/lib/audit";
 import { loginThrottle as throttle } from "@/lib/login-throttle";
+import { TOO_MANY_WRONG, wrongPassword } from "@/lib/confirm-password";
 import { endSession, switchOrg, hashPassword, ownerOrThrow, pickOrg, requireUser, revokeSessions, sessionUser, startSession, verifyPassword } from "@/lib/auth";
 import { createCourse } from "@/lib/courses";
 import { prisma, rootPrisma } from "@/lib/db";
@@ -54,14 +55,13 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   // Lockout follows the person's organizations (the strictest one); unknown emails get the install's default.
   const limit = await lockoutLimit(user?.memberships.map((m) => m.orgId) ?? []);
   const ip = await clientIp();
-  const wait = throttle.blocked(email, ip, limit);
-  if (wait === "ip") return { error: "Too many failed sign-ins from your network. Wait 15 minutes and try again." };
-  if (wait === "email") return { error: "Too many attempts. Wait 15 minutes, or ask an owner to reset your password." };
+  const attempt = throttle.attempt(email, ip, limit);
+  if (attempt === "ip") return { error: "Too many failed sign-ins from your network. Wait 15 minutes and try again." };
+  if (attempt === "email") return { error: "Too many attempts. Wait 15 minutes, or ask an owner to reset your password." };
   // Unknown emails still cost a password check, so response time doesn't reveal who has an account.
   const valid = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
   if (!user || !valid) {
-    const n = throttle.fail(email, ip);
-    const action = limit > 0 && n >= limit ? "auth.locked" : "auth.sign-in-failed";
+    const action = limit > 0 && attempt.failures >= limit ? "auth.locked" : "auth.sign-in-failed";
     const target = { type: "user", id: user?.id, label: email };
     // Recorded in each organization the person belongs to (their owners see it), else where audit() decides.
     const orgs = user?.memberships.map((m) => m.orgId) ?? [];
@@ -69,6 +69,7 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     else await audit(user ? { id: user.id, name: user.name } : null, action, target);
     return { error: "Email or password is incorrect." };
   }
+  attempt.right();
   if (user.disabledAt) return { error: "This account is suspended. Ask an owner of this Carmia to reactivate it." };
   if (!(await pickOrg(user.id))) {
     // Suspended everywhere they belong, removed, or every organization signs people in with SSO only.
@@ -285,7 +286,8 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
   const next = String(form.get("next") ?? "");
   const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
   const min = Math.max(8, (await orgSettings()).minPasswordLength);
-  if (!(await verifyPassword(current, row.passwordHash))) return { error: "Your current password is incorrect." };
+  const wrong = await wrongPassword(user.id, current, row.passwordHash);
+  if (wrong) return { error: wrong === "wait" ? TOO_MANY_WRONG : "Your current password is incorrect." };
   if (next.length < min) return { error: `Use a new password of at least ${min} characters.` };
   if (next === current) return { error: "Choose a password different from the current one." };
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next), mustChangePassword: false } });

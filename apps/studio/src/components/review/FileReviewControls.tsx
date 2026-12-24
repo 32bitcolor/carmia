@@ -93,7 +93,7 @@ export function ShareFileButton() {
                 <label className="label" htmlFor="fr-pass">
                   Password <span className="font-normal text-ink-3">(optional)</span>
                 </label>
-                <input id="fr-pass" name="password" type="password" className="field" autoComplete="new-password" />
+                <input id="fr-pass" name="password" type="password" minLength={8} maxLength={200} className="field" autoComplete="new-password" />
               </div>
               <div>
                 <label className="label" htmlFor="fr-exp">
@@ -261,7 +261,7 @@ function SettingsDialog({ fr, onClose }: { fr: ManagedReview; onClose: () => voi
           <label className="label" htmlFor="fs-pass">
             {fr.hasPassword ? "New password" : "Password"} <span className="font-normal text-ink-3">(optional)</span>
           </label>
-          <input id="fs-pass" name="password" type="password" className="field" autoComplete="new-password" placeholder={fr.hasPassword ? "Leave blank to keep the current one" : ""} />
+          <input id="fs-pass" name="password" type="password" minLength={8} maxLength={200} className="field" autoComplete="new-password" placeholder={fr.hasPassword ? "Leave blank to keep the current one" : ""} />
           {fr.hasPassword && (
             <label className="mt-1.5 flex items-center gap-2 text-[13px] text-ink-2">
               <input type="checkbox" name="removePassword" /> Remove the password

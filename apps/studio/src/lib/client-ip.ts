@@ -74,6 +74,16 @@ export function pickClientIp(h: HeaderSource, opts: { trusted: (ip: string) => b
   return hops[0] ?? "";
 }
 
+/**
+ * What to count a visitor by when limiting guesses: an IPv4 address, or the first half of an IPv6 one. One home
+ * connection gets 2^64 IPv6 addresses, so counting each on its own would be no limit at all.
+ */
+export function networkOf(ip: string): string {
+  if (isIP(ip) !== 6) return ip;
+  const { bits } = toBits(ip);
+  return `${[112n, 96n, 80n, 64n].map((s) => ((bits >> s) & 0xffffn).toString(16)).join(":")}::/64`;
+}
+
 let fromEnv: { spec: string | undefined; trusted: (ip: string) => boolean } | undefined;
 
 /** pickClientIp with this server's settings (TRUSTED_PROXIES, TRUST_CF_CONNECTING_IP). */

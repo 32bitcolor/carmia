@@ -1,10 +1,11 @@
 import { startFileReview } from "@/lib/file-reviews";
 import { linkRoute } from "@/lib/org-links";
 import { errorText } from "@/lib/error-text";
+import { readJson } from "@/lib/read-body";
 
 /** Start reviewing a file: name, optional email, and the link's password if it has one. Sets the reviewer cookie. */
 async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {
-  const b = (await req.json().catch(() => ({}))) as { name?: string; email?: string; password?: string };
+  const b = ((await readJson(req, 20_000)) ?? {}) as { name?: string; email?: string; password?: string };
   try {
     await startFileReview((await params).token, { name: b.name ?? "", email: b.email, password: b.password });
     return Response.json({ ok: true });

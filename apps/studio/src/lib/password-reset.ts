@@ -10,6 +10,7 @@ import { orgSettingsFor, preSignInSettings } from "./org";
 import { passwordAllowed } from "./sso";
 import { PUBLIC_URL } from "./public-url";
 import { limits } from "./rate-limit";
+import { networkOf } from "./client-ip";
 import { sha256 } from "./hash";
 import { escapeAttr } from "./escape";
 
@@ -35,7 +36,7 @@ export async function requestPasswordReset(rawEmail: string, ip: string): Promis
   const email = rawEmail.trim().toLowerCase().slice(0, 320);
   if (!email.includes("@")) throw new Error("Enter your email address.");
   // Every request counts, whether or not the account exists, so the limit reveals nothing.
-  if (!limits.forgot.take(ip)) throw new Error("Too many requests from your network. Try again in an hour.");
+  if (!limits.forgot.take(networkOf(ip))) throw new Error("Too many requests from your network. Try again in an hour.");
   after(() => sendReset(email, ip).catch((e) => console.error("[reset]", e instanceof Error ? e.message : e)));
 }
 

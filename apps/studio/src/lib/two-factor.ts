@@ -3,9 +3,9 @@ import { randomBytes } from "node:crypto";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { cookies } from "next/headers";
 import { audit, type AuditAction } from "./audit";
-import { hasSecondStep, mfaRequiredFor, revokeSessions, verifyPassword, type SessionUser } from "./auth";
+import { hasSecondStep, mfaRequiredFor, revokeSessions, type SessionUser } from "./auth";
 import { rootPrisma } from "./db";
-import { loginThrottle } from "./login-throttle";
+import { TOO_MANY_WRONG, wrongPassword } from "./confirm-password";
 import { emailConfigured, sendEmail } from "./notify";
 import { orgSettingsFor, preSignInSettings } from "./org";
 import { checkPasskey, passkeysAvailable, passkeyToAdd, passkeyToUse, savePasskey } from "./passkeys";
@@ -172,14 +172,8 @@ export async function passChallenge(proof: Proof): Promise<Passed | { error: str
 export type Identity = { password: string; proof: Proof };
 async function confirmIdentity(user: SessionUser, { password, proof }: Identity) {
   const row = await rootPrisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
-  // Counted apart from sign-ins, so guessing here can't lock the person out of signing in.
-  const key = `confirm:${user.id}`;
-  if (loginThrottle.blocked(key, "", 10)) throw new TwoFactorError("Too many wrong passwords. Wait 15 minutes and try again.");
-  if (!(await verifyPassword(password.slice(0, 200), row.passwordHash))) {
-    loginThrottle.fail(key, "");
-    throw new TwoFactorError("Your password is incorrect.");
-  }
-  loginThrottle.succeed(key);
+  const wrong = await wrongPassword(user.id, password, row.passwordHash);
+  if (wrong) throw new TwoFactorError(wrong === "wait" ? TOO_MANY_WRONG : "Your password is incorrect.");
   if (!(await hasTwoFactor(user.id))) return;
   if ("passkey" in proof) {
     if (!(await checkPasskey(user.id, "confirm", proof.passkey))) throw new TwoFactorError("That passkey didn't work. Try again, or use a code.");

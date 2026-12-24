@@ -6,9 +6,10 @@ import { join } from "node:path";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { ASSET_DIR } from "./assets";
-import { audit } from "./audit";
+import { audit, clientIp } from "./audit";
 import type { SessionUser } from "./auth";
-import { hashPassword, verifyPassword } from "./auth";
+import { checkLinkPassword, hashLinkPassword } from "./link-password";
+import { limitComments } from "./rate-limit";
 import { prisma } from "./db";
 import { orgSettings } from "./org";
 import { decrypt, encrypt } from "./reviews";
@@ -144,6 +145,7 @@ export async function createFileReview(user: SessionUser, up: Upload, opts: { ti
   if (!kind) throw new Error("Upload a video (MP4, WebM), a PDF or an image (PNG, JPEG, WebP, GIF).");
   if (up.bytes > FILE_KINDS[kind].max) throw new Error(`That file is too large (max ${Math.round(FILE_KINDS[kind].max / 1048576)} MB).`);
   const { expiresAt } = await linkRules(opts);
+  const passwordHash = await hashLinkPassword(opts.password); // before the file is kept
   const file = await store(up, kind);
   const token = randomBytes(18).toString("base64url");
   const title = (opts.title?.trim() || up.name.replace(/\.[^.]+$/, "")).slice(0, 120);
@@ -153,7 +155,7 @@ export async function createFileReview(user: SessionUser, up: Upload, opts: { ti
       kind,
       tokenHash: sha256(token),
       tokenEnc: encrypt(token),
-      passwordHash: opts.password ? await hashPassword(opts.password) : null,
+      passwordHash,
       expiresAt,
       ownerId: user.id,
       versions: { create: { number: 1, ...file, createdById: user.id } },
@@ -184,7 +186,7 @@ export async function updateFileReview(user: SessionUser, id: string, patch: { t
   if (patch.password !== undefined) {
     const org = await orgSettings();
     if (!patch.password && org.reviewLinkRequirePassword) throw new Error("Review links need a password here.");
-    data.passwordHash = patch.password ? await hashPassword(patch.password) : null;
+    data.passwordHash = await hashLinkPassword(patch.password);
   }
   if (patch.expiresDays !== undefined) data.expiresAt = (await linkRules({ password: "x", expiresDays: patch.expiresDays })).expiresAt;
   if (patch.on !== undefined) data.revokedAt = patch.on ? null : new Date();
@@ -261,7 +263,7 @@ const COOKIE = "cf_file_review";
 export async function startFileReview(token: string, input: { name: string; email?: string; password?: string }) {
   const r = await fileReviewByToken(token);
   if ("error" in r) throw new Error(r.error);
-  if (r.review.passwordHash && !(await verifyPassword(input.password ?? "", r.review.passwordHash))) throw new Error("That password isn't right.");
+  if (r.review.passwordHash) await checkLinkPassword(`file:${r.review.id}`, r.review.passwordHash, input.password ?? "", await clientIp());
   const name = input.name.trim().slice(0, 80);
   if (!name) throw new Error("Enter your name so the team knows who commented.");
   const email = input.email?.trim().slice(0, 200) || undefined;
@@ -295,16 +297,6 @@ export async function listFileComments(fileReviewId: string) {
   return rows.map((c) => ({ ...shape(c), status: c.status, timecode: c.timecode, page: c.page, x: c.x, y: c.y, replies: c.replies.map(shape) }));
 }
 
-const g = globalThis as typeof globalThis & { __cfFileCommentRate?: Map<string, number[]> };
-const recent: Map<string, number[]> = (g.__cfFileCommentRate ??= new Map());
-function rateLimit(key: string) {
-  const now = Date.now();
-  const hits = (recent.get(key) ?? []).filter((t) => now - t < 600_000);
-  if (hits.length >= 30) throw new Error("You're commenting very quickly. Wait a few minutes and try again.");
-  hits.push(now);
-  recent.set(key, hits);
-}
-
 /** Keep only a well-formed anchor for this kind of file. */
 function cleanAnchor(kind: string, a: Anchor): Anchor {
   const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
@@ -324,7 +316,7 @@ export async function addFileComment(input: { fileReviewId: string; version?: nu
   if (!body) throw new Error("Write a comment first.");
   if (!input.author.userId) {
     if (fr.commentsOff) throw new Error("Comments are turned off for this review.");
-    rateLimit(`${fr.id}:${input.author.name}`);
+    limitComments(`file:${fr.id}`, input.author.name, await clientIp());
   }
   const version = input.version && input.version >= 1 && input.version <= fr.version ? input.version : fr.version;
   if (input.parentId) {

@@ -7,11 +7,12 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync }
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import type { SessionUser } from "./auth";
-import { hashPassword, verifyPassword } from "./auth";
+import { checkLinkPassword, hashLinkPassword } from "./link-password";
+import { limitComments } from "./rate-limit";
 import { prisma } from "./db";
 import { readLiveCourse, withLiveDoc } from "./live-docs";
 import { orgSettings } from "./org";
-import { audit } from "./audit";
+import { audit, clientIp } from "./audit";
 import { PUBLIC_URL } from "./public-url";
 import { sha256 } from "./hash";
 import { sessionSecret } from "./session-secret";
@@ -60,6 +61,7 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
   if (org.reviewLinkMaxDays > 0 && (!opts.expiresDays || opts.expiresDays > org.reviewLinkMaxDays)) opts = { ...opts, expiresDays: org.reviewLinkMaxDays };
   const course = await readLiveCourse(courseId, user);
   if (!course) throw new Error("That course doesn't exist.");
+  const passwordHash = await hashLinkPassword(opts.password);
   const token = randomBytes(18).toString("base64url");
   const row = await prisma.reviewLink.create({
     data: {
@@ -69,7 +71,7 @@ export async function createReviewLink(user: SessionUser, courseId: string, opts
       tokenEnc: encrypt(token),
       snapshot: course as object,
       versions: { create: { number: 1, snapshot: course as object, createdById: user.id } },
-      passwordHash: opts.password ? await hashPassword(opts.password) : null,
+      passwordHash,
       expiresAt: opts.expiresDays ? new Date(Date.now() + opts.expiresDays * 86_400_000) : null,
       createdById: user.id,
     },
@@ -154,7 +156,7 @@ const COOKIE = "cf_review";
 export async function startReview(token: string, input: { name: string; email?: string; password?: string; invite?: string }) {
   const r = await linkByToken(token);
   if ("error" in r) throw new Error(r.error);
-  if (r.link.passwordHash && !(await verifyPassword(input.password ?? "", r.link.passwordHash))) throw new Error("That password isn't right.");
+  if (r.link.passwordHash) await checkLinkPassword(`review:${r.link.id}`, r.link.passwordHash, input.password ?? "", await clientIp());
   const name = input.name.trim().slice(0, 80);
   if (!name) throw new Error("Enter your name so the team knows who commented.");
   // An emailed invite identifies the person: their comments count towards it, and they can say they're done.
@@ -209,17 +211,6 @@ export async function listComments(where: { courseId: string; linkId?: string; s
   }));
 }
 
-const g = globalThis as typeof globalThis & { __cfCommentRate?: Map<string, number[]> };
-const recent: Map<string, number[]> = (g.__cfCommentRate ??= new Map());
-/** A reviewer can post at most 30 comments per 10 minutes per link. */
-function rateLimit(key: string) {
-  const now = Date.now();
-  const hits = (recent.get(key) ?? []).filter((t) => now - t < 600_000);
-  if (hits.length >= 30) throw new Error("You're commenting very quickly. Wait a few minutes and try again.");
-  hits.push(now);
-  recent.set(key, hits);
-}
-
 /** What a block says, for the comment's context line. */
 function blockContext(course: Course, blockId?: string | null): string | undefined {
   for (const l of course.lessons)
@@ -260,7 +251,7 @@ export async function addComment(input: {
   if (!body) throw new Error("Write a comment first.");
   if (!input.author.userId) {
     if (input.linkId && (await prisma.reviewLink.findUnique({ where: { id: input.linkId }, select: { commentsOff: true } }))?.commentsOff) throw new Error("Comments are turned off for this review.");
-    rateLimit(`${input.linkId}:${input.author.name}`);
+    limitComments(`review:${input.linkId}`, input.author.name, await clientIp());
   }
   if (input.parentId) {
     const parent = await prisma.comment.findUnique({ where: { id: input.parentId } });

@@ -14,7 +14,7 @@ Not everything you need feedback on is a course. A storyboard as a PDF, a draft 
    - A video: MP4 or WebM, up to 1 GB.
    - A PDF: up to 200 MB.
    - An image: PNG, JPEG, WebP or GIF, up to 20 MB.
-3. Optionally give it a title, a password and an expiry date, then select **Share for review**.
+3. Optionally give it a title, a password (at least 8 characters) and an expiry date, then select **Share for review**.
 
 Files over 95 MB are sent in parts. If your connection drops partway, the upload carries on from where it stopped, so keep the page open until it finishes.
 

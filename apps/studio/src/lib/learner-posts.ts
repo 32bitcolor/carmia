@@ -1,4 +1,5 @@
 import { linkRoute } from "./org-links";
+import { readText } from "./read-body";
 
 /*
  * What the player posts as a learner works through a published course. It's sent as text/plain, so the browser doesn't
@@ -9,8 +10,9 @@ type Result = Promise<{ status: number }>;
 
 /** The body as JSON, "too-long" past `max` characters, or undefined when it isn't JSON. */
 async function readBody(req: Request, max: number): Promise<{ body?: unknown; tooLong?: true }> {
-  const text = await req.text();
-  if (text.length > max) return { tooLong: true };
+  // `max` counts characters, and one can take four bytes.
+  const text = await readText(req, max * 4);
+  if (text === null || text.length > max) return { tooLong: true };
   try {
     return { body: JSON.parse(text) };
   } catch {

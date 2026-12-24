@@ -17,7 +17,7 @@ To get feedback on a video, PDF or image that isn't part of a course, see [Revie
 
 ![Review links: a password and an expiry are optional.](/help/review-dialog.png "Share for review")
 
-- Add an optional **password** and an **expiry** (7, 30 or 90 days).
+- Add an optional **password** (at least 8 characters) and an **expiry** (7, 30 or 90 days).
 - Reviewers enter their name, then click (or tap) the comment pin on any block to leave a comment. On a phone the course fills the screen and comments open in a panel from the bottom.
 - When they've finished, reviewers click **Review complete**. The course owner and whoever made the link get a notification saying who finished and how many comments they left. A reviewer can **Reopen** their review to keep going.
 - Reviewers see a published version, not your live edits. **Publish latest changes as version N** publishes the course as it is now to the same link. Earlier versions are kept: reviewers pick one from the **Version** menu at the top to read it (comments go on the current version), and every comment shows the version it was made on.

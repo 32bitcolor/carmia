@@ -12,6 +12,11 @@
 	request_body {
 		max_size 100MB
 	}
+	# The studio's internal API is for the services beside it, not the internet (it also needs their secret).
+	@internal path_regexp ^/+api/+internal(/|$)
+	handle @internal {
+		respond 404
+	}
 	# Real-time collaboration (websocket).
 	handle /collab* {
 		reverse_proxy collab:3200
