@@ -90,7 +90,15 @@ async function use(page: Page, where: string, inside: Page | Frame = page) {
     for (const a of document.querySelectorAll<HTMLAnchorElement>("a[href]")) if (/^\s*(javascript|data|vbscript):/i.test(a.getAttribute("href")!)) throw new Error(`script link: ${a.outerHTML.slice(0, 200)}`);
   });
   await page.waitForTimeout(400);
-  const ran = await Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __pwned?: string }).__pwned ?? null).catch(() => null)));
+  // Safari's engine never answers for a code block's own frame while it's off screen. Any other page has to answer.
+  const ran = await Promise.all(
+    page.frames().map((f) =>
+      Promise.race([
+        f.evaluate(() => (window as unknown as { __pwned?: string }).__pwned ?? null).catch(() => null),
+        ...(/^(about:srcdoc)?$/.test(f.url()) ? [new Promise<null>((r) => setTimeout(() => r(null), 5000))] : []),
+      ]),
+    ),
+  );
   // A custom code block's own sandboxed frame may run its author's script: that's what it's for. Nothing else may.
   const own = await inside.evaluate(() => (window as unknown as { __pwned?: string }).__pwned ?? null);
   expect(own, `${where}: script ran in Carmia's own page`).toBeNull();
@@ -118,8 +126,11 @@ test("no text in a course runs as script, for authors or learners", async ({ pag
     await player.waitForSelector("h1");
     await use(page, `cover ${run}`, player);
     for (const lesson of ["l1", "l2"]) {
-      await player.evaluate((l) => (location.hash = `#/lesson/${l}`), lesson);
-      await player.waitForSelector(lesson === "l1" ? "[data-cf-block]" : "main");
+      // use() pressed every button at once: one of those may still move the course after this does, so ask again.
+      await expect(async () => {
+        await player.evaluate((l) => (location.hash = `#/lesson/${l}`), lesson);
+        await player.waitForSelector(lesson === "l1" ? "[data-cf-block]" : "main", { timeout: 3000 });
+      }).toPass({ timeout: 30_000 });
       await use(page, `${lesson} as a learner ${run}`, player);
     }
     await page.goto("/");
