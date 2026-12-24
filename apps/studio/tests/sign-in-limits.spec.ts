@@ -71,12 +71,14 @@ test("Forgot password takes no longer for an address with an account", async ({ 
 });
 
 test("one network can't register connected apps without end", async ({ request }) => {
-  const register = () => request.post("/oauth/register", { headers: { "x-forwarded-for": "203.0.113.77" }, data: { client_name: `limit ${s}`, redirect_uris: ["https://example.com/cb"] } });
+  // Networks of its own each time: the count lasts an hour, so a second run (or a retry) would start used up.
+  const net = `198.18.${Math.floor(Math.random() * 256)}`, busy = `${net}.77`, other = `${net}.78`;
+  const register = () => request.post("/oauth/register", { headers: { "x-forwarded-for": busy }, data: { client_name: `limit ${s}`, redirect_uris: ["https://example.com/cb"] } });
   const statuses: number[] = [];
   for (let i = 0; i < 40; i++) statuses.push((await register()).status());
   expect(statuses.slice(0, 20).every((x) => x === 201)).toBe(true);
   expect(statuses.at(-1)).toBe(429);
   // Others aren't held up by it.
-  expect((await request.post("/oauth/register", { headers: { "x-forwarded-for": "203.0.113.78" }, data: { client_name: `limit ${s}`, redirect_uris: ["https://example.com/cb"] } })).status()).toBe(201);
-  expect((await request.post("/oauth/register", { headers: { "x-forwarded-for": "203.0.113.78" }, data: { client_name: "x", redirect_uris: [`https://example.com/${"a".repeat(5000)}`] } })).status()).toBe(400);
+  expect((await request.post("/oauth/register", { headers: { "x-forwarded-for": other }, data: { client_name: `limit ${s}`, redirect_uris: ["https://example.com/cb"] } })).status()).toBe(201);
+  expect((await request.post("/oauth/register", { headers: { "x-forwarded-for": other }, data: { client_name: "x", redirect_uris: [`https://example.com/${"a".repeat(5000)}`] } })).status()).toBe(400);
 });
