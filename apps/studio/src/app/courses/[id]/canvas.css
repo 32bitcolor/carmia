@@ -9,6 +9,10 @@
 .ed-title > span { visibility: hidden; }
 .ed-title > textarea { width: 100%; height: 100%; border: 0; outline: 0; background: transparent; color: inherit; resize: none; overflow: hidden; }
 .ed-title:focus-within { outline: 2px solid var(--ed-accent); outline-offset: 4px; }
+/* A quiz's questions are edited under its page: keep the page short until it has an introduction, so they're in view. */
+.ed-canvas[data-quiz]:not(:has(.ed-block)) .cf-lesson-header { padding-top: 28px; }
+.ed-canvas[data-quiz]:not(:has(.ed-block)) .ed-inserter--always { padding: 0 var(--cf-gutter) 20px; }
+.ed-canvas[data-quiz]:not(:has(.ed-block)) .ed-inserter--always .ed-inserter__btn { height: 32px; }
 /* Continue in the editor: the real (inert) button, then a dashed line where the lesson splits. */
 .ed-continue { position: relative; padding-bottom: 28px; }
 .ed-continue .cf-btn--continue { pointer-events: none; }

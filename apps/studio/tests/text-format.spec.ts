@@ -126,7 +126,7 @@ test("pasting from Word or a web page brings the words, not the look", async ({ 
 test("bars go away when they're not in use: one text bar, one block bar, never both", async ({ page }) => {
   await course(page);
   await page.click(".ed-inserter--always button");
-  await page.getByRole("textbox", { name: "Search blocks" }).last().fill("Statement");
+  await page.getByRole("combobox", { name: "Search blocks" }).last().fill("Statement");
   await page.getByRole("listbox", { name: "Blocks" }).last().getByRole("option", { name: /^Statement\b/ }).first().click();
   await expect(page.locator(".ed-block")).toHaveCount(2);
   const [heading, body, statement] = [page.locator(".ed-block h2 .cf-rich-edit").first(), page.locator(".ed-block").first().locator(".cf-prose .cf-rich-edit, .cf-rich-edit").last(), page.locator('[data-cf-block="statement"] .cf-rich-edit').first()];

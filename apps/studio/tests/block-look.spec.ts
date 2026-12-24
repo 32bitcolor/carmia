@@ -27,7 +27,7 @@ async function newCourse(page: Page) {
   let n = 1;
   const add = async (name: string) => {
     await page.click(".ed-inserter--always button");
-    await page.getByRole("textbox", { name: "Search blocks" }).last().fill(name);
+    await page.getByRole("combobox", { name: "Search blocks" }).last().fill(name);
     await page.getByRole("listbox", { name: "Blocks" }).last().getByRole("option", { name: new RegExp(`^${name}\\b`) }).first().click();
     await expect(page.locator(".ed-block")).toHaveCount(++n);
     await expect(side).toBeVisible();

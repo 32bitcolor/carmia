@@ -1,6 +1,6 @@
 "use client";
 
-import { BLOCK_CATALOG, type BlockCategory, type BlockType } from "@carmia/schema";
+import { BLOCK_CATALOG, starterBlock, type BlockCategory, type BlockType } from "@carmia/schema";
 import {
   ClipboardList, ChartColumn, ChartPie, Clapperboard, Shapes, GalleryHorizontalEnd, ScrollText, LayoutGrid, SplitSquareHorizontal, ChevronsDown, CircleHelp, Code, Columns3, FileDown, Globe, Presentation, Image, Images, Layers, MapPin, MessagesSquare, MousePointerClick, Music, Sigma, SquareCode, Table, Video, List, ListCollapse, Megaphone, Minus, PanelsTopLeft, Quote, Search, StickyNote, Trash2, Type, Workflow, X,
   type LucideIcon,
@@ -8,6 +8,8 @@ import {
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { later } from "../later";
+import { BLOCK_ABOUT } from "./block-about";
+import { Thumb } from "./panels/thumbs";
 
 const CanvasGallery = later(() => import("./CanvasGallery").then((m) => m.CanvasGallery));
 
@@ -63,7 +65,20 @@ interface TemplateItem {
   createdBy?: string;
 }
 
-/** Searchable, keyboard-driven block menu (↑ ↓ Enter, Esc to close), with a Templates tab. */
+/** The option an arrow key goes to from option `from`: the next one along, or the nearest in the row above or below. */
+function beside(root: HTMLElement | null, from: number, key: string): number {
+  const all = [...(root?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
+  if (key === "ArrowRight") return Math.min(all.length - 1, from + 1);
+  if (key === "ArrowLeft") return Math.max(0, from - 1);
+  const at = all[from]?.getBoundingClientRect();
+  if (!at) return 0;
+  const rows = all.map((el, i) => ({ i, r: el.getBoundingClientRect() })).filter(({ r }) => (key === "ArrowDown" ? r.top > at.top + 4 : r.top < at.top - 4));
+  if (!rows.length) return from;
+  const next = key === "ArrowDown" ? Math.min(...rows.map(({ r }) => r.top)) : Math.max(...rows.map(({ r }) => r.top));
+  return rows.filter(({ r }) => Math.abs(r.top - next) < 4).sort((a, b) => Math.abs(a.r.left - at.left) - Math.abs(b.r.left - at.left))[0]!.i;
+}
+
+/** Searchable, keyboard-driven block menu (arrows, Enter, Esc to close), with a Templates tab. */
 export function BlockPicker({
   onPick, onPickTemplate, onClose, templatesOnly, label = "Insert block", panel,
 }: {
@@ -98,7 +113,7 @@ export function BlockPicker({
       return label === needle ? 0 : label.startsWith(needle) ? 1 : label.includes(needle) ? 2 : m.type.includes(needle) ? 3 : 4;
     };
     return all
-      .filter((m) => `${m.label} ${m.type} ${m.useWhen}`.toLowerCase().includes(needle))
+      .filter((m) => `${m.label} ${m.type} ${BLOCK_ABOUT[m.type]} ${m.useWhen}`.toLowerCase().includes(needle))
       .map((m, i) => ({ m, i, s: score(m) }))
       .sort((a, b) => a.s - b.s || a.i - b.i)
       .map((x) => x.m);
@@ -136,7 +151,12 @@ export function BlockPicker({
           : "w-[380px] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.3)]"
       }
       onKeyDown={(e) => {
-        if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(count - 1, a + 1)));
+        if (tab === "blocks" && /^Arrow(Up|Down|Left|Right)$/.test(e.key)) {
+          // Left and right still move through the words being searched for.
+          if (q && /Left|Right/.test(e.key)) return;
+          e.preventDefault();
+          setActive((a) => beside(ref.current, a, e.key));
+        } else if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(count - 1, a + 1)));
         else if (e.key === "ArrowUp") (e.preventDefault(), setActive((a) => Math.max(0, a - 1)));
         else if (e.key === "Enter" && tab === "blocks" && items[active]) (e.preventDefault(), pick(items[active]!.type));
         else if (e.key === "Enter" && tab === "templates" && shownTemplates[active]) (e.preventDefault(), onPickTemplate?.(shownTemplates[active]!.id));
@@ -156,7 +176,7 @@ export function BlockPicker({
       )}
       <div className="flex shrink-0 items-center gap-2 border-b border-line px-3">
         <Search size={15} className="text-ink-3" />
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "blocks" ? "Search blocks…" : "Search templates…"} aria-label={tab === "blocks" ? "Search blocks" : "Search templates"} className="h-11 flex-1 bg-transparent text-sm outline-none" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "blocks" ? "Search blocks…" : "Search templates…"} aria-label={tab === "blocks" ? "Search blocks" : "Search templates"} {...(tab === "blocks" && { role: "combobox", "aria-expanded": true, "aria-controls": "bp-list", "aria-autocomplete": "list" as const, "aria-activedescendant": items[active] ? `bp-${items[active]!.type}` : undefined })} className="h-11 flex-1 bg-transparent text-sm outline-none" />
       </div>
       {onPickTemplate && !templatesOnly && (
         <div role="tablist" aria-label="Insert" className="flex shrink-0 gap-1 border-b border-line px-2 py-1.5">
@@ -237,7 +257,7 @@ export function BlockPicker({
           ))}
         </nav>
       )}
-      <div className={`${panel ? "min-h-0 flex-1 scroll-pt-1" : "max-h-[360px]"} overflow-y-auto p-1.5`} role="listbox" aria-label="Blocks" aria-activedescendant={items[active] ? `bp-${items[active]!.type}` : undefined}>
+      <div className={`${panel ? "min-h-0 flex-1 scroll-pt-1" : "max-h-[360px]"} overflow-y-auto p-1.5`} role="listbox" id="bp-list" aria-label="Blocks">
         {(q.trim() ? [null] : ORDER).map((cat) => {
           // Searching: one list, best match first. Browsing: by category.
           const group = cat ? items.filter((m) => m.category === cat) : items;
@@ -249,36 +269,42 @@ export function BlockPicker({
                   {CATEGORY_LABEL[cat].toUpperCase()}
                 </p>
               )}
-              {group.map((m) => {
-                const i = items.indexOf(m);
-                const Icon = BLOCK_ICONS[m.type];
-                return (
-                  <button
-                    key={m.type}
-                    id={`bp-${m.type}`}
-                    type="button"
-                    role="option"
-                    aria-selected={i === active}
-                    data-index={i}
-                    onMouseEnter={() => setActive(i)}
-                    onClick={() => pick(m.type)}
-                    className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left ${i === active ? "bg-accent/10" : ""}`}
-                  >
-                    <span className={`grid size-8 shrink-0 place-items-center rounded-md border ${i === active ? "border-accent/30 bg-white text-accent" : "border-line text-ink-2"}`}>
-                      <Icon size={16} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{m.label}</span>
-                      <span className="line-clamp-2 block text-xs text-ink-2">{m.useWhen}</span>
-                    </span>
-                  </button>
-                );
-              })}
+              <div role="presentation" className="grid grid-cols-3 gap-1">
+                {group.map((m) => {
+                  const i = items.indexOf(m);
+                  return (
+                    <button
+                      key={m.type}
+                      id={`bp-${m.type}`}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={i === active}
+                      aria-label={`${m.label}: ${BLOCK_ABOUT[m.type]}`}
+                      data-index={i}
+                      onMouseEnter={() => setActive(i)}
+                      onClick={() => pick(m.type)}
+                      className={`rounded-xl border p-1 text-center ${i === active ? "border-accent bg-accent/10" : "border-transparent"}`}
+                    >
+                      <Thumb type={m.type} variant={starterBlock(m.type).variant ?? "default"} />
+                      <span className="block px-0.5 pb-0.5 pt-1.5 text-[12.5px] font-semibold leading-tight">{m.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           );
         })}
         {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">No blocks match “{q}”.</p>}
       </div>
+      {/* What the chosen one is (screen readers get it with the option itself). */}
+      {items[active] && (
+        <p aria-hidden className="flex min-h-[52px] shrink-0 items-center border-t border-line px-4 py-2 text-[12.5px] leading-snug text-ink-2">
+          <span>
+            <strong className="text-ink">{items[active]!.label}:</strong> {BLOCK_ABOUT[items[active]!.type]}
+          </span>
+        </p>
+      )}
       </>
       )}
       {gallery && (

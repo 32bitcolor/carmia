@@ -239,6 +239,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
                       firstSlide={deckFirstSlide(course, lesson)}
                       uploads={uploads}
                       clipboard={clipboard ?? undefined}
+                      intro={lesson.type === "quiz"}
                     />
                   </EditingProvider>
                 )}

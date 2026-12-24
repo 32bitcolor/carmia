@@ -150,3 +150,47 @@ test("a long lesson title wraps in full at any width, clear of the first block's
   await title.fill("A single title with a verylongunbrokenwordthatnobodywouldtypebutsomebodywillpasteanywayintothebox");
   await expect.poll(() => title.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test("the block library: a picture and a line for every block, by mouse, arrows or search", async ({ page }) => {
+  await newCourse(page);
+  await page.getByRole("button", { name: "Add block" }).click();
+  const library = page.getByRole("dialog", { name: "Insert block" });
+  const search = library.getByRole("combobox", { name: "Search blocks" });
+  await expect(search).toBeFocused();
+  const options = library.getByRole("option");
+  const count = await options.count();
+  expect(count).toBeGreaterThan(30);
+  await expect(options.locator("svg")).toHaveCount(count);
+  // Arrows go across and down the grid; the search box says which is chosen.
+  const chosen = () => library.locator('[role="option"][aria-selected="true"]').evaluate((e) => e.id);
+  await expect(search).toHaveAttribute("aria-activedescendant", await chosen());
+  const first = (await box(library.locator('[role="option"][aria-selected="true"]')));
+  await page.keyboard.press("ArrowDown");
+  const below = (await box(library.locator('[role="option"][aria-selected="true"]')));
+  expect([Math.round(below.x - first.x), below.y > first.y]).toEqual([0, true]);
+  await page.keyboard.press("ArrowRight");
+  expect((await box(library.locator('[role="option"][aria-selected="true"]'))).x).toBeGreaterThan(below.x);
+  await page.keyboard.press("ArrowUp");
+  expect(await search.getAttribute("aria-activedescendant")).toBe(await chosen());
+  // Found by what it does, not only by its name.
+  await search.fill("turn over");
+  await expect(options.first()).toHaveAccessibleName(/^Flashcards/);
+  await expect(library).toContainText("Cards that turn over: a term and its meaning");
+  if (process.env.SHOT) { await search.fill(""); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/library.png` }); await search.fill("turn over"); }
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("toolbar", { name: "Flashcards block" })).toBeVisible();
+});
+
+test("a new quiz's questions are in view, with room for an introduction", async ({ page }) => {
+  await newCourse(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.getByRole("button", { name: "Add quiz" }).click();
+  await expect(page.getByRole("button", { name: "One answer", exact: true })).toBeInViewport({ ratio: 1 });
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/quiz.png` });
+  await page.getByRole("button", { name: "Add an introduction" }).click();
+  await expect(page.getByRole("dialog", { name: "Insert block" })).toContainText("Goes above the quiz");
+  await page.keyboard.type("Text");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".ed-block")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Add block" })).toBeVisible();
+});

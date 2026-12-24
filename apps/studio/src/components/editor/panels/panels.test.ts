@@ -1,6 +1,7 @@
-import { BLOCK_CATALOG, BLOCK_SCHEMAS, type BlockType } from "@carmia/schema";
+import { BLOCK_CATALOG, BLOCK_SCHEMAS, starterBlock, type BlockType } from "@carmia/schema";
 import { describe, expect, it } from "vitest";
-import { THUMBS } from "./LayoutPicker";
+import { BLOCK_ABOUT } from "../block-about";
+import { THUMBS } from "./thumbs";
 import { PANEL_META } from "./meta";
 
 // Every purpose-built panel edits every field its block has (and only those), and names every layout.
@@ -23,4 +24,12 @@ describe("block panels", () => {
       }
     });
   }
+
+  it("draws and describes every block in the library, as it's inserted", () => {
+    for (const type of Object.keys(BLOCK_CATALOG) as BlockType[]) {
+      const variant = starterBlock(type).variant ?? "default";
+      expect(THUMBS[`${type}:${variant}`] ?? THUMBS[`${type}:default`], `picture for ${type}:${variant}`).toBeTruthy();
+      expect(BLOCK_ABOUT[type].length, type).toBeLessThan(80);
+    }
+  });
 });

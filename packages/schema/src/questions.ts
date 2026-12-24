@@ -165,7 +165,7 @@ export const QuizSettings = z
   .object({
     passingScore: z.number().int().min(0).max(100).default(80).meta({ title: "Passing score" }).describe("Percent needed to pass"),
     attempts: z.number().int().min(0).max(20).default(0).meta({ title: "Attempts (including the first)" }).describe("0 lets learners try as often as they like"),
-    countInLessons: z.boolean().default(true).meta({ title: "Include in lesson count" }).describe("The quiz is numbered with the lessons (\"Lesson 3 of 5\") and counts towards progress"),
+    countInLessons: z.boolean().default(true).meta({ title: "Include in lesson count" }).describe("The quiz is numbered with the lessons (\"Lesson 3 of 5\") and counts toward progress"),
     continueStyle: z.enum(["next-lesson", "button"]).default("next-lesson").meta({ title: "Continue button style", enumLabels: { "next-lesson": "Standard next lesson", button: "Continue button" } }).describe("After the quiz: the standard next-lesson bar, or a Continue button"),
     timerDisplay: z.enum(["remaining", "elapsed", "elapsed-total", "hidden"]).default("remaining").meta({ title: "Timer display", enumLabels: { remaining: "Remaining", elapsed: "Elapsed", "elapsed-total": "Elapsed / total", hidden: "Hide timer" } }).describe("With a time limit: show time remaining, time elapsed, elapsed / total, or hide the timer (learners can also hide it)"),
     answerReveal: AnswerReveal.default("all")

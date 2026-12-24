@@ -27,12 +27,12 @@ export interface CanvasActions {
 }
 
 /** "+" between blocks; opens the block picker. */
-function Inserter({ index, open, setOpen, onPick, onPickTemplate, always, where }: { index: number; open: boolean; setOpen: (i: number | null) => void; onPick: (t: BlockType) => void; onPickTemplate: (id: string) => void; always?: boolean; where: string }) {
+function Inserter({ label = "Add block", index, open, setOpen, onPick, onPickTemplate, always, where }: { label?: string; index: number; open: boolean; setOpen: (i: number | null) => void; onPick: (t: BlockType) => void; onPickTemplate: (id: string) => void; always?: boolean; where: string }) {
   return (
     <div className={`ed-inserter ${always ? "ed-inserter--always" : ""}`} data-open={open || undefined}>
       <button type="button" className="ed-inserter__btn" aria-label={always ? undefined : "Insert block here"} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(open ? null : index)}>
         <Plus size={14} strokeWidth={2.5} />
-        {always && <span>Add block</span>}
+        {always && <span>{label}</span>}
       </button>
       {/* The block library docks to the window's left edge, not under the button: always the same place,
           never below the fold, and it leaves the insertion line in view. A portal, so canvas stacking contexts can't clip it. */}
@@ -233,8 +233,10 @@ const EditableBlock = memo(function EditableBlock({
  * toolbar, drag-to-reorder (by the grip) and inserters between blocks.
  */
 export function LessonCanvas({
-  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage, firstSlide, uploads = {}, clipboard,
+  blocks, selectedId, onSelect, actions, onOpenSettings, pickerAt, setPickerAt, manage, firstSlide, uploads = {}, clipboard, intro = false,
 }: {
+  /** These blocks come before a quiz. */
+  intro?: boolean;
   blocks: Block[]; selectedId: string | null; onSelect: (id: string) => void; actions: CanvasActions; onOpenSettings: () => void;
   pickerAt: number | null; setPickerAt: (i: number | null) => void; manage?: ManageState;
   /** Files uploading into blocks, by block id. */
@@ -333,7 +335,7 @@ export function LessonCanvas({
           />
         ))}
       </Reorder.Group>
-      {!manage && <Inserter always where="Adds to the end of the lesson" index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} onPickTemplate={(id) => actions.insertTemplate(id, blocks.length)} />}
+      {!manage && <Inserter always label={intro && !blocks.length ? "Add an introduction" : undefined} where={intro ? "Goes above the quiz" : "Adds to the end of the lesson"} index={blocks.length} open={pickerAt === blocks.length} setOpen={setPickerAt} onPick={(t) => actions.insert(t, blocks.length)} onPickTemplate={(id) => actions.insertTemplate(id, blocks.length)} />}
     </div>
   );
 }
