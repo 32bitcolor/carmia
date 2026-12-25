@@ -62,6 +62,22 @@ export function tryReadCourse(doc: Y.Doc): Course | null {
   return r.success ? r.data : null;
 }
 
+/**
+ * A stored course, or null when it can't be read. For pages that go through many courses: one damaged course
+ * mustn't take the others down with it.
+ */
+export function tryReadState(state: Uint8Array): Course | null {
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, state);
+    return tryReadCourse(doc);
+  } catch {
+    return null;
+  } finally {
+    doc.destroy();
+  }
+}
+
 /* ------------------------------------------------------------- locating */
 
 function lessons(doc: Y.Doc): Y.Array<Y.Map<unknown>> {

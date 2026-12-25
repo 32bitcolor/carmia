@@ -1,6 +1,6 @@
 import "server-only";
 import { purgeAssistantChanges } from "./assistant-changes";
-import { Y, tryReadCourse } from "@carmia/collab";
+import { tryReadState } from "@carmia/collab";
 import { PRESETS } from "@carmia/design";
 import { courseLevel, folderLevel, rootOf, type Level } from "./access-rules";
 import { loadFolders } from "./access";
@@ -99,10 +99,7 @@ const summaries = (g.__cfLibSummaries ??= new Map());
 const SUMMARY_MAX = 5000;
 
 function summarize(state: Uint8Array): DocSummary {
-  const doc = new Y.Doc();
-  Y.applyUpdate(doc, state);
-  const c = tryReadCourse(doc);
-  doc.destroy();
+  const c = tryReadState(state);
   const preset = PRESETS[c?.theme.preset ?? "meridian"] ?? PRESETS.meridian!;
   return {
     description: plain(c?.description),

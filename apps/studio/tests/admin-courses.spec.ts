@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { createDocState } from "@carmia/collab";
 import pg from "pg";
 
 /** Admin → Courses shows 50 at a time: with thousands on one page, it took over a minute to check and could crash a browser tab. */
@@ -12,8 +13,8 @@ test.beforeAll(async () => {
   const org = (await db.query(`SELECT "orgId" FROM "Membership" WHERE "userId" = $1 ORDER BY "createdAt" LIMIT 1`, [owner])).rows[0].orgId as string;
   await db.query(
     `INSERT INTO "Course" (id, "orgId", title, "yjsState", "ownerId", "createdAt", "updatedAt")
-     SELECT $1 || n, $2, $3 || ' ' || lpad(n::text, 3, '0'), ''::bytea, $4, now(), now() - n * interval '1 minute' FROM generate_series(1, 101) n`,
-    [`c${randomBytes(8).toString("hex")}`, org, stamp, owner],
+     SELECT $1 || n, $2, $3 || ' ' || lpad(n::text, 3, '0'), $5, $4, now(), now() - n * interval '1 minute' FROM generate_series(1, 101) n`,
+    [`c${randomBytes(8).toString("hex")}`, org, stamp, owner, Buffer.from(createDocState({ id: "paged", title: stamp, lessons: [{ id: "l", title: "One", blocks: [] }] }))],
   );
 });
 test.afterAll(async () => {

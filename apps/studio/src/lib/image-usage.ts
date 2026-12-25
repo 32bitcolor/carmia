@@ -1,6 +1,5 @@
 import "server-only";
-import { tryReadCourse } from "@carmia/collab";
-import * as Y from "yjs";
+import { tryReadState } from "@carmia/collab";
 import { prisma } from "./db";
 
 interface ImageUse {
@@ -14,6 +13,13 @@ interface ImageUse {
   path: (string | number)[];
 }
 
+/**
+ * A course that can't be read still counts as using the images its stored data names: were it left out, they'd look
+ * unused, and somebody would delete them before the course is restored.
+ */
+const rawText = (state: Uint8Array) => Buffer.from(state).toString("latin1");
+const IMAGE_ADDRESS = /\/assets\/[a-z0-9]+\.(?:webp|png|jpe?g|gif|avif|svg)/g;
+
 /** Every place in the given courses (or all courses) that uses one of these image addresses. */
 export async function findImageUsage(srcs: string[], courseIds?: string[]): Promise<Map<string, ImageUse[]>> {
   const want = new Set(srcs);
@@ -21,10 +27,12 @@ export async function findImageUsage(srcs: string[], courseIds?: string[]): Prom
   if (!want.size) return out;
   const rows = await prisma.course.findMany({ where: { deletedAt: null, ...(courseIds && { id: { in: courseIds } }) }, select: { id: true, title: true, yjsState: true } });
   for (const r of rows) {
-    const doc = new Y.Doc();
-    Y.applyUpdate(doc, new Uint8Array(r.yjsState));
-    const c = tryReadCourse(doc);
-    if (!c) continue;
+    const c = tryReadState(new Uint8Array(r.yjsState));
+    if (!c) {
+      const raw = rawText(r.yjsState);
+      for (const s of want) if (raw.includes(s)) out.get(s)!.push({ courseId: r.id, courseTitle: r.title, path: [] });
+      continue;
+    }
     const walk = (v: unknown, path: (string | number)[]) => {
       if (typeof v === "string") {
         if (want.has(v)) {
@@ -57,8 +65,7 @@ export async function imageUsageIndex(): Promise<Map<string, Set<string>>> {
   for (let i = 0; i < stale.length; i += 50) {
     const batch = await prisma.course.findMany({ where: { id: { in: stale.slice(i, i + 50).map((r) => r.id) } }, select: { id: true, updatedAt: true, yjsState: true } });
     for (const r of batch) {
-      const doc = new Y.Doc();
-      Y.applyUpdate(doc, new Uint8Array(r.yjsState));
+      const c = tryReadState(new Uint8Array(r.yjsState));
       const srcs = new Set<string>();
       const walk = (v: unknown) => {
         if (typeof v === "string") {
@@ -66,7 +73,8 @@ export async function imageUsageIndex(): Promise<Map<string, Set<string>>> {
         } else if (Array.isArray(v)) v.forEach(walk);
         else if (v && typeof v === "object") Object.values(v).forEach(walk);
       };
-      walk(tryReadCourse(doc));
+      if (c) walk(c);
+      else for (const [s] of rawText(r.yjsState).matchAll(IMAGE_ADDRESS)) srcs.add(s);
       cache.set(r.id, { updatedAt: r.updatedAt.getTime(), srcs });
     }
   }
