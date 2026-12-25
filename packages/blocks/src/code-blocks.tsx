@@ -1,8 +1,8 @@
 import "@carmia/schema/labels/blocks";
 import type { BlockOf } from "@carmia/schema";
 import { Code2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Frame, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { CodeFrameContext, Frame, Txt, useEditing, useRuntime, useT, type BlockProps } from "./core.tsx";
 
 /* ------------------------------------------------------------- code block */
 
@@ -17,6 +17,7 @@ export function CodeBlockBlock({ block }: BlockProps<BlockOf<"code-block">>) {
   const { title, html, css, js, height } = block.content;
   const editing = useEditing();
   const { markComplete } = useRuntime();
+  const host = useContext(CodeFrameContext);
   const frame = useRef<HTMLIFrameElement>(null);
   const [h, setH] = useState(height);
   const doc = useMemo(
@@ -29,16 +30,17 @@ export function CodeBlockBlock({ block }: BlockProps<BlockOf<"code-block">>) {
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
       const d = e.data as { type?: string; height?: number };
+      if (host && d?.type === "code-frame") frame.current?.contentWindow?.postMessage({ codeFrame: doc }, "*");
       if (d?.type === "complete") markComplete(block.id);
       if (d?.type === "resize" && typeof d.height === "number") setH(Math.min(2000, Math.max(80, Math.round(d.height))));
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [block.id, markComplete]);
+  }, [block.id, markComplete, host, doc]);
   return (
     <Frame block={block}>
       <div className="cf-codeblock" data-editing={editing || undefined}>
-        <iframe ref={frame} title={title || t("interactiveActivity")} srcDoc={doc} sandbox="allow-scripts allow-forms allow-popups allow-modals" style={{ height: h }} loading="lazy" />
+        <iframe key={host ? doc : undefined} ref={frame} title={title || t("interactiveActivity")} {...(host ? { src: host } : { srcDoc: doc })} sandbox="allow-scripts allow-forms allow-popups allow-modals" style={{ height: h }} loading="lazy" />
         {editing && (
           <p className="cf-codeblock__note">
             <Code2 size="1em" aria-hidden /> Edit the HTML, CSS and JavaScript in the block settings. It runs live in the preview and for learners.

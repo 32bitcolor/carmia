@@ -116,7 +116,7 @@ await new Promise((r) => idp.listen(IDP_PORT, "127.0.0.1", r));
 const GW_PORT = 4711;
 const GW_CALLBACK = `http://localhost:${GW_PORT}/userconsole/mcp/servers/callback`;
 let gwHit = null;
-const gw = createServer((req, res) => ((gwHit = new URL(req.url, `http://localhost:${GW_PORT}`)), res.writeHead(200, { "content-type": "text/plain" }), res.end("gateway callback")));
+const gw = createServer((req, res) => (req.url === "/favicon.ico" || (gwHit = new URL(req.url, `http://localhost:${GW_PORT}`)), res.writeHead(200, { "content-type": "text/plain" }), res.end("gateway callback")));
 await new Promise((r) => gw.listen(GW_PORT, "127.0.0.1", r));
 
 /* ---- clean slate ---------------------------------------------------------------------------------------- */

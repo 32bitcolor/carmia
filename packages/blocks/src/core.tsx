@@ -474,6 +474,12 @@ function useLinkNote() {
   const t = useT();
   return useCallback((opens: "tab" | "window") => t(opens === "tab" ? "linkNewTab" : "linkNewWindow", { name: "" }).trim(), [t]);
 }
+/**
+ * Where a code block's code runs. Null: in a frame made from text, as in every published course. The studio's pages
+ * don't let such a frame run code, so there it's the address of a page that does (apps/studio/public/code-frame.html).
+ */
+export const CodeFrameContext = createContext<string | null>(null);
+
 /** For screen readers, at the end of a button's or card's words: that its website opens in a new tab or window. */
 export function LinkNote({ link }: { link: object | null }) {
   const note = useLinkNote();

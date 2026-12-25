@@ -27,6 +27,8 @@ const config: NextConfig = {
         source: "/:path((?!storyline/|assets/|api/live/|api/lti/|api/assets|api/file-review|api/captures/|_next/).*)",
         headers: [...always, { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
       },
+      // An author's code block in the editor runs in this page: always sandboxed, so never as part of Carmia.
+      { source: "/code-frame.html", headers: [{ key: "Content-Security-Policy", value: "sandbox allow-scripts allow-forms allow-popups allow-modals; frame-ancestors 'self'" }] },
       // Capture routes set their own policies (a capture renders under a no-script CSP; files are sandboxed).
       { source: "/api/captures/:path*", headers: always },
       // LTI launches are shown inside an LMS (any domain): each response sets its own frame-ancestors.

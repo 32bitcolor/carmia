@@ -1,7 +1,7 @@
 "use client";
 
 /** The course editor: connects to the course, wires the editor's state and actions together and lays out its parts. */
-import { EditingProvider } from "@carmia/blocks";
+import { CodeFrameContext, EditingProvider } from "@carmia/blocks";
 import { addBank, deleteBank, setBlockDefaults, setCourseFields, updateLesson, editTable, TABLE_MAX } from "@carmia/collab";
 import { MotionConfig } from "motion/react";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -149,6 +149,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   const setDefaults = (d: BlockDefaults, applyTo?: string[]) => step(safe(setBlockDefaults))(doc, d, applyTo);
 
   return (
+    <CodeFrameContext.Provider value="/code-frame.html">
     <MotionConfig reducedMotion={prefs.reduceMotion === "always" ? "always" : "user"}>
     <SwatchesContext.Provider value={swatches}>
     <StarterProvider value={starting}>
@@ -308,5 +309,6 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     </StarterProvider>
     </SwatchesContext.Provider>
     </MotionConfig>
+    </CodeFrameContext.Provider>
   );
 }

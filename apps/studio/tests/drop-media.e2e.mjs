@@ -86,7 +86,7 @@ try {
   check(!!line && Math.abs(line.y + line.height / 2 - (b[0].bottom + b[1].top) / 2) < 12, `dragging files between two blocks shows a line in the gap (${line && Math.round(line.y)} vs ${Math.round(b[0].bottom)}–${Math.round(b[1].top)})`);
   await page.mouse.move(5, 5);
   await page.evaluate(() => document.querySelector(".ed-drop").dispatchEvent(new DragEvent("dragleave", { bubbles: true, relatedTarget: null })));
-  check(await page.locator(".ed-dropline").count() === 0, "leaving the lesson hides the line");
+  check(await page.locator(".ed-dropline").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false), "leaving the lesson hides the line");
 
   // Uploads on this machine finish fast: note any progress bar the moment it appears.
   await page.evaluate(() => { window.__sawUpload = 0; new MutationObserver(() => document.querySelector(".ed-upload") && (window.__sawUpload += 1)).observe(document.body, { subtree: true, childList: true }); });

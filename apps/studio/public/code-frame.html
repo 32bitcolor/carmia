@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Code block</title></head>
+<body>
+<!-- Runs an author's code block in the editor (packages/blocks/src/code-blocks.tsx): a frame made from text would inherit
+     the studio page's policy, which stops it. The server always sends this page sandboxed (next.config.ts), so the code
+     has no access to Carmia even when the page is opened by itself, and it only takes code from the page around it. -->
+<script>
+  addEventListener("message", (e) => {
+    if (e.source !== parent || parent === window || typeof e.data?.codeFrame !== "string") return;
+    document.open(); // takes this listener away too
+    document.write(e.data.codeFrame);
+    document.close();
+  });
+  parent.postMessage({ type: "code-frame" }, "*");
+</script>
+</body>
+</html>
