@@ -10,7 +10,10 @@ import { translationsAction } from "@/app/courses/translation-actions";
  * which of the course's translations go into the same package. Learners choose their language at launch.
  */
 
-type Translations = NonNullable<Extract<Awaited<ReturnType<typeof translationsAction>>, { ok: true }>["data"]>;
+export type Translations = NonNullable<Extract<Awaited<ReturnType<typeof translationsAction>>, { ok: true }>["data"]>;
+
+/** The languages this person can publish: publishing reads each translation as them. */
+export const openLocales = (t: Translations | null) => t?.translations.filter((x) => !x.hidden).map((x) => x.locale) ?? [];
 
 /** "French (fr)": the language's English name, with its tag. */
 export function languageName(locale: string) {
@@ -54,7 +57,7 @@ export function PublishLanguages({ courseLocale, value, onChange, disabled, tran
       <p className="rounded-lg bg-canvas px-3 py-2 text-[12.5px] text-ink-2">
         <Globe size={13} className="me-1 inline align-[-2px]" aria-hidden />
         This is a translation. To publish every language in one package, publish from the original
-        {translations.source && (
+        {translations.source && !translations.source.hidden && (
           <>
             {" "}
             <Link className="font-semibold text-accent hover:underline" href={`/courses/${translations.source.id}`}>
@@ -82,13 +85,17 @@ export function PublishLanguages({ courseLocale, value, onChange, disabled, tran
           </span>
         </label>
         {translations.translations.map((t) => (
-          <label key={t.id} className="flex items-start gap-2 text-[13px] text-ink-2">
-            <input type="checkbox" className="mt-0.5" checked={value.includes(t.locale)} onChange={(e) => toggle(t.locale, e.target.checked)} />
+          <label key={t.locale} className="flex items-start gap-2 text-[13px] text-ink-2">
+            <input type="checkbox" className="mt-0.5" disabled={t.hidden && !value.includes(t.locale)} checked={value.includes(t.locale)} onChange={(e) => toggle(t.locale, e.target.checked)} />
             <span className="min-w-0">
               {languageName(t.locale)}
-              <span className="block truncate text-xs text-ink-3" lang={t.locale} dir="auto">
-                {t.title}
-              </span>
+              {t.hidden ? (
+                <span className="block text-xs text-ink-3">You can't open this translation, so you can't publish it</span>
+              ) : (
+                <span className="block truncate text-xs text-ink-3" lang={t.locale} dir="auto">
+                  {t.title}
+                </span>
+              )}
             </span>
           </label>
         ))}

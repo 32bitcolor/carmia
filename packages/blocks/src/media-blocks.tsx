@@ -4,6 +4,7 @@ import { RevealItem, motion, useCountUp, useMotionTokens } from "@carmia/motion"
 import { useScroll, useTransform } from "motion/react";
 import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
+import { linkProps } from "./links.ts";
 
 // Icons load with the first block that shows one, so they stay out of the initial bundle.
 const LazyIcon = lazy(() => import("./icons.tsx").then((m) => ({ default: m.Icon })));
@@ -65,10 +66,10 @@ export function ImageLink({ link, name, className = "cf-zoom cf-imglink", childr
     ) : (
       <>{children}</>
     );
-  const href = link.kind === "email" ? (link.email ? `mailto:${link.email}` : undefined) : link.url && /^https?:\/\//i.test(link.url) ? link.url : undefined;
-  if (!href) return <>{children}</>;
+  const to = linkProps(link);
+  if (!to) return <>{children}</>;
   return (
-    <a className={className} href={href} aria-label={link.kind === "url" ? t("linkNewTab", { name }) : name} target={link.kind === "url" ? "_blank" : undefined} rel={link.kind === "url" ? "noopener noreferrer" : undefined}>
+    <a className={className} {...to} aria-label={link.kind !== "url" || link.opens === "same" ? name : t(link.opens === "window" ? "linkNewWindow" : "linkNewTab", { name })}>
       {children}
     </a>
   );

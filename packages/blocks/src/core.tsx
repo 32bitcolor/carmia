@@ -474,6 +474,12 @@ function useLinkNote() {
   const t = useT();
   return useCallback((opens: "tab" | "window") => t(opens === "tab" ? "linkNewTab" : "linkNewWindow", { name: "" }).trim(), [t]);
 }
+/** For screen readers, at the end of a button's or card's words: that its website opens in a new tab or window. */
+export function LinkNote({ link }: { link: object | null }) {
+  const note = useLinkNote();
+  if (!link || !("target" in link) || link.target !== "_blank") return null;
+  return <span className="cf-sr"> {note("data-open" in link ? "window" : "tab")}</span>;
+}
 /** Rich text ready to put on the page, with any formulas drawn. */
 function useClean(html: string | undefined): string {
   const ready = useMathReady(html);

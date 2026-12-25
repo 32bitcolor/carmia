@@ -5,7 +5,8 @@ import { AnimatePresence, RevealItem, motion, useMotionTokens } from "@carmia/mo
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Expand, FileText, Mail, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BlockHeading, buttonLook, Frame, Rich, Txt, useEditing, useRuntime, useStarter, useT, type BlockProps, Words } from "./core.tsx";
+import { BlockHeading, buttonLook, Frame, Rich, Txt, useEditing, useRuntime, useStarter, useT, type BlockProps, Words, LinkNote } from "./core.tsx";
+import { linkProps } from "./links.ts";
 import { ImageLink, Img } from "./media-blocks.tsx";
 import { useFinish, useNoSkip, useResumePosition } from "./media-guard.ts";
 import { Transcript } from "./transcript.tsx";
@@ -201,7 +202,6 @@ export function GalleryBlock({ block }: BlockProps<BlockOf<"gallery">>) {
 /* ----------------------------------------------------------------- button */
 
 export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
-  const t = useT();
   const { heading, body, items, align, color, shape, radius, fullWidth, width, spacing } = block.content;
   const { goToLesson } = useRuntime();
   const editing = useEditing();
@@ -220,12 +220,12 @@ export function ButtonBlock({ block }: BlockProps<BlockOf<"button">>) {
               {label} <ArrowRight size="1em" aria-hidden className="cf-btn__arrow" />
             </button>
           );
-        const href = a.kind === "email" ? (a.email ? `mailto:${a.email}` : undefined) : a.url && /^https?:\/\//i.test(a.url) ? a.url : undefined;
+        const to = linkProps(a);
         return (
-          <a key={b.id} className={cls} href={href} target={a.kind === "url" ? "_blank" : undefined} rel={a.kind === "url" ? "noopener noreferrer" : undefined} aria-disabled={!href || undefined}>
+          <a key={b.id} className={cls} {...to} aria-disabled={!to || undefined}>
             {label}
             {a.kind === "email" ? <Mail size="1em" aria-hidden /> : <ArrowUpRight size="1em" aria-hidden className="cf-btn__arrow" />}
-            {a.kind === "url" && <span className="cf-sr"> {t("opensInNewTab")}</span>}
+            <LinkNote link={to} />
           </a>
         );
       })}

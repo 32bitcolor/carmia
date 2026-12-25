@@ -27,7 +27,7 @@ XLIFF is the standard file format of translation tools such as Trados, memoQ, Ph
 2. Send the `.xlf` file to your translators. It holds every piece of text learners see: titles, body text, choices and feedback, alt text, glossary terms, footnotes, and the player's own buttons and messages. Formatting and links travel as protected tags, so translators can move them but not break them. File names, links and code stay out of the file.
 3. When the translated file comes back, choose **Import a translation**. Carmia creates the translation as a new course, or updates it if it already exists, and tells you how much was translated.
 
-The translation opens like any other course, and it's listed in this dialog. Its theme, pictures, quiz answers and tracking settings come from the original course.
+The translation opens like any other course, and it's listed in this dialog. If someone hasn't shared a translation with you, you see its language but not its title, and you can't publish it with the course. Its theme, pictures, quiz answers and tracking settings come from the original course.
 
 ## Keeping translations up to date
 

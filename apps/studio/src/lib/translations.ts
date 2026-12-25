@@ -1,5 +1,5 @@
 import "server-only";
-import { atLeast, folderAccess } from "./access";
+import { accessibleCourses, atLeast, folderAccess } from "./access";
 import { reconcileDoc } from "@carmia/collab";
 import { applyText, buildXliff, Course, extractText, parseXliff, type CourseInput, type TextUnit } from "@carmia/schema";
 import type { SessionUser } from "./auth";
@@ -27,8 +27,11 @@ const tag = (l: string) => {
   }
 };
 
-/** A course's translations (and, for a translation, its source). */
-export async function listTranslations(courseId: string) {
+/**
+ * A course's translations (and, for a translation, its source). The languages are always listed: they say what's been
+ * translated. A course this person can't open has no id or title here.
+ */
+export async function listTranslations(user: Pick<SessionUser, "id" | "role">, courseId: string) {
   const row = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true, sourceId: true, locale: true } });
   if (!row) return null;
   const sourceId = row.sourceId ?? row.id;
@@ -36,7 +39,9 @@ export async function listTranslations(courseId: string) {
     prisma.course.findUnique({ where: { id: sourceId }, select: { id: true, title: true, locale: true } }),
     prisma.course.findMany({ where: { sourceId, deletedAt: null }, orderBy: { locale: "asc" }, select: { id: true, title: true, locale: true, updatedAt: true } }),
   ]);
-  return { isTranslation: !!row.sourceId, source, translations: copies };
+  const open = await accessibleCourses(user);
+  const named = <T extends { id: string; title: string }>(c: T) => (open.has(c.id) ? { ...c, hidden: false as const } : { ...c, id: null, title: null, hidden: true as const });
+  return { isTranslation: !!row.sourceId, source: source && named(source), translations: copies.map(named) };
 }
 
 /** Units to translate, with the existing translation's text for each (if there is one). */

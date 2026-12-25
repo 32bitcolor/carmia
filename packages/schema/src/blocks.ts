@@ -11,6 +11,7 @@ const ButtonAction = z
     url: z.string().optional().describe("Web address (for kind 'url')"),
     lessonId: z.string().optional().describe("Lesson to jump to (for kind 'lesson')"),
     email: z.string().optional().describe("Email address (for kind 'email')"),
+    opens: z.enum(["tab", "window", "same"]).optional().describe("Where a web page opens (for kind 'url'): a new tab (default), a new window, or 'same', in place of the course"),
   })
   .describe("What the button does");
 
@@ -808,6 +809,7 @@ export const InteractiveVideoBlock = block(
               time: VideoTime.optional(),
               lessonId: z.string().optional(),
               url: z.string().optional(),
+              opens: z.enum(["tab", "window", "same"]).optional().describe("Where a web page opens (for kind 'url'): a new tab (default), a new window, or 'same', in place of the course"),
             })
             .default({ kind: "seek" }),
         }),

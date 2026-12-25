@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type Page } from "@playwright/test";
 
-/** A text link to a website opens in a new tab, a window of its own, or the same tab, as its author chose. */
+/** A link to a website opens in a new tab, a window of its own, or the same tab, as its author chose: in text, and on buttons, pictures and cards. */
 const web = "https://elsewhere.example";
 const course = {
   id: "links", title: "Links", cover: { show: false },
@@ -76,4 +76,41 @@ test("inside an LMS's frame, Same tab leaves the whole page, not a site squeezed
     lms.closeAllConnections();
     lms.close();
   }
+});
+
+test("buttons, linked pictures, cards and the hero's button open where they should", async ({ page }) => {
+  const to = (path: string, opens?: string) => ({ kind: "url", url: `${web}/${path}`, ...(opens && { opens }) });
+  const image = { src: "/golden/desk.jpg", alt: "A desk", width: 1200, height: 800 };
+  await page.context().route(`${web}/**`, (r) => r.fulfill({ contentType: "text/html", body: `<title>Elsewhere</title><p>Elsewhere ${new URL(r.request().url()).pathname}</p>` }));
+  await page.context().route("**/_test/links.json", (r) => r.fulfill({ json: { ...course, lessons: [{ id: "l1", title: "One", blocks: [
+    { id: "h", type: "hero", variant: "centered", content: { heading: "Start", cta: { label: "Handbook", action: to("hero", "window") } } },
+    { id: "b", type: "button", variant: "single", content: { items: [
+      { id: "1", label: "Usual", action: to("usual") }, { id: "2", label: "Window", action: to("window", "window") }, { id: "3", label: "Same", action: to("same", "same") },
+      { id: "4", label: "Mail", action: { kind: "email", email: "a@b.example", opens: "window" } },
+    ] } },
+    { id: "i", type: "image", variant: "centered", content: { image, link: to("picture", "window") } },
+    { id: "c", type: "cards", variant: "icon", content: { items: [{ id: "1", title: "First card", link: to("card") }, { id: "2", title: "Second card", link: to("card2", "same") }] } },
+  ] }] } }));
+  await page.goto(`/?src=${SRC}#/lesson/l1`);
+  const link = (name: string | RegExp) => page.getByRole("link", { name });
+  await expect(link("Handbook (opens in a new window)")).toHaveAttribute("data-open", "window");
+  await expect(link("Usual (opens in a new tab)")).toHaveAttribute("target", "_blank");
+  await expect(link("A desk (opens in a new window)")).toHaveAttribute("target", "_blank");
+  await expect(link(/First card.*\(opens in a new tab\)/s)).toHaveAttribute("target", "_blank");
+  await expect(link(/Second card/)).toHaveAttribute("target", "_top");
+  await expect(link(/Second card/)).not.toHaveAccessibleName(/opens in/);
+  const mail = link(/^Mail/);
+  await expect(mail).toHaveAttribute("href", "mailto:a@b.example");
+  expect(await mail.getAttribute("target")).toBeNull();
+
+  for (const [name, path] of [["Window (opens in a new window)", "/window"], ["A desk (opens in a new window)", "/picture"]] as const) {
+    const [win] = await Promise.all([page.context().waitForEvent("page"), link(name).click()]);
+    await expect(win.getByText(`Elsewhere ${path}`)).toBeVisible();
+    expect(await win.evaluate(() => window.opener)).toBeNull();
+    await win.close();
+  }
+  await page.getByRole("link", { name: "Same", exact: true }).click();
+  await expect(page.getByText("Elsewhere /same")).toBeVisible();
+  await page.goBack();
+  await expect(link(/^Usual/)).toBeVisible();
 });

@@ -137,11 +137,15 @@ test("an image block can use a library image, with its saved alt text", async ({
   await expect(page.getByRole("status").filter({ hasText: "Uploaded 1 image" })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: `pick-${stamp}` }).click();
   await page.getByRole("dialog").getByLabel(/^Alt text/).fill(`A green swatch ${stamp}`);
+  // Saving refreshes the library. Cut off halfway, the app loads the page again instead, over the one the test goes to.
+  // (The app hangs up once it has read the answer, so the browser may call it finished or failed.)
+  const isRefresh = (r: { url(): string }) => new URL(r.url()).searchParams.has("_rsc") && new URL(r.url()).pathname === "/images";
+  const refreshed = Promise.race([page.waitForEvent("requestfinished", isRefresh), page.waitForEvent("requestfailed", isRefresh)]);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("Saved.");
+  await refreshed;
 
   // A course with an image block; choose the picture from the library.
-  await page.waitForLoadState("networkidle"); // saving refreshes the library: let it finish before leaving
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "New course" }).click();

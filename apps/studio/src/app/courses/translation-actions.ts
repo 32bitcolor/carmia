@@ -10,7 +10,7 @@ export async function translationsAction(courseId: string): Promise<Result<NonNu
   const user = await requireUser();
   try {
     await requireCourse(user, courseId, "view");
-    const r = await listTranslations(courseId);
+    const r = await listTranslations(user, courseId);
     return r ? { ok: true, data: r } : { ok: false, error: "That course doesn't exist." };
   } catch (e) {
     return fail(e);

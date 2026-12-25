@@ -4,6 +4,7 @@ import { MARKER_ICONS } from "@carmia/schema";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { ColorField } from "../../form-fields";
+import { OpensIn } from "../../OpensIn";
 import { ColorInput, FileInput, useAt } from "../extras";
 import { Auto, AutoAt, Field, HeadingLevelSelect, ImagePicker, InlineInput, inputCls, ItemList, ItemVideo, More, newId, plain, RichInput, Section, Seg, Select, Slider, StepSeg, Switch, TextArea, TextInput, useField, usePanel } from "../kit";
 import { CaptionTracks } from "./media";
@@ -325,7 +326,7 @@ function TimeInput({ label, value, onChange, hint }: { label: string; value?: nu
 type Chapter = { id: string; time: number; title: string };
 type IVQ = { id: string; time: number; question: string; requireCorrect: boolean; kind: string };
 type Hotspot = { id: string; start: number; end: number; x: number; y: number; label: string; body: string };
-type End = { id: string; label: string; action: { kind: "seek" | "lesson" | "url"; time?: number; lessonId?: string; url?: string } };
+type End = { id: string; label: string; action: { kind: "seek" | "lesson" | "url"; time?: number; lessonId?: string; url?: string; opens?: string } };
 
 export function InteractiveVideoPanel() {
   const { block, ops, lessons } = usePanel();
@@ -394,7 +395,12 @@ export function InteractiveVideoPanel() {
               <Seg label="Goes to" value={e.action.kind} onChange={(k) => ops.set([...path, "action", "kind"], k)} options={[{ id: "seek", label: "A moment" }, { id: "lesson", label: "Lesson" }, { id: "url", label: "Web page" }]} />
               {e.action.kind === "seek" && <TimeInput label="Jump to" value={e.action.time ?? 0} onChange={(s) => ops.set([...path, "action", "time"], s)} />}
               {e.action.kind === "lesson" && <Select label="Lesson" value={e.action.lessonId} empty="Choose a lesson…" options={lessons.map((l, j) => ({ id: l.id, label: `${j + 1}. ${l.title}` }))} onChange={(v) => ops.set([...path, "action", "lessonId"], v)} />}
-              {e.action.kind === "url" && <TextInput label="Web address" value={e.action.url} onChange={(v) => ops.set([...path, "action", "url"], v)} placeholder="https://" />}
+              {e.action.kind === "url" && (
+                <>
+                  <TextInput label="Web address" value={e.action.url} onChange={(v) => ops.set([...path, "action", "url"], v)} placeholder="https://" />
+                  <OpensIn value={e.action.opens} onChange={(v) => ops.set([...path, "action", "opens"], v === "tab" ? undefined : v)} />
+                </>
+              )}
             </>
           )}
         </ItemList>

@@ -99,11 +99,11 @@ export function registerDeliveryTools({ user, tool, assertCourse }: ToolContext)
 
   tool(
     "list_translations",
-    { title: "List translations", description: "A course's translations (language, title, id), or for a translation, the course it came from.", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
+    { title: "List translations", description: "A course's translations (language, title, id), or for a translation, the course it came from. Ones you can't open are listed by language only (hidden: true).", inputSchema: { course_id: z.string() }, annotations: { readOnlyHint: true } },
     async ({ course_id }: { course_id: string }) => {
       await assertCourse(course_id);
       const { listTranslations } = await import("../../translations");
-      return ok(await listTranslations(course_id));
+      return ok(await listTranslations(user, course_id));
     },
   );
 

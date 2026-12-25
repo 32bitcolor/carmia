@@ -4,7 +4,8 @@ import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, Play, RotateCcw, X } from "lucide-react";
 import { useNoSkip } from "./media-guard.ts";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useStarter, useT, type BlockProps, Said } from "./core.tsx";
+import { Frame, LessonIdContext, Rich, useEditing, useRuntime, useStarter, useT, type BlockProps, LinkNote, Said } from "./core.tsx";
+import { linkProps } from "./links.ts";
 import { promptHint, QuestionInput } from "./question-ui.tsx";
 import { choiceList, correctAnswer, describeAnswer, feedbackFor, gradeQuestion, initialAnswer, isAnswered, isScored, itemIds, questionText, type Answer } from "./questions.ts";
 import { Transcript } from "./transcript.tsx";
@@ -159,11 +160,12 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                     <div className="cf-ivideo__choices">
                       {endChoices.map((c, i) => {
                         const a = c.action;
-                        const href = a.kind === "url" && a.url && /^https?:\/\//i.test(a.url) ? a.url : undefined;
-                        if (href)
+                        const to = linkProps(a);
+                        if (to)
                           return (
-                            <a key={c.id} className="cf-btn cf-btn--ghost" href={href} target="_blank" rel="noopener noreferrer" autoFocus={i === 0}>
+                            <a key={c.id} className="cf-btn cf-btn--ghost" {...to} autoFocus={i === 0}>
                               <Said text={c.label} /> <ArrowUpRight size="1em" aria-hidden />
+                              <LinkNote link={to} />
                             </a>
                           );
                         return (

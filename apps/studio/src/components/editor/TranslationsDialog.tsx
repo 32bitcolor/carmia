@@ -7,13 +7,13 @@ import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setLocaleAction, translationsAction } from "@/app/courses/translation-actions";
 import { glossariesAction } from "@/app/brand/glossaries/actions";
-import { PublishLanguages } from "./PublishLanguages";
+import { openLocales, PublishLanguages, type Translations } from "./PublishLanguages";
 import { useDialog } from "../use-dialog";
 
 /** Common course languages (any BCP 47 tag works; "Other" takes one). */
 const LANGS = ["en", "en-GB", "fr", "fr-CA", "de", "es", "es-MX", "pt-BR", "pt-PT", "it", "nl", "sv", "da", "nb", "fi", "pl", "cs", "hu", "ro", "el", "tr", "ru", "uk", "ar", "he", "fa", "ur", "hi", "bn", "th", "vi", "id", "ms", "fil", "zh-Hans", "zh-Hant", "ja", "ko", "sw"];
 
-type Info = { isTranslation: boolean; source: { id: string; title: string; locale: string } | null; translations: { id: string; title: string; locale: string; updatedAt: Date }[] };
+type Info = Translations;
 type ImportResult = { courseId: string; title: string; locale: string; created: boolean; translated: number; untranslated: number; changed: number; unknown: number; glossary?: { mismatches: number; examples: { unit: string; term: string; expected: string }[] } };
 
 /** The course's language, its translations, and XLIFF export / import for translators. */
@@ -34,7 +34,7 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
   const file = useRef<HTMLInputElement>(null);
   // Publish together: every translation, unless the author unticks some.
   const [together, setTogether] = useState<string[] | null>(null);
-  const chosen = together ?? info?.translations.map((t) => t.locale) ?? [];
+  const chosen = together ?? openLocales(info);
   // Translation glossary: its terms go into the XLIFF file, and imports are checked against it.
   const [glossaries, setGlossaries] = useState<{ id: string; name: string; terms: number }[]>([]);
   const [glossary, setGlossary] = useState("");
@@ -121,9 +121,13 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
           {isTranslation && info?.source && (
             <p className="rounded-xl border border-line bg-canvas p-3 text-[13px] text-ink-2">
               This course is the {name(locale)} translation of{" "}
-              <a className="font-semibold text-accent underline" href={`/courses/${info.source.id}`}>
-                {info.source.title}
-              </a>
+              {info.source.hidden ? (
+                "a course you can't open"
+              ) : (
+                <a className="font-semibold text-accent underline" href={`/courses/${info.source.id}`}>
+                  {info.source.title}
+                </a>
+              )}
               . To update it, export from that course and import the translated file there. Edits made here are replaced by the next import.
             </p>
           )}
@@ -141,18 +145,24 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
                 ) : (
                   <ul className="divide-y divide-line rounded-xl border border-line">
                     {info.translations.map((t) => (
-                      <li key={t.id} className="flex items-center gap-3 px-3 py-2.5">
+                      <li key={t.locale} className="flex items-center gap-3 px-3 py-2.5">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold" lang={t.locale}>
-                            {t.title}
-                          </p>
+                          {t.hidden ? (
+                            <p className="text-[13px] text-ink-2">You can't open this one. Ask its owner for access.</p>
+                          ) : (
+                            <p className="truncate text-[13px] font-semibold" lang={t.locale}>
+                              {t.title}
+                            </p>
+                          )}
                           <p className="text-xs text-ink-3">
                             {name(t.locale)} · updated {new Date(t.updatedAt).toLocaleString()}
                           </p>
                         </div>
-                        <a className="btn-ghost h-8 px-2 text-[12.5px]" href={`/courses/${t.id}`}>
-                          <ExternalLink size={14} aria-hidden /> Open
-                        </a>
+                        {!t.hidden && (
+                          <a className="btn-ghost h-8 px-2 text-[12.5px]" href={`/courses/${t.id}`}>
+                            <ExternalLink size={14} aria-hidden /> Open
+                          </a>
+                        )}
                       </li>
                     ))}
                   </ul>

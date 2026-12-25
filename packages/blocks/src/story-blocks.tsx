@@ -3,19 +3,20 @@ import type { BlockOf, Media } from "@carmia/schema";
 import { RevealItem, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Said } from "./core.tsx";
+import { BlockHeading, Frame, Rich, Txt, useEditing, useRuntime, useT, type BlockProps, Said, LinkNote } from "./core.tsx";
+import { linkProps } from "./links.ts";
 import { Icon } from "./icons.tsx";
 import { Img } from "./media-blocks.tsx";
 
 type Action = NonNullable<BlockOf<"cards">["content"]["items"][number]["link"]>;
 
 /** Where an action goes: a lesson (button) or an address (link). */
-function useAction(a: Action | undefined): { href?: string; onClick?: () => void; external: boolean } | null {
+function useAction(a: Action | undefined): { onClick?: () => void; to?: NonNullable<ReturnType<typeof linkProps>> } | null {
   const { goToLesson } = useRuntime();
   if (!a) return null;
-  if (a.kind === "lesson") return a.lessonId && goToLesson ? { onClick: () => goToLesson(a.lessonId!), external: false } : null;
-  const href = a.kind === "email" ? (a.email ? `mailto:${a.email}` : undefined) : a.url && /^https?:\/\//i.test(a.url) ? a.url : undefined;
-  return href ? { href, external: a.kind === "url" } : null;
+  if (a.kind === "lesson") return a.lessonId && goToLesson ? { onClick: () => goToLesson(a.lessonId!) } : null;
+  const to = linkProps(a);
+  return to && { to };
 }
 
 /* ----------------------------------------------------------- before / after */
@@ -110,8 +111,9 @@ function CardShell({ link, children, className }: { link?: Action; children: Rea
       </button>
     );
   return (
-    <a className={`${className} cf-tile--link`} href={go.href} target={go.external ? "_blank" : undefined} rel={go.external ? "noopener noreferrer" : undefined}>
+    <a className={`${className} cf-tile--link`} {...go.to}>
       {children}
+      <LinkNote link={go.to ?? null} />
     </a>
   );
 }
@@ -193,8 +195,9 @@ export function HeroBlock({ block }: BlockProps<BlockOf<"hero">>) {
               <Said text={cta.label} /> <ArrowRight size="1em" aria-hidden className="cf-btn__arrow" />
             </button>
           ) : (
-            <a className="cf-btn cf-btn--cta" href={editing ? undefined : go?.href} target={go?.external ? "_blank" : undefined} rel={go?.external ? "noopener noreferrer" : undefined} aria-disabled={!go || undefined}>
+            <a className="cf-btn cf-btn--cta" {...(editing ? undefined : go?.to)} aria-disabled={!go || undefined}>
               <Said text={cta.label} /> <ArrowUpRight size="1em" aria-hidden className="cf-btn__arrow" />
+              <LinkNote link={go?.to ?? null} />
             </a>
           )}
         </motion.div>

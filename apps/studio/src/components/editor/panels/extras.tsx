@@ -1,11 +1,12 @@
 "use client";
 
 /** More shared panel parts: links, icons, colors, lists of words, files and button shapes. */
-import { Icon } from "@carmia/blocks";
+import { Icon, type LinkOpens } from "@carmia/blocks";
 import { ICON_NAMES, type IconName } from "@carmia/schema";
 import { BookOpen, FileUp, Globe, Loader2, Mail, Plus, Trash2, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { uploadFile } from "@/lib/upload";
+import { OpensIn } from "../OpensIn";
 import { ColorField, type Path } from "../SchemaForm";
 import { Field, inputCls, Seg, Select, TextInput, usePanel } from "./kit";
 
@@ -24,6 +25,7 @@ interface Action {
   url?: string;
   lessonId?: string;
   email?: string;
+  opens?: LinkOpens;
 }
 
 /** What a button or picture does when clicked: open a web page, go to a lesson, or start an email. */
@@ -43,7 +45,12 @@ export function LinkEditor({ path, label = "Goes to", removable = false }: { pat
           { id: "email", label: "Email", icon: <Mail size={14} /> },
         ]}
       />
-      {kind === "url" && <TextInput label="Web address" value={a.url} onChange={(v) => ops.set([...path, "url"], v)} placeholder="https://" hint="Opens in a new tab." />}
+      {kind === "url" && (
+        <>
+          <TextInput label="Web address" value={a.url} onChange={(v) => ops.set([...path, "url"], v)} placeholder="https://" />
+          <OpensIn value={a.opens} onChange={(v) => ops.set([...path, "opens"], v === "tab" ? undefined : v)} />
+        </>
+      )}
       {kind === "lesson" && (
         <Select label="Lesson" value={a.lessonId} empty="Choose a lesson…" options={lessons.map((l, i) => ({ id: l.id, label: `${i + 1}. ${l.title}` }))} onChange={(v) => ops.set([...path, "lessonId"], v)} />
       )}

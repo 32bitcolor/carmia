@@ -8,6 +8,14 @@ export const linkOpens = (value: string | null | undefined): LinkOpens => (value
  */
 export const LINK_TARGET = { tab: "_blank", window: "_blank", same: "_top" } as const;
 
+/** A button's or picture's link to a website or an email address, ready to spread on an <a>. Null for anything else, or an address that isn't one. */
+export function linkProps(a: { kind: string; url?: string; email?: string; opens?: string }) {
+  if (a.kind === "email") return a.email ? { href: `mailto:${a.email}` } : null;
+  if (a.kind !== "url" || !a.url || !/^https?:\/\//i.test(a.url)) return null;
+  const opens = linkOpens(a.opens);
+  return { href: a.url, target: LINK_TARGET[opens], rel: "noopener noreferrer", ...(opens !== "tab" && { "data-open": opens }) };
+}
+
 /** The studio's own preview and review pages frame the course: leaving the whole tab would lose what the person is doing. */
 const inStudio = () => new URLSearchParams(location.search).has("embed");
 

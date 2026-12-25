@@ -6,7 +6,6 @@ export const BLOCK_LABELS = {
   previousMarker: "Previous marker",
   nextMarker: "Next marker",
   markerOf: "{n} of {total}",
-  opensInNewTab: "(opens in a new tab)",
   openInNewTab: "Open in a new tab",
   download: "Download",
   allPlaced: "All items placed. Check your answers.",
