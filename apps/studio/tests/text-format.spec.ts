@@ -136,7 +136,8 @@ test("bars go away when they're not in use: one text bar, one block bar, never b
   }
   // From text to text by mouse, using a tool on the way: only the text in use has a bar. (The bar sits over the line
   // below, so each press is on words to its side.)
-  const word = (el: typeof body, x: number) => el.dblclick({ position: { x, y: 12 } });
+  // At a person's pace: with no time between the clicks, Firefox on a busy machine sometimes selects nothing.
+  const word = (el: typeof body, x: number) => el.dblclick({ position: { x, y: 12 }, delay: 50 });
   await word(body, 20);
   await expect(bars.filter({ visible: true })).toHaveCount(1);
   await bars.filter({ visible: true }).getByRole("button", { name: "Bold" }).click();

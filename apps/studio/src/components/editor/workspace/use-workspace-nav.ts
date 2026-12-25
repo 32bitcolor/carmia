@@ -37,12 +37,15 @@ export function useWorkspaceNav(course: Course | null, provider: HocuspocusProvi
   // unless part of it is on screen already: pressing in the middle of a long block must not move the page.
   useEffect(() => {
     if (!selectedId) return;
+    // A new block grows in steps, and each one can move the page (Safari goes to its end) and cancel a smooth scroll on
+    // its way: so its start is put back every time, at once, until the person does something themselves.
     const grown = new ResizeObserver(([entry]) => {
       const el = entry!.target;
-      if (el.getBoundingClientRect().height <= innerHeight - 160) return;
-      grown.disconnect();
-      el.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (el.getBoundingClientRect().height > innerHeight - 160) el.scrollIntoView({ block: "start", behavior: "instant" });
     });
+    const theirs = new AbortController();
+    const stop = () => (grown.disconnect(), theirs.abort());
+    for (const what of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(what, stop, { capture: true, passive: true, signal: theirs.signal });
     let frame = 0;
     const show = (tries: number) => {
       const el = document.querySelector(`[data-block-id="${selectedId}"]`);
@@ -53,11 +56,11 @@ export function useWorkspaceNav(course: Course | null, provider: HocuspocusProvi
       const tall = height > innerHeight - 160;
       if (tall && !isNew && top < innerHeight * 0.6 && bottom > innerHeight * 0.4) return;
       el.scrollIntoView({ block: tall ? "start" : "nearest", behavior: "smooth" });
-      if (!tall && isNew) grown.observe(el);
+      if (isNew && !theirs.signal.aborted) grown.observe(el);
     };
     show(60);
-    const settled = setTimeout(() => grown.disconnect(), 2500);
-    return () => (cancelAnimationFrame(frame), clearTimeout(settled), grown.disconnect());
+    const settled = setTimeout(stop, 10_000);
+    return () => (cancelAnimationFrame(frame), clearTimeout(settled), stop());
   }, [selectedId]);
 
   /** From the Check panel: open the issue's lesson (if it still exists) and select its block, or nothing. */

@@ -47,6 +47,21 @@ test("a new block taller than the window opens at its start", async ({ page }) =
   const story = await add(page, "Scrollytelling");
   await expect.poll(async () => (await box(story)).height).toBeGreaterThan(900);
   await expect.poll(async () => { const y = (await box(story)).y; return y > 40 && y < 540; }).toBe(true);
+  // It grows in steps as its parts arrive. Safari can move the page to its end at each one: its start comes back.
+  const grow = (px: number, jump: boolean) => story.evaluate((el, [px, jump]) => { (el as HTMLElement).style.minHeight = `${px}px`; const m = el.closest("main")!; if (jump) m.scrollTop = m.scrollHeight; }, [px, jump] as const);
+  for (const px of [2600, 2900]) {
+    await grow(px, true);
+    await expect.poll(async () => { const y = (await box(story)).y; return y > 40 && y < 540; }, { message: `grown to ${px}` }).toBe(true);
+  }
+  // Once the author scrolls, the page is theirs, however much more it grows.
+  await page.mouse.move(720, 500);
+  await page.mouse.wheel(0, 700);
+  await expect.poll(async () => (await box(story)).y).toBeLessThan(-100);
+  await page.waitForTimeout(500);
+  const y = (await box(story)).y;
+  await grow(3300, false);
+  await page.waitForTimeout(800);
+  expect(Math.abs((await box(story)).y - y)).toBeLessThan(5);
 });
 
 test("one-line settings show their words whole; a code caption is clear of the code", async ({ page }) => {
