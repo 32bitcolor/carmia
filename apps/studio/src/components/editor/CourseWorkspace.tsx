@@ -34,6 +34,7 @@ import { useBankLibrary } from "./workspace/use-bank-library";
 import { useEditorShortcuts } from "./workspace/use-editor-shortcuts";
 import { useBlockClipboard } from "./workspace/use-block-clipboard";
 import { EditorTopBar } from "./workspace/EditorTopBar";
+import { useAssistantChanges } from "./workspace/use-assistant-changes";
 import { LessonPage, ManageBlocksControl, PendingImagesBanner, ShortcutHints } from "./workspace/LessonPane";
 import { SidePanelsHost, visiblePanels } from "./workspace/SidePanelsHost";
 import { WorkspaceDialogs } from "./workspace/WorkspaceDialogs";
@@ -73,6 +74,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
   // ---------------------------------------------------------------- editing
   const { toast, show: notify, fail } = useToast();
   const { safe, step } = useEditGuards(undo, fail);
+  const assistant = useAssistantChanges({ courseId, doc, provider, peers, enabled: !readOnly && synced, step, notify, fail });
   const saveTemplate = useSaveTemplate(liveLesson, notify, fail);
   const { actions, uploads, starters } = useBlockActions({ doc, lessonKey: lesson?.id, liveLesson, safe, step, fail, show: notify, select: setSelectedId, saveTemplate });
   const starting = useMemo(() => ({ starters, uploads }), [starters, uploads]);
@@ -153,7 +155,7 @@ export function CourseWorkspace({ courseId, collabUrl, user, kits = [], prefs = 
     <TableToolsProvider value={changeTable}>
     <RichRefsContext.Provider value={richRefs}>
     <div className="grid h-dvh grid-rows-[56px_1fr]">
-      <EditorTopBar courseId={courseId} course={course} doc={doc} kits={kits} readOnly={readOnly} wide={wide} status={status} peers={peers} undo={undo} stack={stack} openComments={openComments} panels={panels} dialogs={dialogs} setTitle={setCourseTitle} onError={fail} />
+      <EditorTopBar courseId={courseId} course={course} doc={doc} kits={kits} readOnly={readOnly} wide={wide} status={status} peers={peers} undo={undo} stack={stack} assistant={assistant} openComments={openComments} panels={panels} dialogs={dialogs} setTitle={setCourseTitle} onError={fail} />
 
       <div className={`grid min-h-0 grid-cols-1 [&>*]:min-w-0 ${visible.any ? (panels.commentsOpen || panels.checkOpen ? "lg:grid-cols-[248px_1fr_360px]" : "lg:grid-cols-[248px_1fr_330px]") : "lg:grid-cols-[248px_1fr]"}`}>
         {/* Narrow windows: a backdrop behind the lesson drawer or a side panel; selecting it closes them. */}

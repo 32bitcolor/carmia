@@ -47,7 +47,7 @@ Prompt: `build-course` (topic, audience, source material). It walks the assistan
 
 ## Conventions
 
-- A write runs as one Yjs transaction (`atomic` in `packages/collab`): all of it or nothing, and co-editors get it as one change. Edits touch only the fields they name, so other people's typing stays. (Undo in the editor covers a person's own changes only: snapshots are the way back from an assistant's.)
+- A write runs as one Yjs transaction (`atomic` in `packages/collab`): all of it or nothing, and co-editors get it as one change. Edits touch only the fields they name, so other people's typing stays. (The editor's Undo covers a person's own changes. An assistant's are kept in `AssistantChange` by `withLiveDoc`, and **Undo AI change** takes them back: `packages/collab/src/revert.ts`.)
 - Fields the course format doesn't have aren't written, and come back as `ignored_fields` (`lib/mcp/given.ts`).
 - Lists that can grow take `limit` and `offset`, and answer with `next_offset` while there's more.
 - `lib/mcp/annotations.ts` says which tools only add, can be repeated, or reach outside; read-only and destructive tools say so themselves.

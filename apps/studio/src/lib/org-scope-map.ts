@@ -43,6 +43,7 @@ export const ORG_SCOPE: Record<Prisma.ModelName, Scope> = {
   CourseImageUpdate: "org",
   Notification: "org",
   CourseSnapshot: "org",
+  AssistantChange: "org",
   SourceFile: "org",
   PasswordReset: "global", // one account, one password
   TotpFactor: "global", // one account, one second step, whichever organization it works in

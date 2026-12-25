@@ -2,6 +2,7 @@ import "server-only";
 import { Y } from "@carmia/collab";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { AccessError, asLevel, atLeast, courseAccess } from "./access";
+import { recordAssistantChange, watchAssistant } from "./assistant-changes";
 import { mintCollabToken, type SessionUser } from "./auth";
 
 /**
@@ -93,8 +94,12 @@ export async function withLiveDoc<T>(courseId: string, person: SessionUser, agen
   if (opts.write && e.readOnly) throw new AccessError("Your role is Viewer: you can read courses but not change them.");
   clearTimeout(e.timer);
   try {
+    // What an assistant changes is kept, so people can undo it.
+    const change = opts.write ? watchAssistant(e.doc, agent) : null;
     const result = fn(e.doc);
+    const made = change?.();
     if (opts.write) await flushed(e.provider);
+    if (made) await recordAssistantChange(courseId, user.id, made);
     return result;
   } finally {
     e.timer = setTimeout(() => close(key), IDLE_MS);

@@ -11,7 +11,7 @@ export type AuditAction =
   | "auth.second-step-failed" | "auth.second-step-locked" | "two-factor.on" | "two-factor.off" | "two-factor.app-added" | "two-factor.app-removed" | "two-factor.passkey-added" | "two-factor.passkey-removed" | "two-factor.app-replaced" | "two-factor.recovery-codes"
   | "member.added" | "member.role-changed" | "member.suspended" | "member.reactivated" | "member.password-reset" | "member.two-factor-reset" | "member.removed" | "member.updated"
   | "course.created" | "course.deleted" | "course.transferred" | "course.exported" | "course.translated" | "course.imported"
-  | "course.snapshot" | "course.snapshot-restored"
+  | "course.snapshot" | "course.snapshot-restored" | "course.assistant-change-undone"
   | "course.duplicated" | "course.restored" | "course.purged"
   | "course.shared" | "course.unshared" | "course.visibility" | "course.moved"
   | "folder.created" | "folder.renamed" | "folder.deleted" | "folder.shared"
@@ -147,6 +147,7 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "live-package.published": "Published a live package update",
   "course.snapshot": "Saved a course snapshot",
   "course.snapshot-restored": "Restored a course snapshot",
+  "course.assistant-change-undone": "Undid an AI assistant's change",
   "live-package.revoked": "Turned off a live package",
   "share-link.created": "Created a share link",
   "share-link.password-set": "Set a share link's password",

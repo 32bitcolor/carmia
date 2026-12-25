@@ -27,7 +27,7 @@ order: 2
 
 **I can't edit a course.** Viewers can't edit. If a brand kit is locked, its colors, fonts or shape can't be changed in courses that use it.
 
-**Someone else's changes appear while I type.** That's live co-editing. Undo only undoes your own steps in your session.
+**Someone else's changes appear while I type.** That's live co-editing. Undo only undoes your own steps in your session. To take back what an AI assistant did, use **Undo AI change** beside it.
 
 **A Storyline block doesn't complete the course.** Tracking by a Storyline block needs a Storyline **LMS** publish (SCORM 1.2 or 2004) with a completion trigger; a web publish never reports. Upload the LMS publish again if it was uploaded before December 2026. See [Storyline content](/help/media#storyline-content).
 

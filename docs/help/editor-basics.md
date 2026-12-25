@@ -127,7 +127,16 @@ In headings, names and captions, lists, terms and footnotes aren't offered: they
 
 ## Undo and saving
 
-Everything saves automatically and live; the header shows **Saved**. Undo and redo cover every kind of change you make, but only yours: undo never reverts a co-editor's or an AI assistant's work. To go back further, restore a [snapshot](#version-history-snapshots).
+Everything saves automatically and live; the header shows **Saved**. Undo and redo cover every kind of change you make, but only yours: undo never reverts a co-editor's work. To go back further, restore a [snapshot](#version-history-snapshots).
+
+### Undo AI change
+
+When an AI assistant has changed the course, **Undo AI change** (a sparkle and an arrow) appears beside Undo and Redo. It says what the assistant did last, when, and who it was working for. **Undo this change** takes it back, and the change before it is next.
+
+- What people have changed since stays as it is. If the assistant rewrote a heading and a paragraph and you've reworded the paragraph, only the heading goes back.
+- Pressed it by mistake? **Undo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) brings the assistant's change back.
+- Changes can be undone for 30 days, by anyone who can edit the course. Carmia keeps the last 100 for each course.
+- Updated images and the course's language aren't listed. Images have their own review, where you can put the old one back.
 
 ## Editing together
 

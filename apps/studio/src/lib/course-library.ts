@@ -1,4 +1,5 @@
 import "server-only";
+import { purgeAssistantChanges } from "./assistant-changes";
 import { Y, tryReadCourse } from "@carmia/collab";
 import { PRESETS } from "@carmia/design";
 import { courseLevel, folderLevel, rootOf, type Level } from "./access-rules";
@@ -130,6 +131,7 @@ export async function listLibrary(user: Pick<SessionUser, "id" | "role">, query:
   if (now.getTime() - (purge.__cfTrashPurgedAt ?? 0) > 10 * 60_000) {
     purge.__cfTrashPurgedAt = now.getTime();
     await prisma.course.deleteMany({ where: { deletedAt: { lt: cutoff } } });
+    await purgeAssistantChanges(now);
   }
   const listAs = { id: user.id, role: user.role === "OWNER" ? ("EDITOR" as const) : user.role };
   const [rows, folders, folderRows, shortcuts] = await Promise.all([

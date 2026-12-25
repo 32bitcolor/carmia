@@ -59,6 +59,7 @@ model Organization {
   courseImageUpdates    CourseImageUpdate[]
   notifications         Notification[]
   courseSnapshots       CourseSnapshot[]
+  assistantChanges      AssistantChange[]
   sourceFiles           SourceFile[]
   fileReviews           FileReview[]
   fileReviewVersions    FileReviewVersion[]
@@ -134,6 +135,7 @@ model User {
   templates             BlockTemplate[]
   libraryBanks          LibraryBank[]
   snapshots             CourseSnapshot[]
+  assistantChanges      AssistantChange[]
   livePackages          LivePackage[]
   folders               Folder[]
   folderShares          FolderMember[]
@@ -263,6 +265,7 @@ model Course {
   comments      Comment[]
   livePackages  LivePackage[]
   snapshots     CourseSnapshot[]
+  assistantChanges AssistantChange[]
   /// Denormalized from the document for listing; the Yjs document is the source of truth.
   title         String
   /// Yjs document state (Y.encodeStateAsUpdate). Written by the collab server.
@@ -1015,6 +1018,31 @@ model Notification {
 }
 
 /// A saved version of a course: named by a person, or automatic before a restore.
+/// One change an AI assistant made to a course: the parts it touched, before and after, so a person can undo it.
+model AssistantChange {
+  id         String       @id @default(cuid())
+  /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.
+  orgId      String       @default(dbgenerated())
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  courseId   String
+  course     Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  /// Who the assistant was working for.
+  userId     String?
+  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  agent      String
+  /// In a few words: "Changed 2 blocks in “Welcome”".
+  summary    String
+  /// { before, after }: packages/collab/src/revert.ts
+  change     Json
+  createdAt  DateTime     @default(now())
+  undoneAt   DateTime?
+  undoneById String?
+
+  @@index([courseId, createdAt])
+  @@index([createdAt])
+  @@index([orgId])
+}
+
 model CourseSnapshot {
   id          String       @id @default(cuid())
   /// The organization this belongs to (hosted orgs). Filled from the parent row by the database when not given.

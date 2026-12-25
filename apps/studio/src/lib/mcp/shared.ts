@@ -1,3 +1,4 @@
+import { asAssistant } from "../assistant-changes";
 import "server-only";
 import { PRESETS } from "@carmia/design";
 import { atomic } from "@carmia/collab";
@@ -149,7 +150,7 @@ export function toolContext(auth: TokenAuth, server: McpServer) {
   const tool = (name: string, config: ToolConfig, run: (args: never) => Promise<Result>) =>
     server.registerTool(name, { ...config, annotations: annotationsFor(name, config.annotations) } as never, (async (args: never) => {
       try {
-        return await run(args);
+        return await asAssistant(agent, () => run(args));
       } catch (e) {
         return fail(explain(e));
       }

@@ -460,4 +460,5 @@ export * from "./edit-fields.ts";
 export * from "./pictures.ts";
 export * from "./block-clipboard.ts";
 export * from "./deck.ts";
-export * from "./reconcile.ts";
+export { reconcileDoc, syncMap } from "./reconcile.ts";
+export * from "./revert.ts";

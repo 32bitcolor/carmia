@@ -8,6 +8,8 @@ import Link from "next/link";
 import { ExportMenu, MoreMenu } from "../EditorMenus";
 import { SyncBrand, type KitOption } from "../ThemePicker";
 import type { Peer, Status } from "../use-course-doc";
+import type { AssistantChanges } from "./use-assistant-changes";
+import { UndoAssistant } from "./UndoAssistant";
 import type { Dialogs, SidePanels } from "./use-workspace-panels";
 
 export function EditorTopBar({
@@ -21,6 +23,7 @@ export function EditorTopBar({
   peers,
   undo,
   stack,
+  assistant,
   openComments,
   panels,
   dialogs,
@@ -37,6 +40,8 @@ export function EditorTopBar({
   peers: Peer[];
   undo: Y.UndoManager | null;
   stack: { undo: number; redo: number };
+  /** What AI assistants changed that can be undone. */
+  assistant: AssistantChanges;
   /** Unresolved comments (the Comments button's badge). */
   openComments: number;
   panels: SidePanels;
@@ -70,6 +75,7 @@ export function EditorTopBar({
           <button className="btn-ghost h-8 px-2 max-sm:hidden" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!stack.redo} onClick={() => undo?.redo()}>
             <Redo2 size={16} />
           </button>
+          <UndoAssistant assistant={assistant} />
         </div>
       )}
       <div role="group" className="flex shrink-0 items-center -space-x-1.5 max-sm:hidden" aria-label={`${peers.length} other editor${peers.length === 1 ? "" : "s"}`}>

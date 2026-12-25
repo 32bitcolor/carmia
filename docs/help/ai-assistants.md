@@ -105,7 +105,7 @@ The preview loads the course and the player from your Carmia server, so it needs
 
 ## Staying in control
 
-- Every change is live, and co-editors see the assistant among the people editing. Ask it to save a snapshot before a big change, so you can go back.
+- Every change is live, and co-editors see the assistant among the people editing. To take back what it did, use [Undo AI change](/help/editor-basics#undo-ai-change) in the editor. Before a big change, ask it to save a snapshot too.
 - Each change is made whole or not at all: if part of it doesn't fit, the course stays as it was.
 - An assistant opens and changes only what you can. Deleting asks for the exact name, and apps that support it ask you first.
 - Owners can turn AI access off, or off for viewers, and revoke any connection in [Admin → AI access](/help/admin-settings).
