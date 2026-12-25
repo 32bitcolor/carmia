@@ -65,5 +65,11 @@ See [Export to your LMS → Troubleshooting](/help/lms-packages#troubleshooting)
 
 **Live editing or "connecting…" never finishes.** `COLLAB_PUBLIC_URL` must match `PUBLIC_URL` (`wss://` for https, `ws://` for http, ending in `/collab`), and any proxy in front must pass websockets through.
 
+**Everyone seems to come from the same address.** If the audit log shows one private address (such as `172.18.0.1`) for every visitor, Docker is hiding the real ones, and sign-in limits meant for one network then count everybody together. Three setups do this:
+
+- **IPv6 visitors, but containers that only have IPv4.** Docker passes these connections on itself, under its own address. [Turn on IPv6 for Docker's networks](https://docs.docker.com/engine/daemon/ipv6/), or publish Carmia on IPv4 only.
+- **Rootless Docker.** Depending on its version and settings, its port forwarding can hide addresses. Docker's [rootless troubleshooting](https://docs.docker.com/engine/security/rootless/troubleshoot/) page says how to pass them on (source IP propagation).
+- **A proxy in front that doesn't send `X-Forwarded-For`.** Turn it on there. If the proxy has a public address, add that address to `TRUSTED_PROXIES` too, keeping `private` in the list.
+
 **Something's wrong after an upgrade.** `cd /opt/courseforge && docker compose ps` shows what's running, and `docker compose logs studio` (or `collab`, `migrate`) shows why. To go back, set `CF_VERSION` to the previous release in `.env` and run `docker compose up -d`.
 

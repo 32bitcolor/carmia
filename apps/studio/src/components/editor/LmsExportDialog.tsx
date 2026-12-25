@@ -111,7 +111,7 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
             <legend className={label}>Standard</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {STANDARDS.map((s) => (
-                <label key={s.id} className={`cursor-pointer rounded-xl border p-3 transition has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${standard === s.id ? "border-accent bg-accent/[0.04] ring-2 ring-accent/15" : "border-line hover:border-ink-3/40"}`}>
+                <label key={s.id} className={`relative cursor-pointer rounded-xl border p-3 transition has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${standard === s.id ? "border-accent bg-accent/[0.04] ring-2 ring-accent/15" : "border-line hover:border-ink-3/40"}`}>
                   <input type="radio" name="standard" className="sr-only" checked={standard === s.id} onChange={() => setStandard(s.id)} />
                   <span className="block text-sm font-semibold">{s.label}</span>
                   <span className="mt-0.5 block text-xs text-ink-2">{s.hint}</span>
