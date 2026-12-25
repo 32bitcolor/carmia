@@ -1128,6 +1128,7 @@ test("the collection is deleted while capturing: captures are kept, and go to a 
     await page.keyboard.press("Alt+Shift+C");
     await expect.poll(() => moved.length, { timeout: 10_000 }).toBe(3);
     expect(moved[2]!.to).toBe("col2");
+    await expect.poll(() => barText(page)).toContain("Captured"); // recorded, too: only then is it over
     await finish();
 
     // Or in a collection there is already.
@@ -1147,6 +1148,43 @@ test("the collection is deleted while capturing: captures are kept, and go to a 
     expect(made).toHaveLength(1);
   } finally {
     gone = false;
+    await finish();
+    await page.close();
+  }
+});
+
+test("Finish right after a capture: the session stays over, and a new one gets only its own captures", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  const url = `http://127.0.0.1:${A}/fidelity/popup.html`;
+  const session = () => sw.evaluate(async () => (await chrome.storage.local.get("session")).session as { startedAt: string; captures: unknown[] } | undefined);
+  await startSession(page, url);
+  await page.waitForTimeout(800);
+  // Chrome takes its time writing the session down, so Finish comes while the capture is being recorded.
+  await sw.evaluate(() => {
+    const g = globalThis as unknown as { __set?: typeof chrome.storage.local.set };
+    const set = (g.__set = chrome.storage.local.set);
+    chrome.storage.local.set = (async (o: Record<string, unknown>) => {
+      if ("session" in o) await new Promise((r) => setTimeout(r, 1000));
+      await (set.bind(chrome.storage.local) as (o: object) => Promise<void>)(o);
+    }) as typeof chrome.storage.local.set;
+  });
+  try {
+    const n = uploads.length;
+    await page.keyboard.press("Alt+Shift+C");
+    await expect.poll(() => uploads.length, { intervals: [20] }).toBe(n + 1);
+    await inBar(page, `(r) => r.querySelector('[data-k="finish"]').click()`);
+    await page.waitForURL(/\/captures\/col1$/);
+    await page.waitForTimeout(1500);
+    expect(await session()).toBeUndefined();
+    await page.reload();
+    await page.waitForTimeout(500);
+    await expect(page.locator("carmia-capture-bar")).toHaveCount(0);
+
+    await startSession(page, url);
+    expect((await session())!.captures).toEqual([]);
+  } finally {
+    await sw.evaluate(() => void (chrome.storage.local.set = (globalThis as unknown as { __set: typeof chrome.storage.local.set }).__set));
     await finish();
     await page.close();
   }
@@ -1204,7 +1242,11 @@ test("the bar moves by dragging, by keyboard and from its menu, stays on the scr
   await drag(".brand", 3000, 3000);
   await page.setViewportSize({ width: 700, height: 500 });
   await expect.poll(async () => { const x = await box(); return x.x >= 0 && x.x + x.w <= 700 && x.y + x.h <= 500; }).toBe(true);
+  const narrow = await box();
   await page.setViewportSize({ width: 1280, height: 800 });
+  // The page hears of its new size a moment later: the bar goes back to the far corner of it.
+  await expect.poll(async () => { const x = await box(); return [Math.round(x.x + x.w), Math.round(x.y + x.h)]; }).toEqual([1272, 792]);
+  expect(narrow.x + narrow.w).toBeLessThanOrEqual(700);
 
   // Without dragging: the arrow keys, the menu, and back to its usual place.
   await inBar(page, `(r) => r.querySelector('[data-k="move"]').focus()`);

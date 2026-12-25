@@ -18,7 +18,7 @@ import { absoluteCssUrls } from "./serialize";
 import { injectFidelity, watchSessionScripts } from "./session-scripts";
 import { openSettings } from "./open-settings";
 import { getSettings } from "./settings";
-import { blockedReason, configureSession, handleSessionMessage, onSessionTabLoaded, readSession, notSaved, recordCapture, uploadCapture, uploadTarget, moveToTab } from "./session";
+import { blockedReason, configureSession, dropSession, handleSessionMessage, onSessionTabLoaded, readSession, notSaved, recordCapture, uploadCapture, uploadTarget, moveToTab } from "./session";
 import { originsWithoutAccess } from "./siteAccess";
 
 const sessionTab = async () => (await get<Session>("session"))?.tabId;
@@ -154,7 +154,7 @@ async function save(raw: RawCapture, tabId: number): Promise<CaptureResult> {
       note("Screen recaptured", { ...facts, ms: Date.now() - started, edits: `${up.recaptured.carried} of ${up.recaptured.total}` });
       return { ok: true, missingAssets: missing, needAccess, session: up.session ?? undefined, recaptured: up.recaptured };
     }
-    const after = await recordCapture(up.r, raw);
+    const after = await recordCapture(session, up.r, raw);
     log.add("saved", { count: up.r.count });
     note("Screen captured", { ...facts, ms: Date.now() - started });
     return { ok: true, count: up.r.count, missingAssets: missing, needAccess, session: after ?? undefined };
@@ -238,7 +238,7 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
   void forgetTab(tabId);
   if (await returnFromPopup(tabId)) return; // a popup the app opened closed: back to its opener
   const session = await get<Session>("session");
-  if (session?.tabId === tabId) (note("The captured tab was closed"), await chrome.storage.local.remove("session"));
+  if (session?.tabId === tabId) (note("The captured tab was closed"), await dropSession(session));
 });
 
 chrome.commands.onCommand.addListener(async (command, tab) => {

@@ -3,8 +3,9 @@
  * the captures taken so far, screenshots and thumbnails, resizing the
  * window, the organization's domain policy, site access, and ending (Finish or Cancel).
  *
- * The session lives in chrome.storage.local ("session"); every change goes through `mutate`, one at a time, so
- * captures saved in parallel don't overwrite each other's bookkeeping.
+ * The session lives in chrome.storage.local ("session"). Starting, changing and ending it happen one at a time
+ * (`inTurn`), and a change only applies to the session it was meant for (`mutate`): captures saved in parallel don't
+ * overwrite each other's bookkeeping, and one that's still being recorded can't bring back a session that has ended.
  */
 import { errorText, note } from "./activity-log";
 import { api, RefusedError, SignedOutError } from "./api";
@@ -38,18 +39,28 @@ export function normalize(s: Session | undefined | null): Session | null {
 export const readSession = async () => normalize(await get<Session>("session"));
 
 let queue: Promise<unknown> = Promise.resolve();
-/** Change the session (one change at a time). Returns the new session, or null when there's none. */
-function mutate(fn: (s: Session) => void | Promise<void>): Promise<Session | null> {
-  const run = queue.then(async () => {
-    const s = await readSession();
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const run = queue.then(work);
+  queue = run.catch(() => {});
+  return run;
+}
+/** The session running now, if it's still this one. */
+const still = async (of: Session) => {
+  const s = await readSession();
+  return s && s.startedAt === of.startedAt ? s : null;
+};
+/** Change this session. Returns it as it is now, or null when it has ended (also if another one has started since). */
+function mutate(of: Session, fn: (s: Session) => void | Promise<void>): Promise<Session | null> {
+  return inTurn(async () => {
+    const s = await still(of);
     if (!s) return null;
     await fn(s);
     await chrome.storage.local.set({ session: s });
     return s;
   });
-  queue = run.catch(() => {});
-  return run;
 }
+/** End this session, after any change that's under way. One that started since stays. */
+export const dropSession = (of: Session) => inTurn(async () => void ((await still(of)) && (await chrome.storage.local.remove("session"))));
 
 /** Tell the bar (the session changed somewhere else, e.g. a capture from Chrome's shortcut). */
 async function pushStatus(s: Session | null, tabId = s?.tabId) {
@@ -159,10 +170,12 @@ async function beginSession(opts: { tabId: number; collectionId: string; mode: C
     ...(items ? { recapture: { items, index: 0, done: [], skipped: [] } } : {}),
     startedAt: new Date().toISOString(),
   };
-  await chrome.storage.session.remove(["askedOrigins"]);
-  await clearThumbs();
-  await clearWaiting();
-  await chrome.storage.local.set({ session });
+  await inTurn(async () => {
+    await chrome.storage.session.remove(["askedOrigins"]);
+    await clearThumbs();
+    await clearWaiting();
+    await chrome.storage.local.set({ session });
+  });
   note("Capture session started", { mode: opts.mode, from: opts.fromPage ? "Carmia" : "popup", site: opts.navigateTo ? originOf(opts.navigateTo) : undefined, recapturing: items?.length, policy: policy ? "yes" : undefined });
   // Page patches and header rules must be in place before the app's next page load.
   await syncSessionScripts();
@@ -217,9 +230,9 @@ export function uploadTarget(s: Session): { path: string; item: RecaptureItem | 
 }
 
 /** A recapture was saved: move on to the next screen (and its size). */
-async function recordRecapture(item: RecaptureItem, a: RecaptureAnswer): Promise<{ session: Session | null; recaptured: NonNullable<CaptureResult["recaptured"]> }> {
+async function recordRecapture(of: Session, item: RecaptureItem, a: RecaptureAnswer): Promise<{ session: Session | null; recaptured: NonNullable<CaptureResult["recaptured"]> }> {
   const recaptured = { position: item.position, carried: a.edits.carried, total: a.edits.total, lost: a.edits.lost.length };
-  const session = await mutate((s) => {
+  const session = await mutate(of, (s) => {
     const r = s.recapture;
     if (!r || r.items[r.index]?.id !== item.id) return;
     r.done = [...r.done.filter((d) => d.id !== item.id), { id: item.id, ...recaptured }];
@@ -238,10 +251,13 @@ type NewCapture = { id: string; position: number; count: number; kind?: "web" | 
  */
 export async function notSaved(e: unknown, s: Session, sent: WaitingCapture | null, otherwise: string) {
   if (sent && !s.recapture && e instanceof RefusedError && e.status === 404) {
-    const waiting = await keepWaiting(sent).catch(() => 0);
+    let waiting = 0;
+    const session = await mutate(s, async (x) => {
+      waiting = await keepWaiting(sent).catch(() => 0);
+      if (waiting) x.gone = { ...x.gone, waiting };
+    });
     if (waiting) {
       note("The collection was deleted in Carmia; the capture is kept", { waiting }, "warn");
-      const session = await mutate((x) => void (x.gone = { ...x.gone, waiting }));
       return { ok: false, gone: true, session: session ?? undefined };
     }
   }
@@ -258,7 +274,7 @@ async function moveToCollection(conn: Connection, s: Session, id: string | null)
     }
     const col = await api<CollectionInfo>(conn, `/api/captures/collections/${encodeURIComponent(id)}`);
     // The old collection's captures went with it, so the session's list starts again.
-    await mutate((x) => {
+    await mutate(s, (x) => {
       Object.assign(x, { collectionId: col.id, collectionName: col.name, count: col.count, collectionViewport: col.viewport, captures: [] });
       if (x.gone) x.gone.to = col.id;
     });
@@ -268,13 +284,13 @@ async function moveToCollection(conn: Connection, s: Session, id: string | null)
       const c = await readWaiting(key);
       if (c) {
         const r = await api<NewCapture>(conn, `/api/captures/collections/${col.id}/captures`, { method: "POST", headers: c.headers, body: c.body });
-        await recordCapture(r, c.shown);
+        await recordCapture(s, r, c.shown);
         saved++;
       }
       await dropWaiting(key);
-      await mutate((x) => void (x.gone &&= { ...x.gone, waiting: Math.max(0, x.gone.waiting - 1) }));
+      await mutate(s, (x) => void (x.gone &&= { ...x.gone, waiting: Math.max(0, x.gone.waiting - 1) }));
     }
-    const session = await mutate((x) => void delete x.gone);
+    const session = await mutate(s, (x) => void delete x.gone);
     note("Went on in another collection", { saved });
     return { ok: true, saved, session };
   } catch (e) {
@@ -288,15 +304,15 @@ export async function uploadCapture(conn: Connection, s: Session, init: RequestI
   if ("error" in t) throw new Error(t.error);
   if (!t.item) return { kind: "new" as const, r: await api<NewCapture>(conn, t.path, init) };
   const a = await api<RecaptureAnswer>(conn, t.path, init);
-  return { kind: "recapture" as const, ...(await recordRecapture(t.item, a)) };
+  return { kind: "recapture" as const, ...(await recordRecapture(s, t.item, a)) };
 }
 
 /** Why this page can't be captured under the organization's policy, or null. */
 export const blockedReason = (s: Session, url: string) => captureBlockedReason(url, s.policy);
 
-/** A capture was saved: add it to the session's list. */
-export async function recordCapture(r: { id: string; position: number; count: number; kind?: "web" | "image"; clicked?: string | null }, raw: { ref?: string; url: string; title: string }) {
-  return mutate((s) => {
+/** A capture was saved: add it to its session's list. */
+export async function recordCapture(of: Session, r: { id: string; position: number; count: number; kind?: "web" | "image"; clicked?: string | null }, raw: { ref?: string; url: string; title: string }) {
+  return mutate(of, (s) => {
     s.count = r.count;
     s.captures.push({ id: r.id, ref: raw.ref ?? r.id, position: r.position, kind: r.kind ?? "web", title: raw.title, url: raw.url, clicked: r.clicked ?? null } satisfies SessionCapture);
   });
@@ -363,8 +379,8 @@ async function keepPictures(ref: string, png: string) {
 }
 
 /** Picture of the visible tab, for a thumbnail (and, for a screenshot, kept to be saved). */
-async function grab(tabId: number, ref: string, full: boolean): Promise<{ ok: boolean; error?: string; needAccess?: boolean }> {
-  const tab = await chrome.tabs.get(tabId);
+async function grab(s: Session, ref: string, full: boolean): Promise<{ ok: boolean; error?: string; needAccess?: boolean }> {
+  const tab = await chrome.tabs.get(s.tabId);
   try {
     const png = await grabVisible(tab.windowId);
     if (full) grabs.set(ref, png);
@@ -374,7 +390,7 @@ async function grab(tabId: number, ref: string, full: boolean): Promise<{ ok: bo
     const msg = e instanceof Error ? e.message : String(e);
     if (!full) note("No thumbnail: Chrome didn't allow a picture of the tab", { error: errorText(e) }, "warn");
     const needAccess = /all_urls|activeTab|permission/i.test(msg);
-    if (!full) await mutate((s) => void (s.thumbs = false));
+    if (!full) await mutate(s, (x) => void (x.thumbs = false));
     return { ok: false, needAccess, error: needAccess ? "Screenshots need access to all sites. Chrome only lets an extension take pictures of a tab with that access." : `Unable to take a screenshot (${msg.slice(0, 120)}).` };
   }
 }
@@ -405,7 +421,7 @@ async function saveScreenshot(m: Extract<SessionMessage, { type: "save-screensho
     sent = { body: init.body as string, headers: init.headers as Record<string, string>, shown: { ref: m.ref, url: m.url, title: m.title } };
     const up = await uploadCapture(conn, s, init);
     if (up.kind === "recapture") return { ok: true, session: up.session ?? undefined, recaptured: up.recaptured };
-    const session = await recordCapture({ ...up.r, kind: "image" }, { ref: m.ref, url: m.url, title: m.title });
+    const session = await recordCapture(s, { ...up.r, kind: "image" }, { ref: m.ref, url: m.url, title: m.title });
     note("Screenshot captured", { site: originOf(m.url), kb: Math.round(buf.byteLength / 1024) });
     return { ok: true, count: up.r.count, session };
   } catch (e) {
@@ -452,7 +468,7 @@ export async function moveToTab(tabId: number): Promise<{ ok: boolean; error?: s
     await pushStatus(null, from);
     await badge(from, false);
     await rememberTab(from, tabId); // closing the new tab comes back here
-    await mutate((x) => void (x.tabId = tabId));
+    await mutate(s, (x) => void (x.tabId = tabId));
     note("Moved to another tab", { site: originOf(tab.url) });
   }
   await showTab(tabId);
@@ -463,7 +479,7 @@ export async function moveToTab(tabId: number): Promise<{ ok: boolean; error?: s
 /* ----------------------------------------------------------------------------- ending */
 
 async function end(s: Session, opts: { toCollection: boolean }) {
-  await chrome.storage.local.remove("session");
+  await dropSession(s);
   await clearThumbs();
   await clearWaiting();
   await badge(s.tabId, false);
@@ -520,14 +536,14 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
 
   switch (msg.type) {
     case "set-click-to-capture":
-      return mutate((x) => void (x.mode = msg.on ? "click" : "manual"));
+      return mutate(s, (x) => void (x.mode = msg.on ? "click" : "manual"));
     case "set-mode":
-      return mutate((x) => {
+      return mutate(s, (x) => {
         x.mode = msg.mode;
         x.paused = false;
       });
     case "recapture-skip": {
-      const after = await mutate((x) => {
+      const after = await mutate(s, (x) => {
         const r = x.recapture;
         const item = r?.items[r.index];
         if (!r || !item) return;
@@ -554,9 +570,9 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
       await showTab(s.tabId);
       return { ok: true };
     case "pause":
-      return mutate((x) => void (x.paused = msg.paused));
+      return mutate(s, (x) => void (x.paused = msg.paused));
     case "grab":
-      return grab(s.tabId, msg.ref, msg.full);
+      return grab(s, msg.ref, msg.full);
     case "save-screenshot":
       return saveScreenshot(msg, s);
     case "thumbs": {
@@ -584,7 +600,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
       } catch (e) {
         return fail(e instanceof Error ? e.message : "That capture wasn't deleted.");
       }
-      return mutate(async (x) => {
+      return mutate(s, async (x) => {
         const gone = x.captures.find((c) => c.id === msg.id);
         x.captures = x.captures.filter((c) => c.id !== msg.id);
         // Screens after it moved up one.
@@ -611,7 +627,7 @@ export async function handleSessionMessage(m: { type: string }, sender: Sender):
     case "resize":
       return resize(s.tabId, msg);
     case "session-flag":
-      return mutate((x) => {
+      return mutate(s, (x) => {
         if (msg.flag === "resizeOffered") x.resizeOffered = true;
         else if (msg.flag === "hintDismissed") x.hintDismissed = true;
         else if (msg.flag === "dismissed" && msg.value) x.dismissed = [...new Set([...(x.dismissed ?? []), msg.value])];
