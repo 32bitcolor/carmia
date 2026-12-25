@@ -9,7 +9,7 @@ import { hasMarkup, plainWords } from "@carmia/schema/text-style";
 import { useEffect, useRef, useState } from "react";
 import { withoutPastedLanguages } from "@/lib/pasted-languages";
 import { FormatToolbar, type Panel } from "./FormatToolbar";
-import { onItemKey, takeCaret, type ItemKeys } from "./item-keys";
+import { awaitsCaret, onItemKey, takeCaret, type ItemKeys } from "./item-keys";
 import { PhraseLanguage } from "./phrase-language";
 import { useRichRefs } from "./rich-refs";
 import { InlineMath, Letters, LinkOpensIn, Paragraphs, stored, Subscript, Superscript, withoutPastedLook } from "./text-format";
@@ -64,8 +64,10 @@ export function RichField({ html: given, onChange, className, placeholder, compa
   const [panel, setPanel] = useState<Panel>(null);
   const bar = useBarHost();
   const keys = useRef<{ editor?: Editor; item?: ItemKeys }>({});
+  const itemAt = (item as ItemKeys | undefined)?.at;
   const editor = useEditor({
-    immediatelyRender: false,
+    // An item just started with Enter is ready for the very next key. Never so on the server, where nothing is typed.
+    immediatelyRender: awaitsCaret(itemAt),
     extensions: [
       StarterKit.configure({
         heading: inline ? false : { levels: [2, 3, 4, 5] },
@@ -117,7 +119,6 @@ export function RichField({ html: given, onChange, className, placeholder, compa
     if (editor.isFocused) editor.commands.setTextSelection({ from: Math.min(from, editor.state.doc.content.size), to: Math.min(to, editor.state.doc.content.size) });
   }, [html, editor]);
 
-  const itemAt = (item as ItemKeys | undefined)?.at;
   useEffect(() => {
     keys.current = { editor: editor ?? undefined, item: item as ItemKeys | undefined };
   });

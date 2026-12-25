@@ -122,3 +122,19 @@ test("an interactive video's next question lands inside the video, and one past 
   await at.fill("0:35");
   await expect(page.getByText("The video ends at 0:06. Learners get this question when it's over.")).toBeVisible();
 });
+
+test("typed faster than the page redraws, every letter still lands in its own item", async ({ page }) => {
+  const list = await newCourse(page, "List");
+  const items = list.getByRole("textbox", { name: /^Item \d+$/ });
+  await items.last().click();
+  await page.waitForTimeout(150);
+  await page.keyboard.press("Control+a");
+  // Every key is sent at once, none waiting for the page to answer the one before.
+  const burst = (keys: string[]) => Promise.all(keys.map((k) => page.keyboard.press(k)));
+  const lines = ["Lights", "Alarm", "Doors", "Keys", "Safe", "Blinds", "Till", "Heating"];
+  await burst([...lines.join("\n")].map((c) => (c === "\n" ? "Enter" : c)));
+  await expect.poll(async () => (await words(page)).slice(2)).toEqual(lines);
+  // An empty item taken away: the next letters go on at the end of the line above.
+  await burst(["Enter", "Backspace", "!", "?"]);
+  await expect.poll(async () => (await words(page)).slice(2)).toEqual([...lines.slice(0, -1), "Heating!?"]);
+});

@@ -52,12 +52,17 @@ export function itemKeys(doc: Y.Doc, blockId: string, field: Path, above: string
   };
 }
 
+/** True while a split or join is waiting for this field to appear. */
+export const awaitsCaret = (at: string | undefined) => at !== undefined && next?.at === at;
+
 /** Puts the caret in this field if a split or join is waiting for it. */
 export function takeCaret(editor: Editor, at: string, html: string) {
   if (next?.at !== at || next.html !== html) return;
   const { fromEnd } = next;
   next = null;
   editor.commands.focus(fromEnd === undefined ? "start" : editor.state.doc.content.size - fromEnd);
+  // That waits for the next frame, and a letter typed before then would be lost or land in the item left behind.
+  editor.view.focus();
 }
 
 /** The key's work, true when it's done. */
