@@ -21,7 +21,7 @@ test("every page has a policy of its own, and works under it", async ({ page }) 
   const broken: string[] = [];
   page.on("pageerror", (e) => broken.push(`${page.url()}: ${e.message}`));
   const nonces = new Set<string>();
-  const visit = async (path: string, status = 200) => {
+  const visit = async (path: string, status = 200, fixed = false) => {
     const r = (await page.goto(path))!;
     expect(r.status(), path).toBe(status);
     const policy = r.headers()["content-security-policy"] ?? "";
@@ -32,7 +32,9 @@ test("every page has a policy of its own, and works under it", async ({ page }) 
     expect(nonce, path).toBeTruthy();
     expect(nonces.has(nonce!), `${path} has a nonce of its own`).toBe(false);
     nonces.add(nonce!);
-    expect(r.headers()["cache-control"], path).toMatch(/no-store.*no-transform/); // proxies leave the page alone
+    // Proxies leave the page alone. Next.js sets this itself on the fixed not-found page, which has no address to rewrite.
+    if (fixed) expect(await r.text(), path).not.toMatch(/[\w.]+@[\w-]+\.\w/);
+    else expect(r.headers()["cache-control"], path).toMatch(/no-store.*no-transform/);
     // Every script the page came with may run.
     expect(await page.evaluate(() => [...document.scripts].filter((s) => (!s.type || /javascript|module/.test(s.type)) && !s.nonce && !s.src).length), path).toBe(0);
     await page.waitForLoadState("networkidle");
@@ -40,7 +42,7 @@ test("every page has a policy of its own, and works under it", async ({ page }) 
   for (const p of ["/login", "/forgot", "/join", "/help", "/help/two-factor"]) await visit(p);
   await visit("/help/no-such-article", 404);
   await signIn(page);
-  await visit("/no-such-page", 404);
+  await visit("/no-such-page", 404, true);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await page.getByRole("link", { name: "Go to your courses" }).click();
   await page.waitForURL("/");
@@ -63,25 +65,19 @@ test("script that got into a page doesn't run", async ({ page }) => {
     div.innerHTML = `<img src="/none.png" onerror="__ran.push('handler')"><a id="js" href="javascript:void(__ran.push('address'))">x</a><iframe srcdoc="<script>parent.__ran.push('frame')</` + `script>"></iframe><object data="data:text/html,<script>1</` + `script>"></object>`;
     document.body.append(div);
     document.getElementById("js")!.click();
-    // As a parser would meet them: a script with no nonce, or a made-up one, of our own or from an upload.
-    for (const [text, nonce] of [["__ran.push('inline')", ""], ["__ran.push('guess')", "guess"]] as const) {
-      const s = document.createElement("script");
-      s.setAttribute("nonce", nonce);
-      s.text = text;
-      document.body.append(s);
-    }
     await new Promise((r) => setTimeout(r, 1000));
     return w.__ran;
   });
   expect(ran).toEqual([]);
-  expect(stopped.length).toBeGreaterThanOrEqual(4);
+  // Each of them was stopped by the policy, not just never tried.
+  expect(stopped.length).toBeGreaterThanOrEqual(3);
 });
 
-test("a script written into the page by a parser can't load from an upload", async ({ page }) => {
+test("a script written into the page's HTML doesn't run: inline, with a made-up nonce, or from an upload", async ({ page }) => {
   // The same page, with the kind of markup an injection would add.
   await page.route("**/login", async (route) => {
     const r = await route.fetch();
-    await route.fulfill({ response: r, body: (await r.text()).replace("</body>", '<script src="/storyline/x/evil.js"></script><script>window.__ran = "inline"</script></body>') });
+    await route.fulfill({ response: r, body: (await r.text()).replace("</body>", '<script src="/storyline/x/evil.js"></script><script>window.__ran = "inline"</script><script nonce="guess">window.__ran = "guess"</script></body>') });
   });
   let asked = false;
   await page.route("**/evil.js", (r) => ((asked = true), r.fulfill({ contentType: "text/javascript", body: 'window.__ran = "upload"' })));
