@@ -5,18 +5,26 @@ import { requireOwner } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 export const metadata = { title: "Courses · Admin" };
+const PAGE = 50;
 
-export default async function CoursesAdmin({ searchParams }: { searchParams: Promise<{ q?: string; owner?: string }> }) {
+export default async function CoursesAdmin({ searchParams }: { searchParams: Promise<{ q?: string; owner?: string; page?: string }> }) {
   const user = await requireOwner();
-  const { q = "", owner = "" } = await searchParams;
+  const { q = "", owner = "", page = "1" } = await searchParams;
+  const where = { deletedAt: null, ...(q && { title: { contains: q, mode: "insensitive" as const } }), ...(owner && { ownerId: owner }) };
+  const total = await prisma.course.count({ where });
+  // Deleting the last course on the last page leaves you on the one before it.
+  const p = Math.min(Math.max(1, Math.floor(Number(page)) || 1), Math.max(1, Math.ceil(total / PAGE)));
   const [courses, members] = await Promise.all([
     prisma.course.findMany({
-      where: { deletedAt: null, ...(q && { title: { contains: q, mode: "insensitive" } }), ...(owner && { ownerId: owner }) },
-      orderBy: { updatedAt: "desc" },
+      where,
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      take: PAGE,
+      skip: (p - 1) * PAGE,
       select: { id: true, title: true, updatedAt: true, createdAt: true, owner: { select: { id: true, name: true, disabledAt: true, memberships: { where: { orgId: user.orgId }, select: { disabledAt: true } } } }, _count: { select: { reviewLinks: true, comments: true } } },
     }),
     prisma.user.findMany({ where: { disabledAt: null, memberships: { some: { orgId: user.orgId, disabledAt: null } } }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }),
   ]);
+  const to = (n: number) => `?${new URLSearchParams({ ...(q && { q }), ...(owner && { owner }), page: String(n) })}`;
   return (
     <AdminShell user={user} active="courses" title="Courses" intro="Every course in this Carmia, whoever owns it. Transfer ownership when someone moves on.">
       <form className="flex flex-wrap items-end gap-2" role="search">
@@ -79,6 +87,24 @@ export default async function CoursesAdmin({ searchParams }: { searchParams: Pro
           </tbody>
         </table>
       </div>
+      <nav aria-label="Pages" className="flex items-center justify-between text-sm text-ink-2">
+        <span>
+          {total > PAGE && `${(p - 1) * PAGE + 1}–${(p - 1) * PAGE + courses.length} of `}
+          {total} course{total === 1 ? "" : "s"}
+        </span>
+        <span className="flex gap-1">
+          {p > 1 && (
+            <Link className="btn-ghost h-8 border border-line px-2.5" href={to(p - 1)}>
+              Newer
+            </Link>
+          )}
+          {p * PAGE < total && (
+            <Link className="btn-ghost h-8 border border-line px-2.5" href={to(p + 1)}>
+              Older
+            </Link>
+          )}
+        </span>
+      </nav>
     </AdminShell>
   );
 }

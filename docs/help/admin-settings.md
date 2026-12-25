@@ -60,7 +60,7 @@ Every notification appears in each person's **Notifications** in the sidebar. Th
 
 ## Courses
 
-**Admin → Courses** lists every course, with its owner, last edit, review links and comments. Filter by title or owner, open a course, **transfer** it to another member, or **delete** it (type the title to confirm). This deletes the course for good, with its review links and comments, and can't be undone. To delete a course recoverably, its owner uses **Delete…** on the Courses page instead, which keeps it on the **Deleted** tab for 30 days.
+**Admin → Courses** lists every course, 50 to a page, with its owner, last edit, review links and comments. Filter by title or owner, open a course, **transfer** it to another member, or **delete** it (type the title to confirm). This deletes the course for good, with its review links and comments, and can't be undone. To delete a course recoverably, its owner uses **Delete…** on the Courses page instead, which keeps it on the **Deleted** tab for 30 days.
 
 ## AI access
 
