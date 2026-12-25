@@ -62,6 +62,12 @@ function sample(schema, known) {
 }
 
 const ownerPage = await signIn(process.env.STUDIO_EMAIL ?? "owner@courseforge.local", process.env.STUDIO_PASSWORD ?? "dev-password-123");
+await ownerPage.goto(base + "/admin/members");
+if (!/localhost|127\.0\.0\.1/.test(base) && !(await ownerPage.locator("#m-name").count())) {
+  console.log("- skipped: local only (it adds two members, and the test account here is not an owner)");
+  await browser.close();
+  process.exit(0);
+}
 const people = {};
 for (const role of ["EDITOR", "VIEWER"]) {
   await ownerPage.goto(base + "/admin/members");
