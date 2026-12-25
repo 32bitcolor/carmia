@@ -4,7 +4,7 @@ import type { BlockOf } from "@carmia/schema";
 import { motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowUp, ArrowUpDown, Table2 } from "lucide-react";
 import { useInView } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useEditing, useT, type BlockProps, Said, WithTableTools } from "./core.tsx";
 
 /* ------------------------------------------------------------------ table */
@@ -95,7 +95,40 @@ export function TableBlock({ block }: BlockProps<BlockOf<"table">>) {
 
 /* ------------------------------------------------------------------ chart */
 
-const W = 640;
+/** The widest a chart is drawn; past this it scales up with its column. */
+const FULL = 640;
+/** Below this a bar chart puts each label above its bars, so the bars keep the width. */
+const NARROW = 440;
+
+/**
+ * The width to draw a chart at, in real pixels up to FULL. A drawing that only
+ * scaled down would shrink its words with it: 12px labels were under 7px on a phone.
+ */
+function useDrawWidth(ref: React.RefObject<HTMLElement | null>) {
+  const [width, setWidth] = useState(FULL);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => el.clientWidth && setWidth(Math.round(Math.min(FULL, Math.max(240, el.clientWidth))));
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [ref]);
+  return width;
+}
+/** About how wide a label is drawn (13px text; full-width scripts take a whole em). */
+const textWidth = (s: string) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2e80 ? 13 : 7), 0);
+const shorten = (s: string, width: number) => {
+  if (textWidth(s) <= width) return s;
+  let out = "";
+  for (const ch of s) {
+    if (textWidth(out + ch) > width - 9) break;
+    out += ch;
+  }
+  return `${out.trimEnd()}…`;
+};
+
 /** Round a maximum up to a "nice" axis end (1, 2, 2.5, 5 × 10ⁿ). */
 function niceMax(v: number) {
   if (v <= 0) return 1;
@@ -141,6 +174,8 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
   const sliceColor = (i: number) => colors?.[i] || `var(--cf-series-${(i % 6) + 1})`;
   const { tokens, reduced } = useMotionTokens();
   const ref = useRef<HTMLDivElement>(null);
+  const plot = useRef<HTMLDivElement>(null);
+  const W = useDrawWidth(plot);
   const inView = useInView(ref, { once: true, amount: 0.35 });
   const show = inView || editing || reduced;
   const kind = block.variant;
@@ -216,14 +251,18 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
       </div>
     );
   } else if (kind === "bar") {
-    const rowH = 18 * series.length + 22;
+    const narrow = W < NARROW;
+    const head = narrow ? 20 : 0;
+    const rowH = 18 * series.length + 22 + head;
     const H = labels.length * rowH + 30;
-    const left = 120;
+    const left = narrow ? 8 : 120;
+    // Fewer numbers under the axis when five would run into each other.
+    const marks = Math.max(...ticks.map((v) => textWidth(fmt(v, unit)))) + 8 > (W - left - 60) / 4 ? ticks.filter((_, i) => i % 2 === 0) : ticks;
     const x = (v: number) => (Math.max(0, v) / max) * (W - left - 60);
     chart = (
       <svg viewBox={`0 ${-over} ${W} ${H + over + (flat ? 22 : 0)}`} aria-hidden className="cf-chart__svg">
         {axisNames(H, left)}
-        {ticks.map((t) => (
+        {marks.map((t) => (
           <g key={t}>
             <line x1={left + x(t)} x2={left + x(t)} y1={0} y2={H - 24} className="cf-chart__grid" />
             <text x={left + x(t)} y={H - 6} textAnchor="middle" className="cf-chart__tick">
@@ -233,14 +272,14 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
         ))}
         {labels.map((l, i) => (
           <g key={l + i} transform={`translate(0 ${i * rowH + 8})`}>
-            <text x={left - 10} y={(18 * series.length) / 2 + 4} textAnchor="end" className="cf-chart__label">
-              {l}
+            <text x={narrow ? left : left - 10} y={narrow ? 10 : (18 * series.length) / 2 + 4} textAnchor={narrow ? "start" : "end"} className="cf-chart__label">
+              {narrow ? shorten(l, W - left) : l}
             </text>
             {series.map((s, j) => (
               <g key={s.id}>
                 <motion.rect
                   x={left}
-                  y={j * 18}
+                  y={head + j * 18}
                   height={14}
                   rx={3}
                   width={x(s.values[i] ?? 0)}
@@ -249,7 +288,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
                   animate={show ? { scaleX: 1 } : undefined}
                   transition={{ duration: dur, ease, delay: reduced ? 0 : i * 0.06 + j * 0.04 }}
                 />
-                <motion.text x={left + x(s.values[i] ?? 0) + 6} y={j * 18 + 11} className="cf-chart__value" initial={{ opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ delay: reduced ? 0 : dur * 0.7 + i * 0.06 }}>
+                <motion.text x={left + x(s.values[i] ?? 0) + 6} y={head + j * 18 + 11} className="cf-chart__value" initial={{ opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ delay: reduced ? 0 : dur * 0.7 + i * 0.06 }}>
                   {fmt(s.values[i] ?? 0, unit)}
                 </motion.text>
               </g>
@@ -259,13 +298,18 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
       </svg>
     );
   } else {
-    const H = 300;
     const top = 16;
-    const bottom = 34;
-    const left = 52;
+    const tickW = Math.max(...ticks.map((v) => textWidth(fmt(v, unit)))) + 12;
+    const left = Math.max(W < NARROW ? 28 : 52, tickW);
     const plotW = W - left - 12;
-    const y = (v: number) => top + (1 - Math.max(0, v) / max) * (H - top - bottom);
     const band = plotW / labels.length;
+    // Names too long for their column are tilted, and cut only where the drawing itself ends.
+    const longest = Math.max(...labels.map(textWidth));
+    const tilted = longest > band - 4;
+    const room = Math.min(longest, Math.max(70, (left + band / 2 + 12) / Math.cos(Math.PI / 4)));
+    const bottom = tilted ? 26 + Math.ceil(room * Math.sin(Math.PI / 4)) : 34;
+    const H = 266 + bottom;
+    const y = (v: number) => top + (1 - Math.max(0, v) / max) * (H - top - bottom);
     chart = (
       <svg viewBox={`0 ${-over} ${W} ${H + over + (flat ? 22 : 0)}`} aria-hidden className="cf-chart__svg">
         {axisNames(H, left)}
@@ -278,9 +322,15 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
           </g>
         ))}
         {labels.map((l, i) => (
-          <text key={l + i} x={left + band * i + band / 2} y={H - 12} textAnchor="middle" className="cf-chart__label">
-            {l}
-          </text>
+          tilted ? (
+            <text key={l + i} transform={`translate(${left + band * i + band / 2 + 4} ${H - bottom + 16}) rotate(-45)`} textAnchor="end" className="cf-chart__label">
+              {shorten(l, room)}
+            </text>
+          ) : (
+            <text key={l + i} x={left + band * i + band / 2} y={H - 12} textAnchor="middle" className="cf-chart__label">
+              {l}
+            </text>
+          )
         ))}
         {kind === "column"
           ? labels.map((l, i) => {
@@ -302,7 +352,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
                       animate={show ? { scaleY: 1 } : undefined}
                       transition={{ duration: dur, ease, delay: reduced ? 0 : i * 0.06 + j * 0.04 }}
                     />
-                    {series.length === 1 && (
+                    {series.length === 1 && textWidth(fmt(v, unit)) <= band && (
                       <motion.text x={bx + bw / 2} y={y(v) - 6} textAnchor="middle" className="cf-chart__value" initial={{ opacity: 0 }} animate={show ? { opacity: 1 } : undefined} transition={{ delay: reduced ? 0 : dur * 0.7 + i * 0.06 }}>
                         {fmt(v, unit)}
                       </motion.text>
@@ -339,7 +389,7 @@ export function ChartBlock({ block }: BlockProps<BlockOf<"chart">>) {
           ) : (
             <Txt format as="figcaption" className="cf-chart__title" value={title} field={["content", "title"]} placeholder="Chart title" />
           ))}
-        <div role="img" aria-label={desc}>
+        <div role="img" aria-label={desc} ref={plot}>
           {chart}
         </div>
         {series.length > 1 && kind !== "donut" && kind !== "pie" && (

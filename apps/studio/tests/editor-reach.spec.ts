@@ -209,3 +209,16 @@ test("a new quiz's questions are in view, with room for an introduction", async 
   await expect(page.locator(".ed-block")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Add block" })).toBeVisible();
 });
+
+test("scrollytelling steps have room to write in, with their pictures above them", async ({ page }) => {
+  await newCourse(page);
+  const block = await add(page, "Scrollytelling");
+  for (const variant of ["side", "overlay"]) {
+    if (variant === "overlay") await page.getByRole("button", { name: /^Overlay/ }).or(page.getByRole("radio", { name: /^Overlay/ })).first().click();
+    await expect(block.locator(".cf-scrolly")).toHaveAttribute("data-variant", variant);
+    const step = block.locator(".cf-scrolly__step").first();
+    const [picture, words, all] = [await box(step.locator(".cf-scrolly__inline")), await box(step.locator(".cf-scrolly__card")), await box(block.locator(".cf-scrolly__steps"))];
+    expect(picture.y + picture.height).toBeLessThanOrEqual(words.y);
+    expect(words.width).toBeGreaterThan(Math.min(400, all.width * 0.6));
+  }
+});
