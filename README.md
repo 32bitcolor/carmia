@@ -35,9 +35,9 @@
 
 ## Why Carmia
 
-Block-based authoring tools like Articulate Rise are fast, but they're closed, expensive and hard to customize, and their AI can only draft outlines. Carmia is:
+Most popular course authoring tools, such as Articulate Rise, Adobe Captivate and iSpring Suite, are paid subscriptions with closed code. Carmia is free and open source, and you run it on your own server, so there are no per-author fees and your courses and data stay with you. It is:
 
-1. **Agent-native.** A full MCP server (more than 150 tools) means AI assistants can create, edit, style, brand, check and publish real courses, not just suggest text. Their edits appear live in the editor.
+1. **Agent-native.** A full MCP server (more than 150 tools) means AI assistants can create, edit, style, brand, check and publish whole courses. Their edits appear live in the editor, where you can change anything they do.
 2. **Visually superior.** A token-driven design system, a contrast solver that makes unreadable color combinations impossible, and a motion system with per-block choreography.
 3. **Brand-first.** Import a brand from a website, a design-token file or a Claude/ChatGPT design-skill package. Lock it, and every course stays on brand.
 4. **Yours.** Self-hosted with one command. Standard exports (SCORM 1.2 and 2004, xAPI, cmi5, web, PDF), LTI 1.3, public share links, and an importer that brings your Rise 360 courses with you.
