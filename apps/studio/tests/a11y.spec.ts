@@ -8,6 +8,7 @@ import { settled } from "./steady.ts";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function scan(page: Page, label: string, include?: string, exclude?: string) {
+  await expect(page).toHaveTitle(/./); // it can arrive after the page itself
   const r = await settled(() => {
     let b = new AxeBuilder({ page }).options({ rules: { "label-content-name-mismatch": { enabled: true } } }).withTags(TAGS);
     if (include) b = b.include(include);
