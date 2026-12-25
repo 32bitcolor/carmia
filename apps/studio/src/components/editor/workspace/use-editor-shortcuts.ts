@@ -48,6 +48,9 @@ export function useEditorShortcuts({
       if (mod && e.key.toLowerCase() === "y") return (e.preventDefault(), void undo?.redo());
       // Ctrl/Cmd+H (Ctrl/Cmd+Shift+F too): course-wide find and replace.
       if (mod && (e.key.toLowerCase() === "h" || (e.shiftKey && e.key.toLowerCase() === "f"))) return (e.preventDefault(), onFind());
+      // A key somebody already used isn't a block shortcut: Backspace that takes away an empty list item removes the
+      // field it was pressed in, and Safari no longer calls that a text field, so the whole block was deleted.
+      if (e.defaultPrevented) return;
       if (overlayOpen || readOnly || isTextTarget(e.target) || !actions || !lesson) return;
       if (managed) {
         if (e.key === "Escape") (e.preventDefault(), setManaged(null));

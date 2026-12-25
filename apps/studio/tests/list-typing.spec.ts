@@ -26,7 +26,7 @@ type Content = { items: { id: string; text: string }[] };
 const saved = async (page: Page) => {
   const id = page.url().split("/courses/")[1]!.split("?")[0]!;
   const c = (await (await page.request.get(`/api/courses/${id}/export?format=json`)).json()) as { lessons: { blocks: { content: Content }[] }[] };
-  return c.lessons[0]!.blocks[1]!.content.items;
+  return c.lessons[0]!.blocks[1]?.content.items ?? []; // not saved yet
 };
 const words = async (page: Page) => (await saved(page)).map((x) => x.text.replace(/<br\s*\/?>/g, "⏎").replace(/<[^>]+>/g, "").replace(/(?:\u00a0|&nbsp;)$/, ""));
 
@@ -121,6 +121,25 @@ test("an interactive video's next question lands inside the video, and one past 
   await expect(page.getByText(/The video ends at/)).toHaveCount(0);
   await at.fill("0:35");
   await expect(page.getByText("The video ends at 0:06. Learners get this question when it's over.")).toBeVisible();
+});
+
+test("Backspace in an empty item takes away that item, never the block", async ({ page }) => {
+  const list = await newCourse(page, "List");
+  const items = list.getByRole("textbox", { name: /^Item \d+$/ });
+  // The last item, then one in the middle.
+  for (const n of [2, 1]) {
+    await items.nth(n).click();
+    await page.waitForTimeout(150);
+    await page.keyboard.press("End", { delay: 50 });
+    await page.keyboard.press("Enter");
+    await expect(items).toHaveCount(4);
+    await page.waitForTimeout(150);
+    await page.keyboard.press("Backspace");
+    await page.waitForTimeout(300);
+    await expect(items).toHaveCount(3);
+    await expect(items.nth(n)).toBeFocused();
+  }
+  await expect(page.locator(".ed-block")).toHaveCount(2);
 });
 
 test("typed faster than the page redraws, every letter still lands in its own item", async ({ page }) => {
