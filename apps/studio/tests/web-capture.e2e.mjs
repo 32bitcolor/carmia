@@ -8,6 +8,7 @@
 // test loads copies of it with the access a person would have granted ("all sites", or just Carmia's).
 // Needs the studio on :3100 (STUDIO_URL) with the owner account, and `pnpm --filter @carmia/capture-extension build`.
 // Usage: node tests/web-capture.e2e.mjs [screenshot dir]
+import { answerData } from "./mcp-answer.mjs";
 import { chromium } from "@playwright/test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -199,7 +200,7 @@ await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp"), {
 const M = async (name, args = {}) => {
   const r = await client.callTool({ name, arguments: args });
   const text = r.content.map((c) => c.text ?? "").join("\n");
-  let data = null; try { data = JSON.parse(text.slice(text.search(/[{[]/))); } catch {}
+  const data = answerData(r.content);
   return { error: !!r.isError, text, data, content: r.content };
 };
 const tools = (await client.listTools()).tools.map((t) => t.name);

@@ -303,7 +303,10 @@ test("a link to a website opens in a new tab, a new window or the same tab", asy
   await expect(page.getByRole("dialog", { name: "Learner preview" })).toBeVisible();
   // Kept through a reload, bold on top of it, and undone in one step.
   await page.reload();
-  await page.locator(".ed-block .cf-rich-edit").last().locator("a").dblclick();
+  await expect(async () => {
+    await page.locator(".ed-block .cf-rich-edit").last().locator("a").dblclick();
+    await expect(bar).toBeVisible({ timeout: 2000 }); // the editor may still be starting
+  }).toPass();
   await bar.getByRole("button", { name: "Bold", exact: true }).click();
   await expect.poll(async () => (await saved()).body).toContain('data-open="same"');
   await link.click();

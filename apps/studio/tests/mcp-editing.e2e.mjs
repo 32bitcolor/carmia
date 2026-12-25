@@ -2,6 +2,7 @@
 // text for the whole course, glossary and phrases, quiz settings, fonts, the image library, and what each person may do
 // (an owner, an editor and a viewer). Everything it creates is deleted. Owner account needed (it adds two members).
 // Usage: node tests/mcp-editing.e2e.mjs
+import { answerData } from "./mcp-answer.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import sharp from "sharp";
@@ -40,8 +41,7 @@ async function connect(page, label) {
   const call = async (tool, args = {}) => {
     const r = await client.callTool({ name: tool, arguments: args });
     const text = r.content.filter((c) => c.type === "text").map((c) => c.text).join("\n");
-    let data = null;
-    try { data = JSON.parse(text.slice(text.search(/[{[]/))); } catch {}
+    const data = answerData(r.content);
     return { error: !!r.isError, text, data, picture: r.content.find((c) => c.type === "image") };
   };
   call.tools = async () => (await client.listTools()).tools;

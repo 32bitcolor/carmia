@@ -1,5 +1,6 @@
 // MCP folder / sharing / library tools (studio :3100, collab :3200). Creates its own
 // member, courses and folders (stamped) and deletes what it can. Usage: node tests/library-mcp.e2e.mjs
+import { answerData } from "./mcp-answer.mjs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { browserType } from "./browser.mjs";
@@ -28,8 +29,7 @@ async function mcp(page, label) {
   return async (name, args = {}) => {
     const r = await client.callTool({ name, arguments: args });
     const text = r.content.map((c) => c.text ?? "").join("\n");
-    const i = text.search(/[{[]/);
-    let data = null; try { data = JSON.parse(text.slice(i)); } catch {}
+    const data = answerData(r.content);
     return { error: !!r.isError, text, data };
   };
 }
