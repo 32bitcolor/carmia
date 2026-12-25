@@ -2,7 +2,8 @@
 
 import { MARKER_ICONS } from "@carmia/schema";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { nextTime } from "../next-time";
 import { ColorField } from "../../form-fields";
 import { OpensIn } from "../../OpensIn";
 import { ColorInput, FileInput, useAt } from "../extras";
@@ -302,11 +303,29 @@ const parse = (t: string) => {
   const m = t.trim().match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);
   return m ? Number(m[1] ?? 0) * 60 + Number(m[2]) : undefined;
 };
-/** A moment in the video, typed as m:ss. */
-function TimeInput({ label, value, onChange, hint }: { label: string; value?: number; onChange: (s: number) => void; hint?: string }) {
+/** How long an uploaded video is, once the browser knows; undefined until then. */
+function useVideoLength(src: string | undefined) {
+  const [known, setKnown] = useState<{ src: string; length: number } | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => Number.isFinite(v.duration) && setKnown({ src, length: v.duration });
+    v.src = src;
+    return () => {
+      v.onloadedmetadata = null;
+      v.removeAttribute("src");
+      v.load();
+    };
+  }, [src]);
+  return known?.src === src ? known?.length : undefined;
+}
+/** A moment in the video, typed as m:ss. `late` says what happens to one past the video's end. */
+function TimeInput({ label, value, onChange, late }: { label: string; value?: number; onChange: (s: number) => void; late?: { length?: number; note: string } }) {
   const [text, setText] = useState<string | null>(null);
+  const over = late?.length !== undefined && value !== undefined && value > late.length;
   return (
-    <Field label={label} hint={hint}>
+    <Field label={label} hint={over ? `The video ends at ${fmt(Math.floor(late.length!))}. ${late.note}` : undefined}>
       <input
         aria-label={label}
         className={`${inputCls} tabular-nums ${text !== null && parse(text) === undefined ? "border-red-400" : ""}`}
@@ -334,6 +353,7 @@ export function InteractiveVideoPanel() {
   const [title, setTitle] = useField<string>("title");
   const [transcript, setTranscript] = useField<string | undefined>("transcript");
   const [skip, setSkip] = useField<boolean>("preventSkip");
+  const length = useVideoLength((block.content as { src?: string }).src);
   return (
     <>
       <Section>
@@ -342,10 +362,10 @@ export function InteractiveVideoPanel() {
         <ImagePicker label="Cover picture" path={["content", "poster"]} optional />
       </Section>
       <Section title="Chapters" count={c.chapters.length}>
-        <ItemList<Chapter> label="Chapters" field="chapters" noun="chapter" max={30} make={(p) => ({ id: newId(), time: (p?.time ?? -30) + 30, title: "" })} describe={(x) => ({ title: x.title, subtitle: fmt(x.time) })}>
+        <ItemList<Chapter> label="Chapters" field="chapters" noun="chapter" max={30} make={(p) => ({ id: newId(), time: p ? nextTime(p.time, 30, length) : 0, title: "" })} describe={(x) => ({ title: x.title, subtitle: fmt(x.time) })}>
           {(x, _i, path) => (
             <div className="grid grid-cols-[1fr_2fr] gap-2">
-              <TimeInput label="Starts at" value={x.time} onChange={(s) => ops.set([...path, "time"], s)} />
+              <TimeInput label="Starts at" late={{ length, note: "This chapter is never reached." }} value={x.time} onChange={(s) => ops.set([...path, "time"], s)} />
               <TextInput label="Title" value={x.title} onChange={(v) => ops.set([...path, "title"], v ?? "")} />
             </div>
           )}
@@ -357,12 +377,12 @@ export function InteractiveVideoPanel() {
           field="questions"
           noun="question"
           max={20}
-          make={(p) => ({ id: newId(), time: (p?.time ?? 0) + 30, kind: "single", question: "", choices: [{ id: newId(), text: "", correct: true }, { id: newId(), text: "", correct: false }], answers: [], pairs: [], sequence: [], regions: [], requireCorrect: false }) as unknown as IVQ}
+          make={(p) => ({ id: newId(), time: nextTime(p?.time ?? 0, 30, length), kind: "single", question: "", choices: [{ id: newId(), text: "", correct: true }, { id: newId(), text: "", correct: false }], answers: [], pairs: [], sequence: [], regions: [], requireCorrect: false }) as unknown as IVQ}
           describe={(q) => ({ title: plain(q.question), subtitle: `Pauses at ${fmt(q.time)}${q.requireCorrect ? " · Must answer correctly" : ""}` })}
         >
           {(q, i, path) => (
             <>
-              <TimeInput label="Pause the video at" value={q.time} onChange={(s) => ops.set([...path, "time"], s)} />
+              <TimeInput label="Pause the video at" late={{ length, note: "Learners get this question when it's over." }} value={q.time} onChange={(s) => ops.set([...path, "time"], s)} />
               <Switch label="Must answer correctly to continue" on={q.requireCorrect} onChange={(v) => ops.set([...path, "requireCorrect"], v)} />
               <div className="-mx-3 border-t border-line">
                 <QuestionEditor at={["questions", i]} title="Question" />
@@ -372,13 +392,16 @@ export function InteractiveVideoPanel() {
         </ItemList>
       </Section>
       <Section title="Hotspots" count={c.hotspots.length}>
-        <ItemList<Hotspot> label="Hotspots" field="hotspots" noun="hotspot" max={20} make={(p) => ({ id: newId(), start: p?.end ?? 0, end: (p?.end ?? 0) + 5, x: 0.5, y: 0.5, label: "", body: "" })} describe={(h) => ({ title: h.label, subtitle: `${fmt(h.start)}–${fmt(h.end)}` })}>
+        <ItemList<Hotspot> label="Hotspots" field="hotspots" noun="hotspot" max={20} make={(p) => {
+            const start = p ? nextTime(p.end, 0, length) : 0;
+            return { id: newId(), start, end: Math.min(start + 5, length ?? Infinity), x: 0.5, y: 0.5, label: "", body: "" };
+          }} describe={(h) => ({ title: h.label, subtitle: `${fmt(h.start)}–${fmt(h.end)}` })}>
           {(h, _i, path) => (
             <>
               <TextInput label="Label" value={h.label} onChange={(v) => ops.set([...path, "label"], v ?? "")} hint="What it points at; also its name for screen readers." />
               <RichInput label="Explanation" value={h.body} onChange={(v) => ops.set([...path, "body"], v ?? "")} />
               <div className="grid grid-cols-2 gap-2">
-                <TimeInput label="Appears at" value={h.start} onChange={(s) => ops.set([...path, "start"], s)} />
+                <TimeInput label="Appears at" late={{ length, note: "This hotspot never appears." }} value={h.start} onChange={(s) => ops.set([...path, "start"], s)} />
                 <TimeInput label="Disappears at" value={h.end} onChange={(s) => ops.set([...path, "end"], s)} />
               </div>
               <Slider label="Across" value={h.x} min={0} max={1} step={0.01} onChange={(v) => ops.set([...path, "x"], v)} format={(v) => `${Math.round(v * 100)}%`} />

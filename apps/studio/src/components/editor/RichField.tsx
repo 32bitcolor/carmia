@@ -2,13 +2,14 @@
 
 import Highlight from "@tiptap/extension-highlight";
 import { Placeholder } from "@tiptap/extensions";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import { hasMarkup, plainWords } from "@carmia/schema/text-style";
 import { useEffect, useRef, useState } from "react";
 import { withoutPastedLanguages } from "@/lib/pasted-languages";
 import { FormatToolbar, type Panel } from "./FormatToolbar";
+import { onItemKey, takeCaret, type ItemKeys } from "./item-keys";
 import { PhraseLanguage } from "./phrase-language";
 import { useRichRefs } from "./rich-refs";
 import { InlineMath, Letters, LinkOpensIn, Paragraphs, stored, Subscript, Superscript, withoutPastedLook } from "./text-format";
@@ -54,7 +55,7 @@ function fromEditor(html: string): string {
  * so it covers every kind of edit consistently. External changes (co-editors,
  * undo) are applied whenever they differ from what this field last wrote.
  */
-export function RichField({ html: given, onChange, className, placeholder, compact, label, inline = false }: { html: string; onChange: (html: string) => void; className?: string; placeholder?: string; compact?: boolean; label?: string; /** A heading, name or caption: one line, plain words until some are formatted. */ inline?: boolean }) {
+export function RichField({ html: given, onChange, className, placeholder, compact, label, inline = false, item }: { html: string; onChange: (html: string) => void; className?: string; placeholder?: string; compact?: boolean; label?: string; /** A heading, name or caption: one line, plain words until some are formatted. */ inline?: boolean; /** One of a list's items on the canvas. */ item?: unknown }) {
   const html = inline ? toEditor(given) : given;
   const last = useRef(html);
   // Set once the author has been in this field: until then, updates are only the editor normalizing its input.
@@ -62,6 +63,7 @@ export function RichField({ html: given, onChange, className, placeholder, compa
   const refs = useRichRefs();
   const [panel, setPanel] = useState<Panel>(null);
   const bar = useBarHost();
+  const keys = useRef<{ editor?: Editor; item?: ItemKeys }>({});
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -92,7 +94,8 @@ export function RichField({ html: given, onChange, className, placeholder, compa
     editorProps: {
       transformPastedHTML: (h) => withoutPastedLook(withoutPastedLanguages(h)),
       // One line: Enter is done, and a pasted break is a space.
-      ...(inline && { handleKeyDown: (_, e) => e.key === "Enter", transformPastedText: (s: string) => s.replace(/\s+/g, " ") }),
+      handleKeyDown: (_, e) => (inline ? e.key === "Enter" : !!(keys.current.item && keys.current.editor) && onItemKey(keys.current.editor, keys.current.item, e)),
+      ...(inline && { transformPastedText: (s: string) => s.replace(/\s+/g, " ") }),
       attributes: { class: `cf-rich-edit ${compact ? "cf-rich-edit--compact" : ""}`, role: "textbox", "aria-multiline": String(!inline), "aria-label": label ?? placeholder ?? "Rich text" } },
     onFocus: () => {
       touched.current = true;
@@ -113,6 +116,15 @@ export function RichField({ html: given, onChange, className, placeholder, compa
     editor.commands.setContent(html || "", { emitUpdate: false });
     if (editor.isFocused) editor.commands.setTextSelection({ from: Math.min(from, editor.state.doc.content.size), to: Math.min(to, editor.state.doc.content.size) });
   }, [html, editor]);
+
+  const itemAt = (item as ItemKeys | undefined)?.at;
+  useEffect(() => {
+    keys.current = { editor: editor ?? undefined, item: item as ItemKeys | undefined };
+  });
+  useEffect(() => {
+    // After every redraw: joining an empty item leaves the words above as they were.
+    if (editor && itemAt) takeCaret(editor, itemAt, html);
+  });
 
   // The bar belongs to this text: press or focus anything outside the two, and it's gone.
   useEffect(() => {

@@ -319,7 +319,9 @@ type FieldPath = (string | number)[];
 export interface EditBridge {
   setField: (blockId: string, path: FieldPath, value: unknown) => void;
   /** The studio's rich-text editor (Tiptap); kept out of the blocks package. */
-  RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string; label?: string; inline?: boolean }>;
+  RichEditor: ComponentType<{ html: string; onChange: (html: string) => void; className?: string; placeholder?: string; label?: string; inline?: boolean; item?: unknown }>;
+  /** For a list typed on the canvas: what Enter and Backspace do in one item (passed on to RichEditor). */
+  itemKeys?: (blockId: string, field: FieldPath, above: string | null) => unknown;
   /** What an empty media block shows on the canvas: ways to add its file or link. */
   Starter?: ComponentType<{ block: Block }>;
   /** Goes around a table on the canvas: menus for its rows and columns. */
@@ -359,7 +361,7 @@ function useFieldSetter(field?: FieldPath) {
   const bridge = useContext(EditCtx);
   const blockId = useContext(BlockIdCtx);
   if (!bridge || !blockId || !field) return null;
-  return { bridge, set: (v: unknown) => bridge.setField(blockId, field, v) };
+  return { bridge, blockId, set: (v: unknown) => bridge.setField(blockId, field, v) };
 }
 
 /**
@@ -615,7 +617,7 @@ export function sanitize(html: string, refs?: TextRefs): string {
   return doc.body.innerHTML;
 }
 
-export function Rich({ html, as: As = "div", className, field, placeholder, label: name }: { html: string; as?: "div" | "span" | "p"; className?: string; field?: FieldPath; placeholder?: string; /** What this text is, for screen readers in the editor. */ label?: string }) {
+export function Rich({ html, as: As = "div", className, field, placeholder, label: name, item }: { html: string; as?: "div" | "span" | "p"; className?: string; field?: FieldPath; placeholder?: string; /** What this text is, for screen readers in the editor. */ label?: string; /** One of a list's items (Enter starts the next): the words of the item above, or null in the first. */ item?: string | null }) {
   const edit = useFieldSetter(field);
   const { glossary } = useContext(RuntimeCtx);
   const footnotes = useContext(FootnoteContext);
@@ -627,7 +629,7 @@ export function Rich({ html, as: As = "div", className, field, placeholder, labe
   if (edit) {
     const Editor = edit.bridge.RichEditor;
     const label = name ?? (field ? String(field[field.length - 1]).replace(/^\d+$/, "item").replace(/^./, (c) => c.toUpperCase()) : "Text");
-    return <Editor html={html} onChange={(h) => edit.set(h)} className={className} placeholder={placeholder} label={label} />;
+    return <Editor html={html} onChange={(h) => edit.set(h)} className={className} placeholder={placeholder} label={label} item={item !== undefined && edit.bridge.itemKeys?.(edit.blockId, field!, item)} />;
   }
   return <As className={className} dangerouslySetInnerHTML={{ __html: clean }} />;
 }

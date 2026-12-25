@@ -281,7 +281,7 @@ export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
             {v === "checklist" && editing ? (
               <div className="cf-check">
                 <span className="cf-check__box" aria-hidden />
-                <Rich html={it.text} as="span" className="cf-check__label" field={["content", "items", i, "text"]} />
+                <Rich html={it.text} as="span" className="cf-check__label" field={["content", "items", i, "text"]} label={`Item ${i + 1}`} item={items[i - 1]?.text ?? null} />
               </div>
             ) : v === "checklist" ? (
               <label className="cf-check" data-checked={checked.has(it.id) || undefined}>
@@ -307,7 +307,7 @@ export function ListBlock({ block }: BlockProps<BlockOf<"list">>) {
                 <span className="cf-list__marker" aria-hidden>
                   {v === "numbered" ? i + 1 : v === "cards" ? String(i + 1).padStart(2, "0") : null}
                 </span>
-                <Rich html={it.text} className="cf-list__text" field={["content", "items", i, "text"]} />
+                <Rich html={it.text} className="cf-list__text" field={["content", "items", i, "text"]} label={`Item ${i + 1}`} item={items[i - 1]?.text ?? null} />
               </>
             )}
           </RevealItem>

@@ -9,6 +9,7 @@ import type { EditBridge } from "@carmia/blocks";
 import { addTextFonts, editBankArray, editBlockArray, editCourseArray, editLessonArray, setBankField, setBlockField, setCourseField, setLessonField, type Y } from "@carmia/collab";
 import { withKind, type Block, type Course, type Lesson } from "@carmia/schema";
 import { useCallback, useMemo } from "react";
+import { itemKeys } from "../item-keys";
 import type { OutlineLesson } from "../LessonOutline";
 import { MediaStarter } from "../MediaStarter";
 import { RichField } from "../RichField";
@@ -20,8 +21,14 @@ import { uid } from "@/lib/uid";
 
 export function useFormOps({ doc, selected, lesson, safe, step }: { doc: Y.Doc; selected: Block | null; lesson: Lesson | undefined; safe: Guard; step: Guard }) {
   const bridge: EditBridge = useMemo(
-    () => ({ setField: (blockId, path, value) => safe(setBlockField)(doc, blockId, path, value), RichEditor: RichField, Starter: MediaStarter, TableTools }),
-    [doc, safe],
+    () => ({
+      setField: (blockId, path, value) => safe(setBlockField)(doc, blockId, path, value),
+      RichEditor: RichField,
+      Starter: MediaStarter,
+      TableTools,
+      itemKeys: (blockId, field, above) => itemKeys(doc, blockId, field, above, (change) => step(safe(() => doc.transact(change)))()),
+    }),
+    [doc, safe, step],
   );
 
   const ops: FormOps | null = useMemo(

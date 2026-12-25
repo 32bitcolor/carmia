@@ -21,7 +21,8 @@ Pick blocks for what learners need to *do*, not for variety. A good lesson alter
 - **Note** takes an icon and a custom color (text on it is adjusted to stay readable).
 - **Divider**, **Continue** and **Button** take a color, a corner shape and full width; buttons also align left, center or right. A button, card or linked picture that goes to a web page opens it in a **New tab**, a **New window** or the **Same tab**, as [links in text](/help/editor-basics#formatting-text) do.
 - **Image**, **gallery**, **video** and other media blocks have **Corners** (theme, square or rounded) in **Style**, and an image can link to a web page or a lesson.
-- **Audio**, **video** and **interactive video** have **Prevent skipping**: learners can't jump past the furthest point they've reached. Uploaded videos also resume where the learner left off.
+- **Audio**, **video** and **interactive video** have **No skipping ahead**: learners can't jump past the furthest point they've reached. Uploaded videos also resume where the learner left off.
+- **Interactive video** pauses at each question, and leaves full screen so the question can be seen. A question timed after the video ends is asked when it's over.
 - Any rich text can link to a lesson: select the words, then **Link to lesson** in the formatting toolbar.
 - **A word or phrase in another language:** select it, then **Language** in the formatting toolbar, and choose the language. Screen readers then say it properly, and Arabic or Hebrew reads in the right direction. Skip names and words your language has adopted. The check points out phrases in another alphabet that aren't marked.
 - **The same in a title or label:** headings and captions have **Language** in their formatting toolbar too. For plain titles (a lesson, an accordion section, a tab) select the words and choose **Language** just above them. It then applies wherever those exact words appear in the course's plain titles and labels, capitals included. **Glossary and notes** lists them all under **Words in other languages**, where you can add, change or remove them. Use that list for the course title too.
@@ -33,7 +34,7 @@ Each block has its own look settings under **Content**, at the bottom. Leave the
 - **Statement:** show or hide its lines or bar, and set their thickness or length and the space around the words.
 - **Note:** text size, icon color, or your own picture as the icon.
 - **Quote:** photo size, space, the lines and the quotation mark. On a picture, choose a dark or light wash, how strong it is, and where the words sit. It never gets too weak to read the words. In a carousel, each quote can sit on a card.
-- **List:** indent, space between items, and the color of its bullets, numbers or checkboxes.
+- **List:** type it straight down on the page: **Enter** starts the next item, **Backspace** at the start of an item joins it to the one above, and **Shift+Enter** is a line break. The settings have its indent, the space between items, and the color of its bullets, numbers or checkboxes.
 - **Buttons and Continue:** exact corners and width in pixels, and the space between buttons.
 
 - **Text in columns:** turn on **Pictures above the columns** to give each one a picture.
