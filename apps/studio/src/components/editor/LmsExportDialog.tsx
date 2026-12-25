@@ -95,7 +95,7 @@ export function LmsExportDialog({ course, readOnly, onTracking, onClose }: { cou
                 { live: false, title: "Full package", hint: "Everything inside: works offline. Re-upload to update.", Icon: Download },
                 { live: true, title: "Live package", hint: "Upload once, then publish updates from here. Needs a connection to this server.", Icon: Radio },
               ].map((o) => (
-                <label key={o.title} className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 transition has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${live === o.live ? "border-accent bg-accent/[0.04] ring-2 ring-accent/15" : "border-line hover:border-ink-3/40"}`}>
+                <label key={o.title} className={`relative flex cursor-pointer gap-2.5 rounded-xl border p-3 transition has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${live === o.live ? "border-accent bg-accent/[0.04] ring-2 ring-accent/15" : "border-line hover:border-ink-3/40"}`}>
                   <input type="radio" name="package" className="sr-only" checked={live === o.live} onChange={() => setLive(o.live)} />
                   <o.Icon size={16} className="mt-0.5 shrink-0 text-ink-2" aria-hidden />
                   <span>

@@ -28,7 +28,7 @@ const patchAt = (path: Path, value: unknown): Record<string, unknown> => path.re
 
 export function Toggle({ label, help, on, onChange, disabled }: { label: string; help?: string; on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <label className={`flex cursor-pointer items-start justify-between gap-3 ${disabled ? "opacity-50" : ""}`}>
+    <label className={`relative flex cursor-pointer items-start justify-between gap-3 ${disabled ? "opacity-50" : ""}`}>
       <span className="min-w-0">
         <span className="block text-[13px] font-medium text-ink">{label}</span>
         {help && <span className="block text-[12px] leading-snug text-ink-3">{help}</span>}
