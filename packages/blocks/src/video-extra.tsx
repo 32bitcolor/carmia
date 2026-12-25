@@ -14,6 +14,16 @@ type IV = BlockOf<"interactive-video">;
 type VQ = IV["content"]["questions"][number];
 type Hotspot = IV["content"]["hotspots"][number];
 
+/**
+ * Leaves full screen if this video fills it: the browser then shows only the video, so a question or the choices at
+ * the end would stay hidden behind a picture that just stopped. (iPhones have their own full screen for videos.)
+ */
+function leaveFullScreen(v: HTMLVideoElement) {
+  const phone = v as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean; webkitExitFullscreen?: () => void };
+  if (document.fullscreenElement === v) void document.exitFullscreen().catch(() => {});
+  else if (phone.webkitDisplayingFullscreen) phone.webkitExitFullscreen?.();
+}
+
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /**
@@ -49,6 +59,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
     if (due) {
       v.pause();
       if (v.currentTime > due.time + 0.75) v.currentTime = due.time;
+      leaveFullScreen(v);
       setAsking(due);
     }
   }, [asking, answered, sorted]);
@@ -60,7 +71,16 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
     setEnded(false);
     if (play) void v.play().catch(() => {});
   };
-  const resume = () => void video.current?.play().catch(() => {});
+  // (Playing a video that has ended would start it over.)
+  const resume = () => void (video.current?.ended || video.current?.play().catch(() => {}));
+  // A question timed after the end (the video was swapped for a shorter one) is asked now, or the block could never be finished.
+  const onEnd = () => {
+    const v = video.current;
+    setEnded(true);
+    const left = sorted.find((q) => !answered[q.id]);
+    if (left && !asking) setAsking(left);
+    if (v && (left || endChoices.length > 0)) leaveFullScreen(v);
+  };
 
   useEffect(() => {
     if (ended && sorted.every((q) => answered[q.id])) markComplete(block.id);
@@ -96,7 +116,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
             onTimeUpdate={onTime}
             onSeeked={onTime}
             onPlay={() => setEnded(false)}
-            onEnded={() => setEnded(true)}
+            onEnded={onEnd}
           >
             <source src={src} />
             {captions.filter((c) => c.src).map((c, i) => (
@@ -133,7 +153,8 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                     }}
                     onContinue={() => {
                       setAnswered((m) => ({ ...m, [asking.id]: true }));
-                      setAsking(null);
+                      // At the end nothing is left to play: any other question timed after it follows directly.
+                      setAsking((ended && sorted.find((q) => q.id !== asking.id && !answered[q.id])) || null);
                       resume();
                     }}
                     onRewatch={() => {
