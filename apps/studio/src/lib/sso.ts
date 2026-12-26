@@ -129,7 +129,8 @@ export async function finishSignIn(c: SsoConfig, code: string, p: Pending): Prom
 /**
  * The member this identity signs in as, in the organization whose provider vouched for it: linked before (by
  * this organization's subject), matched by email, or created just in time when allowed. The session it starts
- * is pinned to this organization (Session.ssoOrgId), so an organization's provider can never reach another's data.
+ * is pinned to this organization (Session.ssoOrgId), and for someone who belongs to others too it can't see or change
+ * the account they share (accountLimitedTo in lib/members.ts).
  */
 export async function accountFor(id: Identity, c: SsoConfig, orgId: string, org: OrgSettings): Promise<User> {
   const subject = `${c.issuer.replace(/\/+$/, "")}|${id.sub}`;

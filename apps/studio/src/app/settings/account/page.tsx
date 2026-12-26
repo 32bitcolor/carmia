@@ -8,6 +8,7 @@ import { PasswordForm } from "@/components/PasswordForm";
 import { TwoFactorCard, device } from "@/components/account/TwoFactorCard";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { LIMITED_ACCOUNT, accountLimitedTo } from "@/lib/members";
 import { emailConfigured } from "@/lib/notify";
 import { orgSettings } from "@/lib/org";
 import { readPreferences } from "@/lib/preferences";
@@ -28,9 +29,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const user = await requireUser();
   const { tab: t = "profile", required } = await searchParams;
   const tab = TABS.some(([id]) => id === t) ? t : "profile";
+  const limited = await accountLimitedTo(user);
   const [row, sessions, org, twoFactor] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { preferences: true, createdAt: true } }),
-    prisma.session.findMany({ where: { userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { lastSeenAt: "desc" } }),
+    prisma.session.findMany({ where: { userId: user.id, ...(limited && { ssoOrgId: limited }), revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { lastSeenAt: "desc" } }),
     orgSettings(),
     twoFactorStatus(user.id),
   ]);
@@ -56,12 +58,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           ))}
         </nav>
 
-        {tab === "profile" && <ProfileForm name={user.name} email={user.email} />}
+        {limited && (tab === "profile" || tab === "security" || tab === "notifications") && <p className="max-w-3xl rounded-lg border border-line bg-canvas px-4 py-3 text-sm text-ink-2">{LIMITED_ACCOUNT}</p>}
+
+        {tab === "profile" && !limited && <ProfileForm name={user.name} email={user.email} />}
 
         {tab === "security" && (
           <>
             <PasswordForm minLength={Math.max(8, org.minPasswordLength)} />
-            {user.ssoOrgId && !twoFactor.on ? (
+            {limited ? null : user.ssoOrgId && !twoFactor.on ? (
               <p className="max-w-3xl text-[13px] text-ink-2">You sign in with single sign-on, so two-factor sign-in is handled by your organization&apos;s identity provider.</p>
             ) : (
               <TwoFactorCard userId={user.id} />
@@ -110,7 +114,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         )}
 
         {tab === "preferences" && <PreferencesForm prefs={readPreferences(row.preferences)} />}
-        {tab === "notifications" && <NotificationPrefsForm emailOff={readPreferences(row.preferences).emailOff} email={user.email} emailOn={emailConfigured().ok && org.emailNotifications} />}
+        {tab === "notifications" && !limited && <NotificationPrefsForm emailOff={readPreferences(row.preferences).emailOff} email={user.email} emailOn={emailConfigured().ok && org.emailNotifications} />}
 
         {tab === "data" && (
           <section className="card max-w-xl space-y-3 p-5">

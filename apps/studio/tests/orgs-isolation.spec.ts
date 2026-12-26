@@ -430,6 +430,80 @@ test("database: a row can't point across organizations, and nothing moves betwee
   await expect(q(`UPDATE "Course" SET "orgId"=$1 WHERE id=$2`, [S.B.id, S.courseA])).rejects.toThrow(/another organization/i);
 });
 
+test("single sign-on: B's provider can't see or change the account of someone who is also in A", async ({ browser }) => {
+  // Bob joins A too, and has a browser signed in with his password. Then B's provider signs "him" in.
+  await q(`INSERT INTO "Membership" ("orgId", "userId", role) VALUES ($1,$2,'EDITOR')`, [S.A.id, S.bobId]);
+  const signedIn = async (ssoOrgId: string | null, orgId: string, ip: string) => {
+    const sid = id();
+    await q(`INSERT INTO "Session" (id, "userId", "orgId", "ssoOrgId", "userAgent", ip, "expiresAt") VALUES ($1,$2,$3,$4,'Firefox/1 Linux',$5, now() + interval '1 day')`, [sid, S.bobId, orgId, ssoOrgId, ip]);
+    return sid;
+  };
+  const elsewhere = await signedIn(null, S.A.id, "203.0.113.7");
+  const otherSso = await signedIn(S.B.id, S.B.id, "203.0.113.8");
+  const sso = await signedIn(S.B.id, S.B.id, "203.0.113.9");
+  const token = await new SignJWT({ sid: sso }).setProtectedHeader({ alg: "HS256" }).setSubject(S.bobId).setIssuedAt().setExpirationTime("1h").sign(new TextEncoder().encode(process.env.SESSION_SECRET));
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  await context.addCookies([{ name: "cf_session", value: token, url: S.base }]);
+  const p = await context.newPage();
+  const live = async (sid: string) => (await q<{ revokedAt: Date | null }>(`SELECT "revokedAt" FROM "Session" WHERE id=$1`, [sid]))[0]!.revokedAt === null;
+  const note = "You also belong to another organization";
+
+  // The page: no name, email or two-factor settings, and only the browsers B's sign-in started.
+  await p.goto("/settings/account");
+  await expect(p.getByText(note)).toBeVisible();
+  await expect(p.locator("#p-name")).toHaveCount(0);
+  await p.goto("/settings/account?tab=notifications");
+  await expect(p.getByText(note)).toBeVisible();
+  await expect(p.getByRole("checkbox")).toHaveCount(0);
+  await p.goto("/settings/account?tab=security");
+  await expect(p.getByText(note)).toBeVisible();
+  await expect(p.getByText("203.0.113.8")).toBeVisible();
+  await expect(p.locator("main")).not.toContainText("203.0.113.7");
+  await expect(p.locator("main")).not.toContainText("authenticator app");
+  // The download says no more than the page.
+  const data = await p.request.get("/api/account/export");
+  expect(data.status()).toBe(200);
+  const text = await data.text();
+  expect(text).toContain("203.0.113.8");
+  expect(text).not.toContain("203.0.113.7");
+  expect(JSON.parse(text)).not.toHaveProperty("twoFactor");
+  // "Everywhere else" is everywhere else B's sign-in reached.
+  await p.getByRole("button", { name: "Sign out everywhere else" }).click();
+  await p.getByRole("button", { name: "Sign out the others" }).click();
+  await expect.poll(() => live(otherSso)).toBe(false);
+  expect(await live(elsewhere)).toBe(true);
+  expect(await live(sso)).toBe(true);
+
+  // Forms from a page opened while B was his only organization are refused too.
+  await q(`DELETE FROM "Membership" WHERE "userId"=$1 AND "orgId"=$2`, [S.bobId, S.A.id]);
+  await p.goto("/settings/account");
+  await expect(p.getByText(note)).toHaveCount(0);
+  await p.fill("#p-name", "Renamed By B");
+  const security = await context.newPage();
+  await security.goto("/settings/account?tab=security");
+  await expect(security.getByText("203.0.113.7")).toBeVisible();
+  await q(`INSERT INTO "Membership" ("orgId", "userId", role) VALUES ($1,$2,'EDITOR')`, [S.A.id, S.bobId]);
+  await p.getByRole("button", { name: "Save profile" }).click();
+  await expect(p.getByText(note).first()).toBeVisible();
+  expect((await q<{ name: string }>(`SELECT name FROM "User" WHERE id=$1`, [S.bobId]))[0]!.name).not.toBe("Renamed By B");
+  await security.locator("li", { hasText: "203.0.113.7" }).getByRole("button").click();
+  await security.getByRole("button", { name: "Sign it out" }).click();
+  await expect(security.getByText("203.0.113.7")).toHaveCount(0);
+  expect(await live(elsewhere)).toBe(true);
+
+  await context.close();
+  await q(`DELETE FROM "Session" WHERE id = ANY($1)`, [[elsewhere, otherSso, sso]]);
+  await q(`DELETE FROM "Membership" WHERE "userId"=$1 AND "orgId"=$2`, [S.bobId, S.A.id]);
+});
+
+test("the renderer's secret doesn't open the organizations API", async ({ request }) => {
+  const renderer = process.env.RENDERER_SECRET ?? "";
+  expect(renderer.length, "Run with RENDERER_SECRET set to the studio's").toBeGreaterThan(0);
+  expect(renderer).not.toBe(INTERNAL_SECRET);
+  expect((await request.get("/api/internal/orgs", { headers: { authorization: `Bearer ${renderer}` } })).status()).toBe(404);
+  expect((await internalApi("")).status).toBe(200);
+});
+
 test("switching: someone in both organizations switches from the account menu, and links switch for them", async () => {
   // A's owner adds Bob to A: his existing account joins (no new password).
   const p = S.ownerA;

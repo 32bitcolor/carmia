@@ -23,6 +23,17 @@ export async function accountIsOnlyHere(userId: string): Promise<boolean> {
   return (await rootPrisma.membership.count({ where: { userId, orgId: { not: orgId } } })) === 0;
 }
 
+/**
+ * The organization a session may see and change the account for, or null for the whole account. Single sign-on proves
+ * who someone is to one organization only: if they belong to others too, its provider could otherwise look up or sign
+ * out their other browsers and rename them everywhere.
+ */
+export async function accountLimitedTo(user: { id: string; ssoOrgId?: string | null }): Promise<string | null> {
+  if (!user.ssoOrgId) return null;
+  return (await rootPrisma.membership.count({ where: { userId: user.id, orgId: { not: user.ssoOrgId } } })) === 0 ? null : user.ssoOrgId;
+}
+export const LIMITED_ACCOUNT = "You also belong to another organization, and single sign-on only opens this one. To change this, sign in with your email and password.";
+
 export const ONLY_HERE = "This person also belongs to another organization, so only they can change their account. You can still change their role here, suspend them or remove them from this organization.";
 
 /** Users who are active members of the active organization (account and membership not suspended). */

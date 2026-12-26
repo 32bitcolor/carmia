@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sessionUser } from "@/lib/auth";
+import { accountLimitedTo } from "@/lib/members";
 import { orgSettings } from "@/lib/org";
 import { grouped, otpauthUri } from "@/lib/totp";
 import { TwoFactorError, confirmApp, confirmPasskey, finishPasskey, newRecoveryCodes, removeStep, renamePasskey, startApp, startPasskey, turnOff, type Identity } from "@/lib/two-factor";
@@ -17,6 +18,8 @@ const identity = (w: Who): Identity => ({ password: String(w.password ?? "").sli
 async function me() {
   const s = await sessionUser();
   if (!s) redirect("/login");
+  // The page doesn't offer these to them.
+  if (await accountLimitedTo(s.user)) redirect("/settings/account?tab=security");
   return s.user;
 }
 /** How this Carmia is named in an authenticator app or a passkey prompt. */
