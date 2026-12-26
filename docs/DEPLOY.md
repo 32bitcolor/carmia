@@ -42,6 +42,10 @@ deploy/promote.sh                             # promote main (or a given commit)
 curl https://web.carmia.io/api/health         # which commit is live
 ```
 
+`promote.sh` refuses a commit until its **CI** and **Browsers** runs on `main` have passed. A security fix mustn't be public before it's live, so it can't wait for those: run the same tests against the test server, then `deploy/promote.sh --unchecked "<why>" <commit>`, and push `main` afterwards.
+
+Base images and GitHub Actions are pinned to exact versions; Dependabot proposes newer ones monthly.
+
 Each server logs deploys to `~/deploys.log`.
 
 ## Public hostnames (live)
