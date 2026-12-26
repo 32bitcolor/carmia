@@ -86,6 +86,7 @@ test("studio surfaces have no WCAG 2.2 AA violations", async ({ page }) => {
 });
 
 test("settings pages and an editor with every block type have no violations", async ({ page }) => {
+  test.setTimeout(180_000); // every block type in turn: 40 to 50 seconds in WebKit on a quiet machine
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
   await page.fill("#email", process.env.STUDIO_EMAIL ?? "owner@courseforge.local");
