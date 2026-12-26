@@ -1,8 +1,9 @@
 /* Player chrome: cover, navigation, lesson header/footer. Tokens only. */
 
 html, body { margin: 0; }
-body { background: #000; }
-.cf-app { min-height: 100vh; }
+/* The page behind the course (seen when it's pulled past its top or end) takes the course's background, set in App.
+   A formatting context of its own: a notice's margin stays inside the course instead of pushing it down. */
+.cf-app { min-height: 100vh; display: flow-root; }
 
 ::view-transition-old(lesson) { animation: cf-vt-out 180ms cubic-bezier(.4, 0, 1, 1) both; }
 ::view-transition-new(lesson) { animation: cf-vt-in 420ms cubic-bezier(.2, .8, .2, 1) both; }
@@ -16,6 +17,7 @@ body { background: #000; }
   display: grid;
   grid-template-columns: 1.08fr 1fr;
   background: var(--cf-bg);
+  overflow-x: clip; /* the picture settles from a little larger than its place */
 }
 .cf-cover__media { position: relative; overflow: hidden; min-height: 42vh; }
 .cf-cover__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

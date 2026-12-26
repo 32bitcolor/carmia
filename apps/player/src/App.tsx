@@ -61,8 +61,9 @@ function parseHash(course: Course): Route {
 
 /** Navigate with a View Transition where supported (and motion allowed). */
 function transition(update: () => void, reduced: boolean) {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (!reduced && doc.startViewTransition) doc.startViewTransition(() => flushSync(update));
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready?: Promise<void> } };
+  // A transition cut short (a phone's address bar slides away) still changes the page; only the animation is skipped.
+  if (!reduced && doc.startViewTransition) doc.startViewTransition(() => flushSync(update)).ready?.catch(() => {});
   else update();
 }
 
@@ -79,6 +80,11 @@ export function App({ course, themes, tracker }: { course: Course; themes: Prepa
   const lessonIds = useMemo(() => course.lessons.map((l) => l.id), [course]);
   const presentation = useMemo(() => ({ entrance: course.animateBlocks !== false, videoSpeed: course.navigation.videoSpeed !== false }), [course]);
 
+  const app = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    document.body.style.background = getComputedStyle(app.current!).getPropertyValue("--cf-bg");
+  }, [theme]);
+
   // The course's language: screen readers, hyphenation, and right-to-left layout for Arabic, Hebrew…
   useEffect(() => {
     document.documentElement.lang = course.locale || "en";
@@ -90,7 +96,7 @@ export function App({ course, themes, tracker }: { course: Course; themes: Prepa
     <MotionProvider tokens={theme.motion} learnerReduce={reduceMotion}>
       <RuntimeProvider courseId={course.id} goToLesson={goToLesson} lessonIds={lessonIds} banks={course.banks} glossary={course.glossary} footnotes={course.footnotes} track={tracker.track} presentation={presentation}>
         <style>{theme.css}</style>
-        <div className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
+        <div ref={app} className="cf-theme cf-app" data-mode={theme.mode} data-surface="page">
           {tracker.update && <UpdateBanner reset={tracker.update === "reset"} />}
           {tracker.analytics?.notice && <AnalyticsNotice analytics={tracker.analytics} />}
           <LanguageLayer />
