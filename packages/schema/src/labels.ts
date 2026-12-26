@@ -183,6 +183,9 @@ export function splitPhrases(text: string, phrases: readonly Phrase[]): { text: 
   return out;
 }
 
+/** Safari writes plain "ar" with Arabic digits, the others with Western ones: the same course reads the same everywhere. "ar-EG" and the like keep their own. */
+const numbers = (locale: string) => new Intl.NumberFormat(locale === "ar" ? "ar-u-nu-latn" : locale);
+
 const plurals = new Map<string, Intl.PluralRules>();
 function pluralRule(locale: string) {
   let r = plurals.get(locale);
@@ -240,11 +243,11 @@ export function formatMessage(message: string, vars: Record<string, string | num
         j = c + 1;
       }
       const form = forms.get(`=${n}`) ?? forms.get(pluralRule(locale).select(n)) ?? forms.get("other") ?? "";
-      out += formatMessage(form.replace(/#/g, new Intl.NumberFormat(locale).format(n)), vars, locale);
+      out += formatMessage(form.replace(/#/g, numbers(locale).format(n)), vars, locale);
     } else {
       const key = body.trim();
       const v = vars[key];
-      out += v === undefined ? `{${body}}` : typeof v === "number" ? new Intl.NumberFormat(locale).format(v) : v;
+      out += v === undefined ? `{${body}}` : typeof v === "number" ? numbers(locale).format(v) : v;
     }
     i = end + 1;
   }
