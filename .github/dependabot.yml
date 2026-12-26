@@ -10,7 +10,15 @@ updates:
     directories: [/deploy/docker, /apps/renderer]
     schedule: { interval: monthly }
     groups: { images: { patterns: ["*"] } }
+    ignore:
+      # The tests run on this Node version too, so a new one is changed everywhere at once.
+      - { dependency-name: node, update-types: ["version-update:semver-major"] }
+      # Its browser has to match playwright-core in apps/renderer/package.json: change both together.
+      - { dependency-name: playwright }
   - package-ecosystem: docker-compose
     directories: [/, /deploy/selfhost]
     schedule: { interval: monthly }
     groups: { services: { patterns: ["*"] } }
+    ignore:
+      # A new major version can't open an existing database: every server would need its data moved first.
+      - { dependency-name: postgres, update-types: ["version-update:semver-major"] }
