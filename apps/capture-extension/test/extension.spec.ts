@@ -248,6 +248,11 @@ function diffRatio(a: Buffer, b: Buffer, name: string): number {
 
 test.describe.configure({ mode: "serial" });
 
+test("the background worker starts without errors, and knows the session's tab from the start", async () => {
+  await expect.poll(() => sw.evaluate(async () => JSON.stringify((await chrome.storage.local.get("log")).log ?? []))).toContain("Installed");
+  expect(await sw.evaluate(async () => JSON.stringify((await chrome.storage.local.get("log")).log))).not.toContain("Unexpected error");
+});
+
 test("page patches, frames and states: the capture renders like the page", async () => {
   await settings({});
   const page = await ctx.newPage();
@@ -338,6 +343,31 @@ test("page patches, frames and states: the capture renders like the page", async
   // Ending the session removes the rules and the page scripts.
   await expect.poll(async () => ((await sw.evaluate(() => chrome.declarativeNetRequest.getSessionRules())) as unknown[]).length).toBe(0);
   await expect.poll(async () => ((await sw.evaluate(() => chrome.scripting.getRegisteredContentScripts())) as { id: string }[]).map((s) => s.id)).toEqual(["carmia-bridge"]);
+  await page.close();
+});
+
+test("two quick clicks in different places are two captures; a double click is one", async () => {
+  await settings({});
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/index.html`);
+  await page.waitForTimeout(800);
+  const center = async (sel: string) => {
+    const b = (await page.locator(sel).boundingBox())!;
+    return [b.x + b.width / 2, b.y + b.height / 2] as const;
+  };
+  const one = await center("#agree"), two = await center("h1");
+  let n = uploads.length;
+  await page.mouse.click(...one);
+  await page.mouse.click(...two);
+  await waitUpload(n + 2);
+  await page.waitForTimeout(800);
+  expect(uploads.length).toBe(n + 2);
+  n = uploads.length;
+  await page.mouse.dblclick(...two);
+  await waitUpload(n + 1);
+  await page.waitForTimeout(800);
+  expect(uploads.length).toBe(n + 1);
+  await finish();
   await page.close();
 });
 
@@ -591,6 +621,74 @@ test("a preview that's slow to arrive shows in a list that's already open", asyn
   await sw.evaluate(() => void (chrome.tabs.captureVisibleTab = (globalThis as unknown as { __grab: typeof chrome.tabs.captureVisibleTab }).__grab));
   await finish();
   await page.close();
+});
+
+test("a refused thumbnail costs only that one; without access they stop, until it's given", async () => {
+  const page = await ctx.newPage();
+  await startSession(page, `http://127.0.0.1:${A}/`);
+  await page.bringToFront();
+  type G = { __grab: typeof chrome.tabs.captureVisibleTab; __has: typeof chrome.permissions.contains; __tries: number };
+  /** Chrome's answer to the next pictures: refused with this message, or allowed. */
+  const answer = (refusal: string | null) =>
+    sw.evaluate((refusal) => {
+      const g = globalThis as unknown as G;
+      g.__grab ??= chrome.tabs.captureVisibleTab.bind(chrome.tabs);
+      g.__tries = 0;
+      chrome.tabs.captureVisibleTab = (async (...a: Parameters<typeof g.__grab>) => {
+        g.__tries++;
+        if (refusal) throw new Error(refusal);
+        return g.__grab(...a);
+      }) as unknown as typeof chrome.tabs.captureVisibleTab;
+    }, refusal);
+  const tries = () => sw.evaluate(() => (globalThis as unknown as G).__tries);
+  const kept = () => sw.evaluate(async () => Object.keys(await chrome.storage.session.get(null)).filter((k) => k.startsWith("thumbs:")).length);
+  const thumbs = () => sw.evaluate(async () => ((await chrome.storage.local.get("session")).session as { thumbs?: boolean }).thumbs);
+  const capture = async () => {
+    const n = uploads.length;
+    await page.keyboard.press("Alt+Shift+C");
+    await waitUpload(n + 1);
+    await page.waitForTimeout(1300);
+  };
+  try {
+    const before = await kept();
+    await answer("Failed to capture tab: image readback failed");
+    await capture();
+    expect(await tries()).toBe(1);
+    expect(await kept()).toBe(before);
+    await answer(null);
+    await capture();
+    expect(await kept()).toBe(before + 1);
+
+    // Only the site itself is allowed: Chrome wants all sites for a picture. One refusal is enough.
+    await sw.evaluate(() => {
+      const g = globalThis as unknown as G;
+      g.__has = chrome.permissions.contains.bind(chrome.permissions);
+      chrome.permissions.contains = (async (p: chrome.permissions.Permissions) => !p.origins?.includes("<all_urls>") && g.__has(p)) as typeof chrome.permissions.contains;
+    });
+    await answer("Either the '<all_urls>' or 'activeTab' permission is required.");
+    await capture();
+    await capture();
+    expect(await tries()).toBe(1);
+    expect(await thumbs()).toBe(false);
+
+    // Access given: they're back, without a new session.
+    await sw.evaluate(() => {
+      chrome.permissions.contains = (globalThis as unknown as G).__has;
+      (chrome.permissions.onAdded as unknown as { dispatch(p: object): void }).dispatch({ origins: ["<all_urls>"] });
+    });
+    await expect.poll(thumbs).toBeUndefined();
+    await answer(null);
+    await capture();
+    expect(await kept()).toBe(before + 2);
+  } finally {
+    await sw.evaluate(() => {
+      const g = globalThis as unknown as G;
+      chrome.tabs.captureVisibleTab = g.__grab;
+      if (g.__has) chrome.permissions.contains = g.__has;
+    });
+    await finish();
+    await page.close();
+  }
 });
 
 test("the previews make room when Chrome's storage for them is full", async () => {

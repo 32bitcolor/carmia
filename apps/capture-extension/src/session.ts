@@ -110,6 +110,7 @@ export async function onSessionTabLoaded(tabId: number, url: string | undefined,
 chrome.permissions.onAdded.addListener(async () => {
   const tabId = await accessGranted();
   const s = await readSession();
+  if (s?.thumbs === false && (await hasAllSites())) await pushStatus(await mutate(s, (x) => void delete x.thumbs));
   if (tabId !== null && s?.tabId === tabId) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     note("Site access given", { site: originOf(tab?.url) });
@@ -384,13 +385,16 @@ async function grab(s: Session, ref: string, full: boolean): Promise<{ ok: boole
   try {
     const png = await grabVisible(tab.windowId);
     if (full) grabs.set(ref, png);
+    if (s.thumbs === false) await mutate(s, (x) => void delete x.thumbs);
     await keepPictures(ref, png).catch((e) => note("Couldn't keep a preview", { error: errorText(e) }, "warn"));
     return { ok: true };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (!full) note("No thumbnail: Chrome didn't allow a picture of the tab", { error: errorText(e) }, "warn");
     const needAccess = /all_urls|activeTab|permission/i.test(msg);
-    if (!full) await mutate(s, (x) => void (x.thumbs = false));
+    // Without access every one would be refused, so stop hiding the bar for them. Anything else (a page on its way
+    // out, a tab being dragged) is about this picture only.
+    if (!full && needAccess && !(await hasAllSites())) await mutate(s, (x) => void (x.thumbs = false));
     return { ok: false, needAccess, error: needAccess ? "Screenshots need access to all sites. Chrome only lets an extension take pictures of a tab with that access." : `Unable to take a screenshot (${msg.slice(0, 120)}).` };
   }
 }

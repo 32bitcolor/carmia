@@ -21,14 +21,13 @@ import { getSettings } from "./settings";
 import { blockedReason, configureSession, dropSession, handleSessionMessage, onSessionTabLoaded, readSession, notSaved, recordCapture, uploadCapture, uploadTarget, moveToTab } from "./session";
 import { originsWithoutAccess } from "./siteAccess";
 
+const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
 const sessionTab = async () => (await get<Session>("session"))?.tabId;
 // Capture fidelity: the captured tab's files, page scripts for its sites, following its popups.
 watchResources(sessionTab);
 watchSessionScripts(sessionTab);
 watchPopups();
 const VERSION = chrome.runtime.getManifest().version;
-
-const get = async <T>(key: string) => (await chrome.storage.local.get(key))[key] as T | undefined;
 
 async function sha256(buf: ArrayBuffer) {
   const d = await crypto.subtle.digest("SHA-256", buf);

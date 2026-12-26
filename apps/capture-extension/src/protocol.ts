@@ -126,7 +126,7 @@ export interface Session {
   dismissed?: string[];
   /** The organization's capture domain policy (from Carmia when the session started). */
   policy: CapturePolicy | null;
-  /** Thumbnails can be taken (Chrome allows screenshots of this tab); false once one has failed. */
+  /** False once Chrome has refused a thumbnail for want of access, until a picture works or access is given. */
   thumbs?: boolean;
   startedAt?: string;
   /** The tab the session started in: the one Finish brings back to Carmia, wherever capturing went on. */

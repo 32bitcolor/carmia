@@ -64,7 +64,14 @@ function start() {
     });
   };
 
-  let last = 0;
+  /** The click captured last: a second one in the same place right after it is a double click, and one capture. */
+  let last = { at: 0, x: 0, y: 0 };
+  const again = (p: { x: number; y: number }) => {
+    const at = Date.now();
+    if (at - last.at < 350 && Math.hypot(p.x - last.x, p.y - last.y) < 10) return true;
+    last = { at, ...p };
+    return false;
+  };
   /**
    * A closed shadow root (open ones serialize() finds itself). Chrome's API only takes HTML elements of this
    * page's own realm, and throws for anything else (SVG, MathML, elements inside frames): those have none we can read.
@@ -79,10 +86,7 @@ function start() {
   };
 
   async function capture(target: Element | null, point: { x: number; y: number } | null) {
-    // A double click is one capture. (Shortcuts have their own guard, so one right after a click still captures.)
-    const now = Date.now();
-    if (point && now - last < 350) return;
-    if (point) last = now;
+    if (point && again(point)) return; // (shortcuts have their own guard, so one right after a click still captures)
     const blocked = bar.blocked;
     if (blocked) return say(blocked, true);
     let s: ReturnType<typeof serialize>;
@@ -152,9 +156,7 @@ function start() {
 
   /** Screenshot and Click to screenshot: a picture of the visible area (without the bar), saved as an image capture. */
   async function screenshot(point: { x: number; y: number } | null) {
-    const now = Date.now();
-    if (point && now - last < 350) return;
-    if (point) last = now;
+    if (point && again(point)) return;
     const blocked = bar.blocked;
     if (blocked) return say(blocked, true);
     const ref = newRef();
