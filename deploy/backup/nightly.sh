@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Backs up the hosted Carmia install: the database, uploads and source files, once a night (carmia-backup.timer).
+# Backs up the hosted Carmia install: the database, uploads, source files and settings, once a night (carmia-backup.timer).
 # (Self-hosted servers use `carmia backup`, installed by deploy/selfhost/install.sh.)
 #
-# Each night is a folder, ~/backups/nightly/<date>/, with database.dump, assets.tgz and sources.tgz. It only gets its
+# Each night is a folder, ~/backups/nightly/<date>/, with database.dump, assets.tgz, sources.tgz and
+# settings.env (the server's .env: without its SESSION_SECRET, saved sign-in secrets can't be read back). It only gets its
 # name once every part is there and readable. The newest BACKUP_KEEP are kept. The result goes to STATUS, to the
 # install's audit log, and (when something failed) to its owners.
 #
@@ -39,9 +40,11 @@ backup() {
     dc exec -T studio tar czf - -C "/data/$vol" . </dev/null >"$work/$vol.tgz" 2>"$work/error" && gzip -t "$work/$vol.tgz" 2>>"$work/error" ||
       { note "$vol: FAILED $(tail -c 300 "$work/error" | tr '\n' ' ')"; return 1; }
   done
+  { cp "$DIR/.env" "$work/settings.env" && chmod 600 "$work/settings.env" && grep -q '^SESSION_SECRET=.' "$work/settings.env"; } 2>"$work/error" ||
+    { note "settings: FAILED, no SESSION_SECRET in $DIR/.env $(tail -c 300 "$work/error" | tr '\n' ' ')"; return 1; }
   rm -f "$work/error"
   mv "$work" "$ROOT/$name" || { note "backup: FAILED, can't name $name"; return 1; }
-  note "backup: ok (database $(size "$ROOT/$name/database.dump"), uploads $(size "$ROOT/$name/assets.tgz"), source files $(size "$ROOT/$name/sources.tgz"))"
+  note "backup: ok (database $(size "$ROOT/$name/database.dump"), uploads $(size "$ROOT/$name/assets.tgz"), source files $(size "$ROOT/$name/sources.tgz"), settings)"
   ls -1d "$ROOT"/????-??-??-???? | sort -r | tail -n +"$((KEEP + 1))" | while read -r old; do rm -rf "$old"; done
 }
 
