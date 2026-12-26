@@ -219,6 +219,9 @@ export function LessonBlocks({ blocks, lessonId, onFullyRevealed, finished = fal
     if (unlocked === 0) return;
     const el = anchors.current[unlocked];
     if (el) {
+      // The button pressed is gone: the keyboard and a screen reader go on from what it opened.
+      el.tabIndex = -1;
+      el.focus({ preventScroll: true });
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       requestAnimationFrame(() => el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }));
     }

@@ -1660,7 +1660,7 @@ a.cf-btn[aria-disabled] { opacity: 0.45; pointer-events: none; }
 .cf-scenario__avatar { width: var(--cf-avatar); height: var(--cf-avatar); border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: var(--cf-shadow-2); background: var(--cf-fill); }
 .cf-scenario__avatar--initial { display: grid; place-items: center; color: var(--cf-fill-fg); font-weight: 800; font-size: 1.4em; width: calc(var(--cf-avatar) / 1.4); height: calc(var(--cf-avatar) / 1.4); }
 .cf-scenario__bubble { position: relative; padding: 1em 1.2em; border-radius: var(--cf-radius-lg); border-end-start-radius: 4px; background: var(--cf-bg); color: var(--cf-fg); box-shadow: var(--cf-shadow-2); }
-.cf-scenario__bubble:focus { outline: none; }
+.cf-scenario__bubble:focus, .cf-segment:focus, .cf-kc__feedback:focus { outline: none; }
 .cf-scenario__name { font-weight: 750; color: var(--cf-fg-heading); font-size: var(--cf-step-small); margin-bottom: 0.2em; }
 .cf-scenario__scene { display: flex; flex-direction: column; gap: 0.8em; }
 .cf-scenario__choices { display: grid; gap: 8px; padding-inline-start: calc(4.2em + 0.9em); }

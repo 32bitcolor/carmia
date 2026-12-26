@@ -72,7 +72,12 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
     if (play) void v.play().catch(() => {});
   };
   // (Playing a video that has ended would start it over.)
-  const resume = () => void (video.current?.ended || video.current?.play().catch(() => {}));
+  const resume = () => {
+    toVideo();
+    if (!video.current?.ended) void video.current?.play().catch(() => {});
+  };
+  /** The panel that had the keyboard is closing: it goes to the video under it, not back to the top of the page. */
+  const toVideo = () => video.current?.focus({ preventScroll: true });
   // A question timed after the end (the video was swapped for a shorter one) is asked now, or the block could never be finished.
   const onEnd = () => {
     const v = video.current;
@@ -160,6 +165,7 @@ export function InteractiveVideoBlock({ block }: BlockProps<IV>) {
                     onRewatch={() => {
                       const prev = [...sorted].filter((q) => q.time < asking.time).at(-1);
                       setAsking(null);
+                      toVideo();
                       seek(Math.max(prev ? prev.time + 0.8 : 0, asking.time - 15));
                     }}
                   />

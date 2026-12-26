@@ -217,6 +217,22 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
   const correct = items.filter((it) => placed[it.id] === it.categoryId).length;
   const title = (id: string) => categories.find((c) => c.id === id)?.title ?? "";
 
+  // Placing, checking and trying again take away the button that was pressed. The keyboard goes on to the next item
+  // (then to "Check answers", then to the result) rather than back to the top of the page.
+  const root = useRef<HTMLDivElement>(null);
+  const goOn = useRef<{ at: number; keyboard: boolean } | null>(null);
+  const press = (e: { detail: number }) => (goOn.current = { at: Math.max(0, pool.findIndex((it) => it.id === selected)), keyboard: e.detail === 0 });
+  useEffect(() => {
+    const from = goOn.current;
+    goOn.current = null;
+    const had = document.activeElement;
+    if (!from || (had && had !== document.body && !had.matches(":disabled"))) return;
+    const left = root.current?.querySelectorAll<HTMLElement>(".cf-sort__pool .cf-sort__item");
+    const to = checked ? root.current?.querySelector<HTMLElement>(".cf-kc__feedback") : (left?.[from.at] ?? left?.[0] ?? root.current?.querySelector<HTMLElement>(".cf-kc__actions .cf-btn"));
+    // A tap or a click doesn't move the page.
+    to?.focus({ preventScroll: !from.keyboard });
+  }, [placed, checked]);
+
   const place = (itemId: string, categoryId: string | null) => {
     setPlaced((p) => {
       const n = { ...p };
@@ -261,13 +277,13 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
 
   return (
     <Frame block={block}>
-      <div className="cf-sort" data-surface="raised">
+      <div className="cf-sort" data-surface="raised" ref={root}>
         {(instructions || editing) && <Rich html={instructions ?? ""} className="cf-prose cf-sort__intro" field={["content", "instructions"]} placeholder="Instructions (optional)" />}
         <div className="cf-sort__pool" data-drop="pool" data-block={block.id} aria-label={t("itemsToSort")} role="group">
           {pool.map(item)}
           {allPlaced && !checked && <p className="cf-sort__done">{t("allPlaced")}</p>}
           {selected && placed[selected] && (
-            <button className="cf-btn cf-btn--ghost cf-sort__back" onClick={() => place(selected, null)}>
+            <button className="cf-btn cf-btn--ghost cf-sort__back" onClick={(e) => (press(e), place(selected, null))}>
               {t("moveBack")}
             </button>
           )}
@@ -280,7 +296,7 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
                 {order.filter((it) => placed[it.id] === c.id).map(item)}
               </div>
               {selected && !checked && placed[selected] !== c.id && (
-                <button className="cf-sort__drop" onClick={() => place(selected, c.id)}>
+                <button className="cf-sort__drop" onClick={(e) => (press(e), place(selected, c.id))}>
                   {t("placeHere", { item: items.find((x) => x.id === selected)?.text ?? "" })}
                 </button>
               )}
@@ -292,7 +308,7 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
         </p>
         <AnimatePresence initial={false}>
           {checked && (
-            <motion.div className="cf-kc__feedback" role="status" data-result={correct === items.length ? "correct" : "incorrect"} initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+            <motion.div className="cf-kc__feedback" role="status" tabIndex={-1} data-result={correct === items.length ? "correct" : "incorrect"} initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
               <div className="cf-kc__feedback-inner" data-result={correct === items.length ? "correct" : "incorrect"}>
                 <span className="cf-kc__feedback-icon" aria-hidden>
                   {correct === items.length ? <CircleCheck size="1.4em" /> : <CircleX size="1.4em" />}
@@ -309,12 +325,12 @@ export function SortingBlock({ block }: BlockProps<BlockOf<"sorting">>) {
         </AnimatePresence>
         <div className="cf-kc__actions">
           {!checked ? (
-            <button className="cf-btn" onClick={check} disabled={!allPlaced || editing}>
+            <button className="cf-btn" onClick={(e) => (press(e), check())} disabled={!allPlaced || editing}>
               {t("checkAnswers")}
             </button>
           ) : (
             correct < items.length && (
-              <button className="cf-btn cf-btn--ghost" onClick={retry}>
+              <button className="cf-btn cf-btn--ghost" onClick={(e) => (press(e), retry())}>
                 <RotateCcw size="1em" aria-hidden /> {t("tryAgain")}
               </button>
             )
