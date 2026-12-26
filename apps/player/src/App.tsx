@@ -139,9 +139,14 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   const [drawer, setDrawer] = useState(false);
   const [searching, setSearching] = useState(false);
   const { reduced } = useMotionTokens();
+  // The learner went to another page of the course (it didn't just open there).
+  const moved = useRef(false);
 
   useEffect(() => {
-    const on = () => setRoute(parseHash(course));
+    const on = () => {
+      moved.current = true;
+      setRoute(parseHash(course));
+    };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, [course]);
@@ -149,6 +154,7 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
   const go = useCallback(
     (r: Route) => {
       transition(() => {
+        moved.current = true;
         setRoute(r);
         setDrawer(false);
         history.pushState(null, "", r.view === "cover" ? "#/" : r.view === "glossary" ? "#/glossary" : `#/lesson/${r.id}`);
@@ -189,6 +195,18 @@ function Player({ course, tracker, dark, onToggleDark, reduceMotion, onToggleRed
     const t = setTimeout(find, 150);
     return () => clearTimeout(t);
   }, [target, shownId, reduced]);
+
+  // The page changed under a screen reader or the keyboard: the button pressed is gone, and nothing says what came in
+  // its place. Its title takes the focus, so it's read out and Tab goes on from there. A link to a block goes there.
+  const page = shownId ?? shown.view;
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    if (target) return;
+    const title = document.querySelector<HTMLElement>("h1:is(.cf-lesson-header__title, .cf-cover__title)") ?? document.getElementById("main");
+    title?.setAttribute("tabindex", "-1");
+    title?.focus({ preventScroll: true });
+  }, [page, target]);
 
   const glossary = shown.view === "glossary";
   const firstLocked = lockedFrom(course, done);

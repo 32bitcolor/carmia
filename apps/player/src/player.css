@@ -492,7 +492,7 @@ html:has(.cf-print), body:has(.cf-print) { background: #fff; }
 .cf-glossary__entry dd { margin: 0; }
 .cf-skip { position: fixed; inset-inline-start: 12px; top: -60px; z-index: 100; padding: 0.6em 1em; border-radius: var(--cf-radius-md); background: var(--cf-fill); color: var(--cf-fill-fg); font-weight: 700; text-decoration: none; transition: top var(--cf-dur-fast); }
 .cf-skip:focus { top: 12px; outline: 2px solid var(--cf-focus); outline-offset: 2px; }
-.cf-main:focus { outline: none; }
+.cf-main:focus, .cf-lesson-header__title:focus, .cf-cover__title:focus { outline: none; }
 
 /* Right to left: the cover's darkening follows the text to the right. */
 [dir="rtl"] .cf-cover[data-layout="full-bleed"] .cf-cover__media::after { background: linear-gradient(270deg, rgb(6 8 14 / .82), rgb(6 8 14 / .45) 60%, rgb(6 8 14 / .2)); }
