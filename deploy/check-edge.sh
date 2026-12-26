@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 RUN=$(command -v docker || command -v podman)
-IMAGE=nginx:1.29-alpine
+IMAGE=$(sed -n "s/^ *image: \(nginx:.*\)$/\1/p" ../docker-compose.yml) # always the one the stack runs
 PORT=${CHECK_EDGE_PORT:-18080}
 work=$(mktemp -d)
 trap 'rm -rf "$work"; $RUN rm -f carmia-edge-check >/dev/null 2>&1 || true' EXIT
