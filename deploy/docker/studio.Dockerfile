@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 RUN npm i -g pnpm@11.10.0 >/dev/null
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
@@ -16,7 +16,7 @@ RUN pnpm --filter @carmia/capture-extension build
 RUN pnpm --filter @carmia/studio build
 
 # One-shot migration job: just the Prisma CLI and the migrations (a small image for self-hosters).
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS migrate
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS migrate
 # Prisma's CLI otherwise asks its maker's server for updates on every start. Carmia sends nothing anywhere on its own.
 ENV CHECKPOINT_DISABLE=1
 WORKDIR /migrate
@@ -26,7 +26,7 @@ COPY apps/studio/prisma ./prisma
 COPY apps/studio/prisma.config.ts ./
 CMD ["npx", "prisma", "migrate", "deploy"]
 
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # Fonts for text sharp draws into images (the numbers on image-search contact sheets); without them it renders empty boxes.
 RUN apk add --no-cache fontconfig font-dejavu

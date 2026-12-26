@@ -1,5 +1,5 @@
 # Everything here comes from the lockfile.
-FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS base
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 RUN npm i -g pnpm@11.10.0 >/dev/null
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
@@ -16,7 +16,7 @@ COPY apps/renderer/package.json ./apps/renderer/
 RUN pnpm install --frozen-lockfile --prod --filter @carmia/renderer && cp -rL apps/renderer/node_modules /modules
 
 # Headless Chromium + Node from the official Playwright image (browser versions match playwright-core).
-FROM mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
 WORKDIR /app
 COPY apps/renderer/package.json ./
 COPY --from=modules /modules ./node_modules
