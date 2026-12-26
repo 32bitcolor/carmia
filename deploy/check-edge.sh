@@ -15,8 +15,13 @@ sed -e 's|set $studio http://studio:3000;|set $studio http://127.0.0.1:3000;|' e
 cat >> "$work/default.conf" <<'CONF'
 server { listen 3000; location / { default_type text/plain; return 200 "studio"; } }
 CONF
-$RUN run -d --rm --name carmia-edge-check -p "127.0.0.1:$PORT:80" -v "$work/default.conf:/etc/nginx/conf.d/default.conf:ro,Z" "$IMAGE" >/dev/null
-for _ in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 0.2; done
+cp edge.asset-types.conf "$work/asset-types.conf"
+cp edge.storyline-types.conf "$work/storyline-types.conf"
+$RUN run -d --name carmia-edge-check -p "127.0.0.1:$PORT:80" -v "$work/default.conf:/etc/nginx/conf.d/default.conf:ro,Z" \
+  -v "$work/asset-types.conf:/etc/nginx/carmia-asset-types.conf:ro,Z" -v "$work/storyline-types.conf:/etc/nginx/carmia-storyline-types.conf:ro,Z" "$IMAGE" >/dev/null
+up=no
+for _ in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && { up=yes; break; }; sleep 0.2; done
+[ $up = yes ] || { echo "edge check: nginx didn't start with this config"; $RUN logs carmia-edge-check 2>&1 | tail -5; exit 1; }
 
 fail=0
 probe() { # expected-status host path [extra curl args...]
