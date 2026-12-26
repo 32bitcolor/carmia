@@ -23,6 +23,7 @@ import { prisma } from "./db";
 import type { AppConnection } from "@/generated/prisma/client";
 import { activeOrgId } from "./org-context";
 import { capturePolicy, getHtml, putAssetFile } from "./web-captures";
+import { rendererHeaders } from "./renderer-auth";
 
 const RENDERER_URL = process.env.RENDERER_URL ?? "http://localhost:3300";
 const FILE_MAX = 20 * 1024 * 1024;
@@ -75,7 +76,7 @@ async function openWithSession(conn: AppConnection, target: URL, viewport: { wid
     try {
       const res = await fetch(`${RENDERER_URL}/recapture`, {
         method: "POST",
-        headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+        headers: rendererHeaders(),
         body: JSON.stringify({ url: target.toString(), allowedHosts: conn.allowedHosts, session, viewport, scroll, ...(way?.clicks.length && way) }),
         signal: AbortSignal.timeout(180_000),
       });

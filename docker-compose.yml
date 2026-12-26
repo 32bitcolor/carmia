@@ -1,7 +1,7 @@
 # Carmia stack. Secrets live in .env on the server (see .env.example).
 services:
   edge:
-    image: nginx:1.29-alpine
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     ports: ["80:80"]
@@ -10,7 +10,7 @@ services:
     depends_on: [studio, collab, player]
 
   db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     restart: unless-stopped
     environment:
       POSTGRES_USER: courseforge
@@ -42,6 +42,7 @@ services:
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       PUBLIC_URL: ${PUBLIC_URL:?set in .env}
       INTERNAL_SECRET: ${INTERNAL_SECRET:?set in .env}
+      RENDERER_SECRET: ${RENDERER_SECRET:?set in .env}
       COLLAB_INTERNAL_URL: ws://collab:3200
       RENDERER_URL: http://renderer:3300
       # Proxies in front of the studio whose X-Forwarded-For entries are skipped when finding the visitor's address.
@@ -86,7 +87,8 @@ services:
     environment:
       # Chromium's sandbox: auto (use it where the container allows), on (required) or off.
       CHROMIUM_SANDBOX: ${CHROMIUM_SANDBOX:-auto}
-      INTERNAL_SECRET: ${INTERNAL_SECRET}
+      # Its own secret, never INTERNAL_SECRET: it opens other people's websites, and that one can add owners.
+      RENDERER_SECRET: ${RENDERER_SECRET}
       # The edge serves the player at /demo and course media at /assets and /golden on one origin.
       PLAYER_URL: http://edge/demo/index.html
 

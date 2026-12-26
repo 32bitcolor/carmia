@@ -153,7 +153,7 @@ Settings live in `/opt/courseforge/.env`. Change one with `sudo carmia set NAME 
 | `SERVER_RECAPTURE` | Optional. `off` turns [server recapture](/help/server-recapture) off for everyone on this server, whatever an owner chooses. |
 | `TRUST_CF_CONNECTING_IP` | Optional. Set to `1` only when nothing but Cloudflare can reach the server, to take the visitor's address from Cloudflare's `CF-Connecting-IP` header. |
 | `CHROMIUM_SANDBOX` | Optional. The renderer's browser sandbox: `auto` (the default) uses it where the container allows and logs `Chromium sandbox off` when it can't, `on` refuses to run without it, `off` never tries. |
-| `POSTGRES_PASSWORD`, `SESSION_SECRET`, `COLLAB_SECRET`, `INTERNAL_SECRET` | Generated secrets. Don't change them on a running installation: changing `SESSION_SECRET` signs everyone out and breaks existing review links and live packages. |
+| `POSTGRES_PASSWORD`, `SESSION_SECRET`, `COLLAB_SECRET`, `INTERNAL_SECRET`, `RENDERER_SECRET` | Generated secrets. Don't change them on a running installation: changing `SESSION_SECRET` signs everyone out and breaks existing review links and live packages. |
 
 Organization-wide policies (such as AI assistant access and review-link rules) are set in the studio under **Admin → Settings**.
 

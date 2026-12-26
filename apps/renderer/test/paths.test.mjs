@@ -35,7 +35,7 @@ const site = createServer((q, r) => {
   if (q.url === "/logout") writes.push("logout");
   r.writeHead(200, { "content-type": "text/html" }).end(app(v2));
 }).listen(33941);
-const srv = spawn(process.execPath, [`${R}/server.mjs`], { env: { ...process.env, PORT: "33942", INTERNAL_SECRET: "test-secret", CAPTURE_ALLOW_PRIVATE: "1" }, stdio: "ignore" });
+const srv = spawn(process.execPath, [`${R}/server.mjs`], { env: { ...process.env, PORT: "33942", RENDERER_SECRET: "test-secret", CAPTURE_ALLOW_PRIVATE: "1" }, stdio: "ignore" });
 await new Promise((r) => setTimeout(r, 1500));
 const call = async (body) => {
   const r = await fetch("http://127.0.0.1:33942/recapture", { method: "POST", headers: { "x-internal-secret": "test-secret", "content-type": "application/json" }, body: JSON.stringify({ url: "http://localhost:33941/users", allowedHosts: ["localhost"], session: null, viewport: { width: 1200, height: 800 }, ...body }) });

@@ -26,7 +26,7 @@ const start = async (args, env, ready) => {
 };
 await start([`${R}/test/mock-portal.mjs`, String(PPORT)], {}, () => true);
 await wait(500);
-const rlog = await start([`${R}/server.mjs`], { PORT: String(RPORT), INTERNAL_SECRET: "test-secret", CAPTURE_ALLOW_PRIVATE: "1" }, (l) => l.includes("listening"));
+const rlog = await start([`${R}/server.mjs`], { PORT: String(RPORT), RENDERER_SECRET: "test-secret", CAPTURE_ALLOW_PRIVATE: "1" }, (l) => l.includes("listening"));
 const call = async (path, body) => {
   const r = await fetch(`http://127.0.0.1:${RPORT}${path}`, { method: "POST", headers: { "x-internal-secret": "test-secret", "content-type": "application/json" }, body: JSON.stringify(body) });
   const text = await r.text();

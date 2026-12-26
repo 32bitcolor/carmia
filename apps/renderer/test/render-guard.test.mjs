@@ -34,7 +34,7 @@ const player = createServer((req, res) => {
 const pport = await listen(player, "127.0.0.1");
 
 const RPORT = 33911;
-const env = { ...process.env, PORT: String(RPORT), INTERNAL_SECRET: "test-secret", PLAYER_URL: `http://localhost:${pport}/index.html` };
+const env = { ...process.env, PORT: String(RPORT), RENDERER_SECRET: "test-secret", PLAYER_URL: `http://localhost:${pport}/index.html` };
 const proc = spawn(process.execPath, [`${R}/server.mjs`], { env, stdio: ["ignore", "pipe", "pipe"] });
 let log = "";
 proc.stdout.on("data", (d) => (log += d)); proc.stderr.on("data", (d) => (log += d));

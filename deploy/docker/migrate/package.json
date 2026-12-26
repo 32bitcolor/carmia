@@ -1,0 +1,14 @@
+{
+  "name": "carmia-migrate",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "The Prisma CLI for the migrate image, at the version the studio uses. After changing it: npm install --package-lock-only",
+  "dependencies": {
+    "prisma": "7.10.1"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.24.7"
+  }
+}

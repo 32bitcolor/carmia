@@ -229,7 +229,7 @@ cmd_doctor() {
 cmd_set() {
   local k="${1:-}" v="${2-}"
   [[ "$k" =~ ^[A-Z][A-Z0-9_]*$ ]] || die "Usage: carmia set NAME VALUE (NAME like SMTP_URL)"
-  case "$k" in POSTGRES_PASSWORD|SESSION_SECRET|COLLAB_SECRET|INTERNAL_SECRET) die "$k is a generated secret: changing it breaks a running installation." ;; esac
+  case "$k" in POSTGRES_PASSWORD|SESSION_SECRET|COLLAB_SECRET|INTERNAL_SECRET|RENDERER_SECRET) die "$k is a generated secret: changing it breaks a running installation." ;; esac
   local tmp; tmp=$(mktemp "$DIR/.env.XXXX")
   awk -v k="$k" -v v="$v" 'BEGIN{done=0} $0 ~ "^"k"=" {print k"="v; done=1; next} {print} END{if(!done) print k"="v}' .env > "$tmp"
   chmod 600 "$tmp"; mv "$tmp" .env

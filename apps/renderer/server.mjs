@@ -18,7 +18,8 @@ const LIVE = { "/live/start": (b) => liveStart(getBrowser, b), "/live/frame": li
 
 const PORT = Number(process.env.PORT ?? 3300);
 const PLAYER_URL = process.env.PLAYER_URL ?? "http://localhost:3100/demo/index.html";
-const SECRET = process.env.INTERNAL_SECRET ?? "";
+// Its own secret, shared with the studio only. (INTERNAL_SECRET: compose files from before it had one.)
+const SECRET = process.env.RENDERER_SECRET || process.env.INTERNAL_SECRET || "";
 const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, section: 1800 },
   tablet: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1, section: 2200 },

@@ -18,6 +18,7 @@ import { open, seal } from "./secrets";
 import { prisma } from "./db";
 import { activeOrgId } from "./org-context";
 import { capturePolicy } from "./web-captures";
+import { rendererHeaders } from "./renderer-auth";
 
 const RENDERER_URL = process.env.RENDERER_URL ?? "http://localhost:3300";
 /** How often a signed-in connection's session is checked (and, for apps whose sessions slide, kept alive). */
@@ -122,7 +123,7 @@ async function renderer<T>(path: string, body: unknown, timeoutMs = 45_000): Pro
   try {
     r = await fetch(`${RENDERER_URL}${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+      headers: rendererHeaders(),
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });

@@ -14,6 +14,7 @@ mkdir -p "$CI_LOGS"
 export SESSION_SECRET=${SESSION_SECRET:-ci-session-secret-0123456789abcdef}
 export COLLAB_SECRET=${COLLAB_SECRET:-ci-collab-secret-0123456789abcdef}
 export INTERNAL_SECRET=${INTERNAL_SECRET:-ci-internal-secret-0123456789abcdef}
+export RENDERER_SECRET=${RENDERER_SECRET:-ci-renderer-secret-0123456789abcdef}
 export PUBLIC_URL=http://localhost:3100 COLLAB_PUBLIC_URL=ws://localhost:3200 COLLAB_INTERNAL_URL=http://localhost:3200 RENDERER_URL=http://localhost:3300
 export ALLOW_PRIVATE_WEBHOOKS=1 ALLOW_PRIVATE_CONNECTIONS=1 SMTP_URL=smtp://127.0.0.1:4625 MAIL_FROM="Carmia CI <ci@courseforge.test>"
 # Review-request reminders come from the scheduler: tick every 5 s (as tests/review-requests.e2e.mjs expects).
@@ -55,7 +56,7 @@ start() { # name, port, dir, command…
 start collab 3200 "$ROOT/apps/collab" node src/server.ts
 # Server recapture: the extension's serializer and page patches, built for the renderer to inject.
 node "$ROOT/apps/capture-extension/build.mjs" --server > /dev/null
-start renderer 3300 "$ROOT/apps/renderer" node server.mjs
+INTERNAL_SECRET= start renderer 3300 "$ROOT/apps/renderer" node server.mjs
 start mock-notify 4626 "$STUDIO" node tests/mock-notify.mjs
 PORT=3100 HOSTNAME=127.0.0.1 NODE_ENV=production start studio 3100 "$STUDIO/.next/standalone/apps/studio" node server.js
 curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:3100/api/health; echo
@@ -65,7 +66,7 @@ OPERATOR_PASSWORD_HASH=$(printf %s "$OPERATOR_PASSWORD" | node "$ROOT/apps/opera
 OPERATOR_PASSWORD_HASH=$OPERATOR_PASSWORD_HASH OPERATOR_BIND=127.0.0.1:3400 STUDIO_INTERNAL_URL=http://localhost:3100 OPERATOR_SECURE_COOKIE=0 start operator 3400 "$ROOT/apps/operator" node src/server.ts
 # Later CI steps (the studio's Playwright specs) need the same secrets.
 if [ -n "${GITHUB_ENV:-}" ]; then
-  { echo "INTERNAL_SECRET=$INTERNAL_SECRET"; echo "OPERATOR_PASSWORD=$OPERATOR_PASSWORD"; echo "OPERATOR_URL=http://127.0.0.1:3400"; echo "SESSION_SECRET=$SESSION_SECRET"; } >> "$GITHUB_ENV"
+  { echo "INTERNAL_SECRET=$INTERNAL_SECRET"; echo "RENDERER_SECRET=$RENDERER_SECRET"; echo "OPERATOR_PASSWORD=$OPERATOR_PASSWORD"; echo "OPERATOR_URL=http://127.0.0.1:3400"; echo "SESSION_SECRET=$SESSION_SECRET"; } >> "$GITHUB_ENV"
 fi
 
 node "$STUDIO/tests/ci/setup-owner.mjs"

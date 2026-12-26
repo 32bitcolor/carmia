@@ -60,7 +60,7 @@ Left to people, on purpose: members and roles, passwords and sign-in settings, o
 
 - `apps/studio/src/app/mcp/route.ts`: MCP over the SDK's web-standard transport; a fresh server per request, bound to the authenticated user.
 - `apps/studio/src/lib/live-docs.ts`: the studio server joins the course's Yjs document through the collab server, exactly like a browser editor, so AI edits sync live and are persisted by the collab server.
-- `apps/renderer`: headless Chromium service that loads the real player (`/demo/index.html?embed=1`) to take screenshots. Internal only; authenticated with `INTERNAL_SECRET`.
+- `apps/renderer`: headless Chromium service that loads the real player (`/demo/index.html?embed=1`) to take screenshots. Internal only; authenticated with `RENDERER_SECRET`.
 - `packages/quality`: the validator (also usable in the studio).
 - `packages/brand`: the brand-kit model, importers (site facts, DTCG/Tokens Studio/Figma tokens, CSS/Tailwind/shadcn, skill packages) and exporters (DTCG, CSS, Tailwind, Claude skill). The renderer's `/scrape` endpoint reads live websites for `import_brand_kit`.
 

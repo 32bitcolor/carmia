@@ -1,5 +1,6 @@
 import "server-only";
 import type { Course } from "@carmia/schema";
+import { rendererHeaders } from "./renderer-auth";
 
 /**
  * Client for the renderer service (apps/renderer): screenshots a lesson in the
@@ -11,7 +12,7 @@ const RENDERER_URL = process.env.RENDERER_URL ?? "http://localhost:3300";
 export async function renderLesson(course: Course, lessonId: string, device: "desktop" | "tablet" | "mobile", section: number): Promise<{ data: string; sections: number }> {
   const r = await fetch(`${RENDERER_URL}/render`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+    headers: rendererHeaders(),
     body: JSON.stringify({ course, lessonId, device, section }),
     signal: AbortSignal.timeout(45_000),
   }).catch(() => null);
@@ -25,7 +26,7 @@ export async function renderLesson(course: Course, lessonId: string, device: "de
 export async function renderPdf(course: Course, format: "A4" | "Letter" = "A4"): Promise<Uint8Array> {
   const r = await fetch(`${RENDERER_URL}/pdf`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+    headers: rendererHeaders(),
     body: JSON.stringify({ course, format }),
     signal: AbortSignal.timeout(120_000),
   }).catch(() => null);
@@ -49,7 +50,7 @@ interface CaptureSnapshot {
 export async function snapshotCapture(input: { html: string; viewport: { width: number; height: number }; scroll: unknown; /** An element to scroll into view first (data-cf id). */ show?: string | null; mark?: string | null; /** A lossless PNG (else JPEG). */ png?: boolean; /** Pixel density, 1–2. */ scale?: number; /** Keep see-through parts see-through (PNG). */ transparent?: boolean }): Promise<CaptureSnapshot> {
   const r = await fetch(`${RENDERER_URL}/snapshot`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+    headers: rendererHeaders(),
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(45_000),
   }).catch(() => null);

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine
-RUN npm i -g pnpm@11 >/dev/null
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+RUN npm i -g pnpm@11.10.0 >/dev/null
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages ./packages

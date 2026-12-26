@@ -4,7 +4,7 @@ name: courseforge
 
 services:
   edge:
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     ports: ["${CF_HTTP_PORT:-80}:80", "${CF_HTTPS_PORT:-443}:443", "${CF_HTTPS_PORT:-443}:443/udp"]
@@ -18,7 +18,7 @@ services:
     depends_on: [studio, collab, player]
 
   db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     restart: unless-stopped
     environment:
       POSTGRES_USER: courseforge
@@ -50,6 +50,7 @@ services:
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       PUBLIC_URL: ${PUBLIC_URL:?set in .env}
       INTERNAL_SECRET: ${INTERNAL_SECRET:?set in .env}
+      RENDERER_SECRET: ${RENDERER_SECRET:?set in .env}
       COLLAB_INTERNAL_URL: ws://collab:3200
       RENDERER_URL: http://renderer:3300
       # Proxies in front of the studio whose X-Forwarded-For entries are skipped when finding the visitor's address.
@@ -88,7 +89,8 @@ services:
     environment:
       # Chromium's sandbox: auto (use it where the container allows), on (required) or off.
       CHROMIUM_SANDBOX: ${CHROMIUM_SANDBOX:-auto}
-      INTERNAL_SECRET: ${INTERNAL_SECRET}
+      # Its own secret, never INTERNAL_SECRET: it opens other people's websites, and that one can add owners.
+      RENDERER_SECRET: ${RENDERER_SECRET}
       # The edge serves the player at /demo and course media at /assets and /golden on one internal origin.
       PLAYER_URL: http://edge/demo/index.html
 

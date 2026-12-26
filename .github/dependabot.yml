@@ -1,0 +1,16 @@
+# Base images and GitHub Actions are pinned to exact versions, so something has to say when newer ones are out:
+# one pull request a month for each kind. (npm packages: Dependabot's security alerts.)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: docker
+    directories: [/deploy/docker, /apps/renderer]
+    schedule: { interval: monthly }
+    groups: { images: { patterns: ["*"] } }
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy/selfhost]
+    schedule: { interval: monthly }
+    groups: { services: { patterns: ["*"] } }

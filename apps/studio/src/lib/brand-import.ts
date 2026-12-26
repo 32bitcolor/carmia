@@ -12,6 +12,7 @@ import { createKit, type KitRow } from "./brand-kits";
 import { prisma } from "./db";
 import { importPackagedFonts, sourceFont } from "./fonts";
 import { publicUrl, safeFetch } from "./net";
+import { rendererHeaders } from "./renderer-auth";
 
 const RENDERER_URL = process.env.RENDERER_URL ?? "http://localhost:3300";
 
@@ -56,7 +57,7 @@ async function draftFromUrl(input: string): Promise<{ draft: Draft; screenshot?:
   if (!(await robotsAllow(url))) throw new Error(`${url.hostname}'s robots.txt asks automated tools not to read that page.`);
   const r = await fetch(`${RENDERER_URL}/scrape`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-internal-secret": process.env.INTERNAL_SECRET ?? "" },
+    headers: rendererHeaders(),
     body: JSON.stringify({ url: url.href }),
     signal: AbortSignal.timeout(60_000),
   }).catch(() => null);

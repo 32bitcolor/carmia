@@ -228,6 +228,7 @@ POSTGRES_PASSWORD=$(secret)
 SESSION_SECRET=$(secret)
 COLLAB_SECRET=$(secret)
 INTERNAL_SECRET=$(secret)
+RENDERER_SECRET=$(secret)
 SETUP_TOKEN=$(secret)
 
 # Optional: email (invites, password resets, notifications). Examples:
@@ -239,6 +240,13 @@ EOF
   load_env ./.env
   ok "Generated secrets in $DIR/.env (readable only by root)"
 else
+  # Installations from before the renderer had its own secret get one.
+  if ! grep -q '^RENDERER_SECRET=.' .env; then
+    sed -i '/^RENDERER_SECRET=/d' .env
+    [ -z "$(tail -c1 .env)" ] || echo >> .env
+    printf 'RENDERER_SECRET=%s\n' "$(secret)" >> .env
+    load_env ./.env
+  fi
   ok "Kept $DIR/.env"
 fi
 [ "$VERSION" != "latest" ] && sed -i "s/^CF_VERSION=.*/CF_VERSION=$VERSION/" .env
