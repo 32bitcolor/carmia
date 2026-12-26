@@ -101,19 +101,26 @@ try {
   await picker.getByRole("button", { name: /Français/ }).click();
   await learner.locator("html[lang=fr]").waitFor({ state: "attached" });
   check((await learner.locator(".cf-cover__title").textContent()) === `FR ${TITLE}`, "French chosen: the cover is in French");
-  // A learner who finished lesson 1 and is on lesson 2 (as the player stores it in the browser).
+  // Closed and opened again, as a learner would.
   const key = `cf:${payload.course.id}:progress`;
-  // The player saves its own state when the page goes away, so the edit is made before it starts again.
   const siteUrl = learner.url().split("#")[0];
-  await learner.goto("about:blank");
-  await learner.addInitScript(([k, first]) => {
+  const reopen = async () => {
+    await learner.goto("about:blank");
+    await learner.goto(siteUrl + "#/lesson/" + payload.course.lessons[1].id);
+    await learner.locator(".cf-lessons").waitFor();
+  };
+  await reopen();
+  check((await learner.getByRole("dialog").count()) === 0 && (await learner.locator("html").getAttribute("lang")) === "fr", "the choice is remembered: no picker on the next launch");
+  // A learner who finished lesson 1 and is on lesson 2 (as the player stores it in the browser). The player saves its
+  // own state when the page goes away, so the edit is made before it starts again. The state is read here, not in the
+  // init script: on a busy machine Chromium can still show a new page empty storage that early.
+  const state = JSON.parse(await learner.evaluate((k) => localStorage.getItem(k), key));
+  await learner.addInitScript(([k, seeded]) => {
     if (location.protocol !== "file:" || localStorage.getItem("e2e:seeded")) return;
     localStorage.setItem("e2e:seeded", "1");
-    localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? "{}"), done: [first], quizzes: {} }));
-  }, [key, payload.course.lessons[0].id]);
-  await learner.goto(siteUrl + "#/lesson/" + payload.course.lessons[1].id);
-  await learner.locator(".cf-lessons").waitFor();
-  check((await learner.getByRole("dialog").count()) === 0 && (await learner.locator("html").getAttribute("lang")) === "fr", "the choice is remembered: no picker on the next launch");
+    localStorage.setItem(k, seeded);
+  }, [key, JSON.stringify({ ...state, done: [payload.course.lessons[0].id], quizzes: {} })]);
+  await reopen();
   // (Lesson 2 is one short text block, so viewing it completes it too.)
   check((await learner.locator(".cf-lessons > li").first().getAttribute("data-done")) === "true", "French: lesson 1 shows as done");
   await learner.locator(".cf-sidebar [data-cf-language]").click();
