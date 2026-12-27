@@ -39,17 +39,18 @@ async function watched(options = {}) {
 const { page: tp, stopped, errors } = await watched();
 await tp.goto(`${base}/demo/tour/`);
 await tp.getByRole("button", { name: /Start course/ }).click();
-await tp.locator(".cf-lesson-link").first().waitFor({ state: "attached" });
-const lessons = await tp.locator("a.cf-lesson-link").evaluateAll((l) => [...new Set(l.map((x) => x.getAttribute("href")))]);
+const menu = tp.locator(".cf-lesson-link:not(.cf-glossary-link)");
+await menu.first().waitFor();
+const lessons = await menu.count();
 let blocks = 0;
-for (const href of lessons) {
-  await tp.evaluate((h) => void (location.hash = h), href);
-  await tp.waitForFunction((h) => document.querySelector(`a.cf-lesson-link[aria-current][href="${h}"]`), href);
+for (let i = 0; i < lessons; i++) {
+  await menu.nth(i).click();
+  await tp.locator(".cf-lesson-link:not(.cf-glossary-link)").nth(i).and(tp.locator("[aria-current]")).waitFor();
   // Down the whole lesson, so blocks that load when they come into view do.
   await tp.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } });
   blocks += await tp.locator("[data-cf-block]").count();
 }
-check(lessons.length >= 3 && blocks >= 20, `the showcase course opens, ${lessons.length} lessons and ${blocks} blocks`);
+check(lessons >= 3 && blocks >= 20, `the showcase course opens, ${lessons} lessons and ${blocks} blocks`);
 check(stopped.length === 0, `the policy stops nothing it does${stopped.length ? `: ${stopped.join("; ")}` : ""}`);
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
 const ran = await tp.evaluate(async () => {
