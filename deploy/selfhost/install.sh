@@ -82,9 +82,20 @@ yes_no() { # yes_no "Question" Y|N → 0 for yes
 }
 
 VERSION="${VERSION#v}"
-# A specific release runs with the settings files it shipped with: newer ones may not suit its images.
+# Each release runs with the settings files it shipped with: newer ones may not suit its images.
+RAW="https://raw.githubusercontent.com/32bitcolor/carmia"
 CONFIG_URL="$BASE_URL"
-if [ -z "${CF_BASE_URL:-}" ] && [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then CONFIG_URL="https://raw.githubusercontent.com/32bitcolor/carmia/v$VERSION/deploy/selfhost"; fi
+if [ -z "${CF_BASE_URL:-}" ] && [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then CONFIG_URL="$RAW/v$VERSION/deploy/selfhost"; fi
+# "latest" is whatever its images were built from, and the studio's image says which commit that is. The main branch
+# can be ahead of it: between releases, and while a new one is still being published.
+latest_config() {
+  local image="${CF_IMAGE_PREFIX:-ghcr.io/32bitcolor/carmia}-studio:latest" commit
+  info "Finding the latest release…"
+  docker pull --quiet "$image" >"$LOGS/pull.log" 2>&1 || die "Couldn't download Carmia." "See $LOGS/pull.log. Check this machine's internet connection, then run this again."
+  commit=$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$image" 2>/dev/null | sed -n 's/^GIT_SHA=//p')
+  # Images someone built themselves may not name a commit of this repository: they get the newest files.
+  if [[ "$commit" =~ ^[0-9a-f]{40}$ ]] && curl -fsSL -o /dev/null "$RAW/$commit/deploy/selfhost/compose.yml" 2>/dev/null; then CONFIG_URL="$RAW/$commit/deploy/selfhost"; fi
+}
 
 printf '%sCarmia%s · open-source course authoring\n' "$B" "$N"
 UPGRADE=""; [ -f "$DIR/.env" ] && UPGRADE=1
@@ -212,6 +223,7 @@ fetch() {
   if [ -n "$SOURCE" ]; then cp "$SOURCE/deploy/selfhost/$1" "$1"
   else curl -fsSL "${2:-$CONFIG_URL}/$1" -o "$1.new" || die "Couldn't download $1." "Check this machine's internet connection, and the version if you gave one, then run this again."; mv "$1.new" "$1"; fi
 }
+if [ -z "$SOURCE" ] && [ -z "${CF_BASE_URL:-}" ] && [ "$VERSION" = latest ]; then latest_config; fi
 fetch compose.yml
 fetch Caddyfile
 fetch carmia "$BASE_URL"
