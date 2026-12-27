@@ -18,14 +18,17 @@ die() { printf '%s✗ %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
 cd "$DIR"
 # Read .env the way Docker Compose does (NAME=value, the value taken literally; matching outer quotes removed),
 # never by running it as a script: a value like  MAIL_FROM=Carmia <carmia@example.com>  is valid there.
+# These win over the file when Compose reads it, so call this again after changing .env, before `dc up`.
+LOADED=()
 load_env() {
   local line key val
+  unset "${LOADED[@]}"; LOADED=()
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in ''|'#'*) continue ;; esac
     key=${line%%=*}; val=${line#*=}
     [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
     if [[ "$val" =~ ^\"(.*)\"$ || "$val" =~ ^\'(.*)\'$ ]]; then val=${BASH_REMATCH[1]}; fi
-    export "$key=$val"
+    export "$key=$val"; LOADED+=("$key")
   done < "$1"
 }
 load_env ./.env
@@ -166,6 +169,7 @@ cmd_restore() {
     v=$(sed -n "s/^$k=//p" "$work/settings.env" | tail -1)
     [ -n "$v" ] && sed -i "s|^$k=.*|$k=$v|" .env
   done
+  load_env ./.env
   dc up -d >/dev/null 2>&1
   ok "Restored $(basename "$file"). The data from before is in the before-restore backup."
 }
@@ -232,7 +236,7 @@ cmd_set() {
   case "$k" in POSTGRES_PASSWORD|SESSION_SECRET|COLLAB_SECRET|INTERNAL_SECRET|RENDERER_SECRET) die "$k is a generated secret: changing it breaks a running installation." ;; esac
   local tmp; tmp=$(mktemp "$DIR/.env.XXXX")
   awk -v k="$k" -v v="$v" 'BEGIN{done=0} $0 ~ "^"k"=" {print k"="v; done=1; next} {print} END{if(!done) print k"="v}' .env > "$tmp"
-  chmod 600 "$tmp"; mv "$tmp" .env
+  chmod 600 "$tmp"; mv "$tmp" .env; load_env ./.env
   ok "Set $k. Restarting…"; dc up -d >/dev/null 2>&1; ok "Done"
 }
 
@@ -249,7 +253,7 @@ case "${1:-help}" in
   restart) dc up -d >/dev/null 2>&1 && dc restart studio collab edge >/dev/null 2>&1 && ok "Restarted" ;;
   stop) dc stop >/dev/null 2>&1 && ok "Stopped (start again: carmia start)" ;;
   start) dc up -d >/dev/null 2>&1 && ok "Started" ;;
-  edit) "${EDITOR:-nano}" .env && dc up -d >/dev/null 2>&1 && ok "Saved and applied" ;;
+  edit) "${EDITOR:-nano}" .env && load_env ./.env && dc up -d >/dev/null 2>&1 && ok "Saved and applied" ;;
   set) shift; cmd_set "$@" ;;
   version) v=$(version); echo "${v:-unknown, the studio is not answering (carmia doctor)} ($(channel))" ;;
   help|-h|--help) usage ;;

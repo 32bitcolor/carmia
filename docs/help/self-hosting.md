@@ -49,7 +49,7 @@ curl -fsSL https://raw.githubusercontent.com/32bitcolor/carmia/main/deploy/selfh
 | `--backups`, `--no-backups` | Turn nightly backups on or off (on by default, asked when run in a terminal). |
 | `--yes` | Ask nothing: use the options and defaults, and install Docker if it's missing. |
 | `--dir PATH` | Where to keep the settings and backups (default `/opt/courseforge`). |
-| `--version TAG` | A specific release instead of the latest. |
+| `--version TAG` | A specific release, such as `2.12.3`, instead of the latest. |
 | `--source PATH` | Build from a Carmia checkout instead of downloading images (also the way to run on ARM64). |
 
 **Behind your own HTTPS proxy** (a load balancer, nginx, Traefik or a Cloudflare Tunnel): choose option 3, or pass the public address and a free local port, such as `--url https://courses.example.com --port 8080`, then point the proxy at that port. The proxy must pass websockets through for `/collab`. Carmia takes visitors' addresses from the proxy's `X-Forwarded-For`. A proxy on a private network (a cloud load balancer, a tunnel, nginx on the same machine) is trusted by default; one with a public address needs listing in `TRUSTED_PROXIES`.
@@ -108,6 +108,8 @@ sudo carmia upgrade
 ```
 
 It backs up first, downloads the new version, applies database migrations and restarts; settings and data are kept. Check **Admin → Overview** afterwards. `carmia status` and `/api/health` report the running version. (Running the install command again also upgrades.)
+
+To move to a specific release, name it: `sudo carmia upgrade 2.12.3`. Carmia stays on it until you upgrade again; a plain `sudo carmia upgrade` always goes to the latest release.
 
 **Upgrading from CourseForge (v1.x):** Carmia was called CourseForge until v2.0.0. Run the install command above: it fetches the new `compose.yml`, which pulls the `ghcr.io/32bitcolor/carmia-*` images (the old `courseforge-*` images stop at v1.5.0). Your folder (`/opt/courseforge`), database, uploads and secrets stay exactly where they are, so nothing needs moving. If you set `CF_IMAGE_PREFIX` yourself, change it to `ghcr.io/32bitcolor/carmia`.
 

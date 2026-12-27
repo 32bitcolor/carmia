@@ -12,7 +12,7 @@
 #                    https URL and --port for the local port.
 #   --port N         Local HTTP port when not using --domain (default 80).
 #   --dir PATH       Where Carmia keeps its settings and backups (default /opt/courseforge).
-#   --version TAG    Image version (default latest).
+#   --version TAG    A specific release, such as 2.12.3 (default latest). It stays on that one until the next upgrade.
 #   --source PATH    Build the images from a Carmia checkout instead of downloading them.
 #   --backups        Back up every night at 02:30 (keeps 7). --no-backups to skip. Default: ask; yes when unattended.
 #   --yes, -y        Don't ask anything: use the options given and the defaults, and install Docker if needed.
@@ -25,14 +25,17 @@ set -euo pipefail
 main() {
   # Read .env the way Docker Compose does (NAME=value, the value taken literally; matching outer quotes removed),
   # never by running it as a script: a value like  MAIL_FROM=Carmia <carmia@example.com>  is valid there.
+  # These win over the file when Compose reads it, so this runs again after .env changes.
+  LOADED=()
   load_env() {
     local line key val
+    unset "${LOADED[@]}"; LOADED=()
     while IFS= read -r line || [ -n "$line" ]; do
       case "$line" in ''|'#'*) continue ;; esac
       key=${line%%=*}; val=${line#*=}
       [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
       if [[ "$val" =~ ^\"(.*)\"$ || "$val" =~ ^\'(.*)\'$ ]]; then val=${BASH_REMATCH[1]}; fi
-      export "$key=$val"
+      export "$key=$val"; LOADED+=("$key")
     done < "$1"
   }
 
@@ -62,7 +65,7 @@ step() { STEP=$((STEP + 1)); printf '\n%s[%d/%d] %s%s\n' "$B" "$STEP" "$STEPS" "
 ok() { printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
 warn() { printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
 info() { printf '  %s%s%s\n' "$D" "$*" "$N"; }
-die() { printf '\n%s✗ %s%s\n' "$R" "$*" "$N" >&2; [ -n "${2:-}" ] && printf '  %s\n' "$2" >&2; exit 1; }
+die() { printf '\n%s✗ %s%s\n' "$R" "$1" "$N" >&2; [ -n "${2:-}" ] && printf '  %s\n' "$2" >&2; exit 1; }
 
 # Questions come from the terminal even when this script arrives through a pipe (curl … | bash).
 ASK=""
@@ -77,6 +80,11 @@ yes_no() { # yes_no "Question" Y|N → 0 for yes
   local a; ask a "$1" "$([ "$2" = Y ] && echo Y/n || echo y/N)"
   case "${a,,}" in y|yes) return 0 ;; n|no) return 1 ;; *) [ "$2" = Y ] ;; esac
 }
+
+VERSION="${VERSION#v}"
+# A specific release runs with the settings files it shipped with: newer ones may not suit its images.
+CONFIG_URL="$BASE_URL"
+if [ -z "${CF_BASE_URL:-}" ] && [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then CONFIG_URL="https://raw.githubusercontent.com/32bitcolor/carmia/v$VERSION/deploy/selfhost"; fi
 
 printf '%sCarmia%s · open-source course authoring\n' "$B" "$N"
 UPGRADE=""; [ -f "$DIR/.env" ] && UPGRADE=1
@@ -202,11 +210,11 @@ step "Writing the configuration"
 cd "$DIR"
 fetch() {
   if [ -n "$SOURCE" ]; then cp "$SOURCE/deploy/selfhost/$1" "$1"
-  else curl -fsSL "$BASE_URL/$1" -o "$1.new" || die "Couldn't download $1." "Check this machine's internet connection, then run this again."; mv "$1.new" "$1"; fi
+  else curl -fsSL "${2:-$CONFIG_URL}/$1" -o "$1.new" || die "Couldn't download $1." "Check this machine's internet connection, and the version if you gave one, then run this again."; mv "$1.new" "$1"; fi
 }
 fetch compose.yml
 fetch Caddyfile
-fetch carmia
+fetch carmia "$BASE_URL"
 [ -n "$SOURCE" ] && fetch compose.build.yml
 chmod 755 carmia
 ln -sf "$DIR/carmia" /usr/local/bin/carmia 2>/dev/null && ok "Installed the carmia command" || warn "Couldn't add carmia to /usr/local/bin; run it as $DIR/carmia"
@@ -249,7 +257,13 @@ else
   fi
   ok "Kept $DIR/.env"
 fi
-[ "$VERSION" != "latest" ] && sed -i "s/^CF_VERSION=.*/CF_VERSION=$VERSION/" .env
+# The version asked for, or the latest: an upgrade moves an installation that was kept on one release, too.
+if [ "${CF_VERSION:-latest}" != "$VERSION" ]; then
+  if [ -n "$UPGRADE" ]; then info "This installation was on ${CF_VERSION:-latest}; from now on: $VERSION"; fi
+  if grep -q '^CF_VERSION=' .env; then sed -i "s/^CF_VERSION=.*/CF_VERSION=$VERSION/" .env
+  else [ -z "$(tail -c1 .env)" ] || echo >> .env; echo "CF_VERSION=$VERSION" >> .env; fi
+fi
+load_env ./.env
 
 COMPOSE=(docker compose)
 if [ -n "$SOURCE" ]; then
