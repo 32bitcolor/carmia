@@ -8,7 +8,7 @@ export const liveEventsUrl = (token: string) => `${PUBLIC_URL}/api/live/${token}
  * The page that starts a published course from this server: it fetches the course for its token, then the player, and
  * says so plainly when it can't. Share links open it here; a live LMS package carries it into the LMS.
  */
-export function loaderHtml({ title, token, config, kind, offline = "Check your internet connection, then try again.", elsewhere = false }: { title: string; token: string; config: object; kind: string; offline?: string; /** Opened from another site (an LMS). */ elsewhere?: boolean }) {
+export function loaderHtml({ title, token, config, kind, offline = "Check your internet connection, then try again.", elsewhere = false, nonce }: { title: string; token: string; config: object; kind: string; offline?: string; /** Opened from another site (an LMS). */ elsewhere?: boolean; /** The page has a content security policy (page-policy.ts), and this is its one-time nonce. */ nonce?: string }) {
   const lms = JSON.stringify(config).replace(/</g, "\\u003c");
   const src = JSON.stringify(liveCourseUrl(token));
   return `<!doctype html>
@@ -16,7 +16,7 @@ export function loaderHtml({ title, token, config, kind, offline = "Check your i
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-${elsewhere ? "" : `    <meta name="robots" content="noindex" />\n`}    <meta name="generator" content="Carmia (${escapeAttr(kind)})" />
+${elsewhere ? "" : `    <meta name="robots" content="noindex" />\n`}${nonce ? `    <meta name="cf-code-frame" content="/code-frame.html" />\n` : ""}    <meta name="generator" content="Carmia (${escapeAttr(kind)})" />
     <title>${escapeAttr(title)}</title>
     <script id="cf-lms" type="application/json">${lms}</script>
     <style>
@@ -28,7 +28,7 @@ ${elsewhere ? "" : `    <meta name="robots" content="noindex" />\n`}    <meta na
   </head>
   <body>
     <div id="root"><p class="cf-live-msg" role="status">Loading the course…</p></div>
-    <script>
+    <script${nonce ? ` nonce="${escapeAttr(nonce)}"` : ""}>
       (function () {
         var root = document.getElementById("root");
         function fail(message) {

@@ -3,6 +3,7 @@ import { CommentContext, type CommentBridge } from "@carmia/blocks";
 import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { CodeFrames } from "./code-frame.tsx";
 import type { Tracker as TrackerT } from "./lms/tracker.ts";
 
 const params = new URLSearchParams(location.search);
@@ -69,11 +70,11 @@ export async function embed() {
     if (!parsed.success) return;
     document.title = parsed.data.title;
     if (params.has("print")) {
-      void import("./Print.tsx").then(({ PrintCourse }) => root.render(<PrintCourse course={parsed.data} themes={prepareThemes(parsed.data.theme, courseBackgrounds(parsed.data))} />));
+      void import("./Print.tsx").then(({ PrintCourse }) => root.render(<CodeFrames><PrintCourse course={parsed.data} themes={prepareThemes(parsed.data.theme, courseBackgrounds(parsed.data))} /></CodeFrames>));
       return;
     }
     const app = <App course={parsed.data} themes={prepareThemes(parsed.data.theme, courseBackgrounds(parsed.data))} tracker={tracker(parsed.data)} />;
-    root.render(<StrictMode>{params.has("comments") ? <ReviewPins course={parsed.data}>{app}</ReviewPins> : app}</StrictMode>);
+    root.render(<StrictMode><CodeFrames>{params.has("comments") ? <ReviewPins course={parsed.data}>{app}</ReviewPins> : app}</CodeFrames></StrictMode>);
   });
   // The studio preview is a frame; a Training Deck's presenter window (opened from it) asks its opener instead.
   const host = window.parent !== window ? window.parent : window.opener;

@@ -1,6 +1,13 @@
 # Carmia stack. Secrets live in .env on the server (see .env.example).
+
+# Every service's log stops at 50 MB (Docker's own default never stops, and fills the disk in the end).
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
 services:
   edge:
+    logging: *logging
     image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
@@ -10,6 +17,7 @@ services:
     depends_on: [studio, collab, player]
 
   db:
+    logging: *logging
     image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     restart: unless-stopped
     environment:
@@ -23,12 +31,14 @@ services:
       retries: 20
 
   migrate:
+    logging: *logging
     build: { context: ., dockerfile: deploy/docker/studio.Dockerfile, target: migrate }
     environment: { DATABASE_URL: "postgresql://courseforge:${POSTGRES_PASSWORD}@db:5432/courseforge" }
     depends_on: { db: { condition: service_healthy } }
     restart: "no"
 
   studio:
+    logging: *logging
     build: { context: ., dockerfile: deploy/docker/studio.Dockerfile, target: runtime, args: { GIT_SHA: "${GIT_SHA:-dev}" } }
     restart: unless-stopped
     # They run as an ordinary user and need no special powers, so they get none and can't gain any.
@@ -68,6 +78,7 @@ services:
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   collab:
+    logging: *logging
     build: { context: ., dockerfile: deploy/docker/collab.Dockerfile }
     restart: unless-stopped
     cap_drop: [ALL]
@@ -78,6 +89,7 @@ services:
     depends_on: { migrate: { condition: service_completed_successfully } }
 
   renderer:
+    logging: *logging
     build: { context: ., dockerfile: apps/renderer/Dockerfile }
     restart: unless-stopped
     cap_drop: [ALL]
@@ -93,6 +105,7 @@ services:
       PLAYER_URL: http://edge/demo/index.html
 
   player:
+    logging: *logging
     build: { context: ., dockerfile: deploy/docker/player.Dockerfile, args: { GIT_SHA: "${GIT_SHA:-dev}" } }
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
@@ -101,6 +114,7 @@ services:
   # through the studio's internal API. Only with `--profile hosted`. Its port is published on one host address
   # (OPERATOR_HOST, default 127.0.0.1: a LAN or VPN address, never a public one), and never through the edge.
   operator:
+    logging: *logging
     profiles: [hosted]
     build: { context: ., dockerfile: deploy/docker/operator.Dockerfile }
     restart: unless-stopped

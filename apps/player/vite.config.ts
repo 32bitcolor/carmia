@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), courseModule(), ...(exporting ? [classicScript()] : [])],
     // Relative base so the built player runs from any folder (LMS packages, file shares).
     base: "./",
+    // The server puts a new nonce here for every page it sends (deploy/nginx.conf). Exported courses have no policy.
+    ...(!exporting && { html: { cspNonce: "__CF_NONCE__" } }),
     server: { port: 5180, fs: { allow: ["../.."] } },
     build: exporting
       ? { outDir: "dist-export", modulePreload: false, cssCodeSplit: false, rolldownOptions: { output: { format: "iife", inlineDynamicImports: true } } }

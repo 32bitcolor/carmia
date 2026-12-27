@@ -267,6 +267,6 @@ export async function signGuestbook(token: string, rawName: string, rawEmail: st
 }
 
 /** The share page's HTML: the same loader as a live package, set up for the web (no LMS). */
-export function shareHtml(title: string, token: string, session?: string) {
-  return loaderHtml({ title, token, kind: "share link", config: { standard: "web", activityId: "", live: true, events: liveEventsUrl(token), ...(session && { session }) } });
+export function shareHtml(title: string, token: string, nonce: string, session?: string) {
+  return loaderHtml({ title, token, nonce, kind: "share link", config: { standard: "web", activityId: "", live: true, events: liveEventsUrl(token), ...(session && { session }) } });
 }

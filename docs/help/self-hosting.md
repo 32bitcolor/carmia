@@ -135,7 +135,7 @@ Start with `sudo carmia doctor`: it checks everything and says what to fix. Comm
 - **HTTPS doesn't work:** the domain's DNS must point to the server (an A record), and ports 80 and 443 must reach it from the internet (check the firewall and any cloud security group). The certificate is issued automatically once they do; see `carmia logs edge`.
 - **"Setup link required":** open the full link, including `?token=…`. Run `sudo carmia setup-link` to see it.
 - **Carmia doesn't start:** see `carmia logs studio`. If the machine has less than 4 GB of memory, give it more.
-- **Out of disk:** remove old backups from `/opt/courseforge/backups` (after copying them elsewhere), and unused Docker images with `docker image prune`.
+- **Out of disk:** remove old backups from `/opt/courseforge/backups` (after copying them elsewhere), and unused Docker images with `docker image prune`. Each service's log stops at 50 MB by itself.
 
 ## Configuration
 

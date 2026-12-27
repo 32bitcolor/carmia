@@ -1,3 +1,4 @@
+import "./no-eval.ts";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
@@ -10,6 +11,7 @@ import type { PreparedThemes } from "@carmia/design";
 import type { Course } from "@carmia/schema";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { CodeFrames } from "./code-frame.tsx";
 import { PlayerRoot } from "./Root.tsx";
 import type { LanguageEdition } from "./languages.ts";
 import { CORE_LABELS } from "@carmia/schema/labels";
@@ -69,7 +71,9 @@ else
     const t = presenting ? await import("./lms/tracker.ts").then(({ Tracker, localAdapter }) => new Tracker(course, localAdapter(`presenter:${course.id}`), { state: null, mode: "browse" })) : await startTracker(course, live);
     createRoot(document.getElementById("root")!).render(
       <StrictMode>
-        <PlayerRoot editions={languages?.length ? [course, ...languages.map((l) => l.course)] : [course]} themes={themes} tracker={t} />
+        <CodeFrames>
+          <PlayerRoot editions={languages?.length ? [course, ...languages.map((l) => l.course)] : [course]} themes={themes} tracker={t} />
+        </CodeFrames>
       </StrictMode>,
     );
   });

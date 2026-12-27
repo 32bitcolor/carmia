@@ -17,5 +17,8 @@ export function pagePolicy(nonce: string, dev = process.env.NODE_ENV === "develo
   ].join("; ");
 }
 
+/** A new one for every page sent. */
+export const pageNonce = () => btoa(crypto.randomUUID());
+
 /** Routes that write their own HTML (share links, LMS launches, sign-in callbacks, the API) set their own headers. */
 export const isPage = (path: string) => !/^\/(api|s|auth|e2e)(\/|$)/.test(path);

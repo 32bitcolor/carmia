@@ -19,6 +19,12 @@ describe("the loader page", () => {
     expect(lms).toContain("Loaded from learn.example.com.");
     expect(lms).not.toContain("noindex");
   });
+  it("lets its own script run under a page's policy, and code blocks in their own page; an LMS's page has neither", () => {
+    const html = page({ nonce: "abc+/=" });
+    expect(html).toMatch(/<script nonce="abc\+\/(=|&#61;)">\s*\(function/);
+    expect(html).toContain('<meta name="cf-code-frame" content="/code-frame.html" />');
+    expect(page({ elsewhere: true })).not.toMatch(/nonce|cf-code-frame/);
+  });
   it("is a script that parses", () => {
     const js = page().match(/<script>([\s\S]*?)<\/script>/)![1]!;
     expect(() => new Function(js)).not.toThrow();

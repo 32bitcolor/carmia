@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { pagePolicy } from "./page-policy";
 
 const root = join(import.meta.dirname, "../../../..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -15,6 +16,23 @@ describe("the renderer, which opens other people's websites", () => {
     expect(env).toContain("RENDERER_SECRET: ${RENDERER_SECRET}");
     expect(env.match(/\w*(SECRET|PASSWORD|DATABASE_URL)\w*(?=:)/g)).toEqual(["RENDERER_SECRET"]);
     expect(service(read(f), "studio")).toContain("RENDERER_SECRET:");
+  });
+});
+
+describe("logs", () => {
+  it.each(COMPOSE)("can't fill the disk: every service in %s has a limit", (f) => {
+    const text = read(f);
+    expect(text).toMatch(/^x-logging: &logging\n  driver: json-file\n  options: \{ max-size: "10m", max-file: "5" \}$/m);
+    const names = [...text.split("\nservices:\n")[1]!.split("\nvolumes:\n")[0]!.matchAll(/^  ([a-z]+):$/gm)].map((m) => m[1]!);
+    expect(names).toContain("studio");
+    for (const n of names) expect(service(text, n), n).toContain("    logging: *logging\n");
+  });
+});
+
+describe("the player's policy", () => {
+  it("is the studio's own, with nginx's request id for the nonce", () => {
+    const sent = /add_header Content-Security-Policy "([^"]+)" always;/.exec(read("deploy/nginx.conf"))![1];
+    expect(sent).toBe(pagePolicy("$request_id", false));
   });
 });
 

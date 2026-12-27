@@ -4,6 +4,7 @@ import { linkRoute } from "@/lib/org-links";
 import { SECURE } from "@/lib/public-url";
 import { errorText } from "@/lib/error-text";
 import { escapeAttr } from "@/lib/escape";
+import { pageNonce, pagePolicy } from "@/lib/page-policy";
 
 /*
  * A share link: /s/<token>. Public: the token is the credential, plus the link's password
@@ -12,6 +13,8 @@ import { escapeAttr } from "@/lib/escape";
  */
 
 const HEADERS = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" };
+/** Only the script this page was sent with runs, and what it loads (the player). */
+const headers = (nonce = pageNonce()) => ({ ...HEADERS, "content-security-policy": pagePolicy(nonce) });
 const cookieName = (packageId: string) => `cf_share_${packageId.slice(-10)}`;
 
 function page(title: string, body: string, status = 200) {
@@ -44,7 +47,7 @@ function page(title: string, body: string, status = 200) {
   <body><main>${body}</main></body>
 </html>
 `,
-    { status, headers: HEADERS },
+    { status, headers: headers() },
   );
 }
 
@@ -98,7 +101,8 @@ async function GET_handler(req: Request, { params }: { params: Promise<{ token: 
   const p = guest ? await sharePage(token, guest, cookie) : first;
   if (p.state === "guestbook") return guestbookForm(p.title, p.guestbook);
   if (p.state !== "open") return closed("", "missing");
-  return new Response(shareHtml(p.title, token, p.session), { headers: HEADERS });
+  const nonce = pageNonce();
+  return new Response(shareHtml(p.title, token, nonce, p.session), { headers: headers(nonce) });
 }
 
 async function POST_handler(req: Request, { params }: { params: Promise<{ token: string }> }) {

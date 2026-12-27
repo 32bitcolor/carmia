@@ -24,9 +24,11 @@ const config: NextConfig = {
       // Pages can't be framed by other sites (clickjacking: the OAuth consent, admin and sharing screens).
       // Not for what live packages frame or load from inside an LMS: Storyline publishes, uploaded assets, the live API, LTI.
       {
-        source: "/:path((?!storyline/|assets/|api/live/|api/lti/|api/assets|api/file-review|api/captures/|_next/).*)",
+        source: "/:path((?!s/|storyline/|assets/|api/live/|api/lti/|api/assets|api/file-review|api/captures/|_next/).*)",
         headers: [...always, { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
       },
+      // Share links send a policy with each page (app/s/[token]/route.ts), which one from here would replace.
+      { source: "/s/:path*", headers: [...always, { key: "X-Frame-Options", value: "SAMEORIGIN" }] },
       // An author's code block in the editor runs in this page: always sandboxed, so never as part of Carmia.
       { source: "/code-frame.html", headers: [{ key: "Content-Security-Policy", value: "sandbox allow-scripts allow-forms allow-popups allow-modals; frame-ancestors 'self'" }] },
       // Capture routes set their own policies (a capture renders under a no-script CSP; files are sandboxed).

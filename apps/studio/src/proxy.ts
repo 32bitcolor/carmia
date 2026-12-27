@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isPage, pagePolicy } from "@/lib/page-policy";
+import { isPage, pageNonce, pagePolicy } from "@/lib/page-policy";
 
 // Cheap gate: no session cookie → sign in. Real verification happens in the
 // pages and actions (currentUser/requireUser), never only here.
@@ -20,7 +20,7 @@ function pass(req: NextRequest) {
   const h = new Headers(req.headers);
   h.set("x-cf-path", pathname);
   if (!isPage(pathname)) return NextResponse.next({ request: { headers: h } });
-  const policy = pagePolicy(btoa(crypto.randomUUID()));
+  const policy = pagePolicy(pageNonce());
   h.set("content-security-policy", policy);
   const res = NextResponse.next({ request: { headers: h } });
   res.headers.set("content-security-policy", policy);

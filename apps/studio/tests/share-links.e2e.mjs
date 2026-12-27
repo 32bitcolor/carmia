@@ -78,6 +78,45 @@ try {
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors[0]}` : ""}`);
   await learner.close();
 
+  /* ------------------------------------------------------------ the page's policy */
+  // A course of its own, so these visits don't change the counts checked elsewhere.
+  const coded = await call("create_course", { title: `${TITLE} code`, lessons: [{ title: "One", blocks: [text("Before", "Read this."), { type: "code-block", content: { title: "Try it", height: 200, html: '<p id="out">waiting</p>', css: "", js: 'let reach; try { reach = parent.document.title } catch { reach = "apart" } document.getElementById("out").textContent = `${origin} ${reach}`; parent.postMessage({ type: "resize", height: 333 }, "*");' } }] }] });
+  try {
+    const link = await call("create_share_link", { course_id: coded.id });
+    const policyOf = async (url) => (await fetch(url)).headers.get("content-security-policy") ?? "";
+    const [p1, p2] = [await policyOf(link.url), await policyOf(link.url)];
+    const nonce = (p) => /script-src[^;]*'nonce-([^']{20,})'/.exec(p)?.[1];
+    check(nonce(p1) && nonce(p1) !== nonce(p2) && !/unsafe/.test(p1) && /object-src 'none'/.test(p1) && /frame-ancestors 'self'/.test(p1), `each visit has a policy with a nonce of its own (${p1})`);
+    check(nonce(await policyOf(link.url.replace(/.{6}$/, "zzzzzz"))), "so does the page for a link that doesn't exist");
+    const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const vp = await visitor.newPage();
+    const stopped = [];
+    await vp.exposeFunction("__stopped", (w) => void stopped.push(w));
+    await vp.addInitScript(() => addEventListener("securitypolicyviolation", (e) => window.__stopped(`${e.effectiveDirective} ${e.blockedURI} ${e.sourceFile}`)));
+    await vp.goto(link.url);
+    await vp.getByRole("button", { name: /Start course/ }).click();
+    await vp.locator(".cf-codeblock").scrollIntoViewIfNeeded();
+    const out = vp.frameLocator(".cf-codeblock iframe").locator("#out");
+    await out.filter({ hasText: "null" }).waitFor({ timeout: 15_000 }).catch(() => {});
+    const said = await out.textContent({ timeout: 5000 }).catch(() => "nothing");
+    check(said === "null apart", `a code block runs, kept apart from the page (${said})`);
+    await vp.waitForFunction(() => document.querySelector(".cf-codeblock iframe")?.offsetHeight === 333, null, { timeout: 5000 }).catch(() => {});
+    check((await vp.locator(".cf-codeblock iframe").evaluate((f) => f.offsetHeight)) === 333, "and still sets its own height");
+    check(stopped.length === 0, `the policy stops nothing the course does${stopped.length ? `: ${stopped.join("; ")}` : ""}`);
+    const ran = await vp.evaluate(async () => {
+      window.__ran = [];
+      const div = document.createElement("div");
+      div.innerHTML = '<img src="/none.png" onerror="__ran.push(1)"><iframe srcdoc="<script>parent.__ran.push(2)</' + 'script>"></iframe>';
+      document.body.append(div);
+      await new Promise((r) => setTimeout(r, 1000));
+      return window.__ran;
+    });
+    check(ran.length === 0 && stopped.length >= 2, `script that got into the page doesn't run (${ran.length} ran, ${stopped.length} stopped)`);
+    await visitor.close();
+  } finally {
+    await call("delete_course", { course_id: coded.id, confirm_title: `${TITLE} code` }).catch((e) => console.log("cleanup:", String(e).slice(0, 200)));
+  }
+
   /* ------------------------------------------------------------ analytics notice and opt-out */
   // Its own link, so these visits don't change the counts checked below.
   const noticeLink = await call("create_share_link", { course_id: course.id, title: `Notice ${Date.now()}` });
