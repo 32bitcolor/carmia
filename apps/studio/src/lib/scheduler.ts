@@ -1,5 +1,6 @@
 import "server-only";
 import { rootPrisma } from "./db";
+import { deleteExpired } from "./expired";
 import { withOrg } from "./org-context";
 
 /**
@@ -38,6 +39,8 @@ export function startScheduler() {
       void rootPrisma.oAuthClient
         .deleteMany({ where: { orgId: null, secretHash: null, createdAt: { lt: new Date(Date.now() - 90 * 86_400_000) }, tokens: { none: {} }, codes: { none: {} } } })
         .catch((e) => console.error("[oauth-clients]", e instanceof Error ? e.message : e));
+      // Tokens, codes and one-time links that expired a while ago.
+      void deleteExpired(rootPrisma).catch((e) => console.error("[expired]", e instanceof Error ? e.message : e));
       // Nightly backups that stopped arriving.
       void import("./backup-watch")
         .then((b) => b.backupWatchTick())
