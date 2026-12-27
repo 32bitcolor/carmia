@@ -11,7 +11,7 @@ import { makeFileReviewFixtures } from "./make-file-review-fixtures.mjs";
 
 const here = new URL(".", import.meta.url).pathname;
 // Need a server with no accounts yet (they run their own fresh install): not for a shared test server.
-const FRESH_INSTALL_ONLY = new Set(["first-run", "selfhost-smoke"]);
+const FRESH_INSTALL_ONLY = new Set(["first-run", "selfhost-smoke", "selfhost-upgrade"]);
 const args = process.argv.slice(2);
 const flag = (name) => {
   const i = args.indexOf(name);

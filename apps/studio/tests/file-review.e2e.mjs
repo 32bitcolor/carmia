@@ -129,8 +129,9 @@ try {
   await r1.p.reload();
   await r1.p.locator("#fr-version").waitFor();
   check((await r1.p.inputValue("#fr-version")) === "2", "reviewers open the current version");
+  await r1.p.getByText("General: lovely pacing overall.").waitFor(); // the comments load after the page does
   await r1.p.click('[role=radio]:has-text("All")');
-  check(await r1.p.locator("article", { hasText: "The logo flashes" }).getByText("version 1").first().isVisible(), "earlier comments keep their version");
+  check(await r1.p.locator("article", { hasText: "The logo flashes" }).getByText("version 1").first().waitFor().then(() => true, () => false), "earlier comments keep their version");
   await r1.p.selectOption("#fr-version", "1");
   check(await r1.p.getByText("an earlier version").isVisible(), "an earlier version is read-only");
 
