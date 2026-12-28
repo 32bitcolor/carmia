@@ -3,7 +3,7 @@ import type { LabelKey } from "@carmia/schema/labels";
 import type { BlockOf } from "@carmia/schema";
 import { AnimatePresence, motion, useMotionTokens } from "@carmia/motion";
 import { ArrowDown, ArrowDownLeft, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpLeft, ArrowUpRight, Flag, Lightbulb, TriangleAlert, Check, ChevronLeft, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Heart, Info, MapPin, MessageCircle, Plus, RotateCcw, Search, Star, X } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Frame, Rich, Txt, useBlockSetter, useEditing, useLocale, useRuntime, useT, type BlockProps, NarrationSlot, Said } from "./core.tsx";
 import { shuffled } from "./questions.ts";
 import { VideoSlot, ZoomImg } from "./media-blocks.tsx";
@@ -24,6 +24,40 @@ function MarkerGlyph({ icon, mark, n, numbered, visited }: { mark?: string; icon
   return visited ? <Check size="0.75em" strokeWidth={3.2} /> : null;
 }
 
+type CardSizes = { width: number; height: number; card: number; gap: number };
+
+/** Where a marker's card goes so that all of it stays in the block, whatever its length: on the author's side if there's
+ *  room, else below or above the marker, else beside it, else under the picture. A card taller than the picture starts
+ *  at the picture's top, and the block grows with it (`grow`), so the next block is never covered. */
+function placeCard(m: { x: number; y: number; side?: "left" | "right" }, { width, height, card, gap }: CardSizes) {
+  const wide = Math.min(320, width * 0.8);
+  const roomAt = (side: "left" | "right") => (side === "right" ? 1 - m.x : m.x) * width - gap;
+  const beside = (side: "left" | "right") => {
+    const tall = card > height;
+    return {
+      side,
+      grow: tall ? card : undefined,
+      style: {
+        left: `calc(${m.x * 100}% ${side === "right" ? "+" : "-"} ${gap}px)`,
+        top: tall ? 0 : `${m.y * 100}%`,
+        width: Math.min(wide, roomAt(side)),
+        translate: `${side === "right" ? "0" : "-100%"} ${tall ? 0 : -m.y * 100}%`,
+      },
+    };
+  };
+  if (m.side && roomAt(m.side) >= 200) return beside(m.side);
+  const half = width ? wide / 2 / width : 0;
+  const edge = Math.max(0.22, half);
+  const upright = (side: "above" | "below") => ({ side, grow: undefined, style: { left: `${Math.min(1 - edge, Math.max(edge, m.x)) * 100}%`, top: `${m.y * 100}%` } });
+  const fits = { above: m.y * height - gap - card >= 0, below: m.y * height + gap + card <= height };
+  const [first, second] = m.y > 0.55 ? (["above", "below"] as const) : (["below", "above"] as const);
+  if (fits[first] || !card || !height) return upright(first); // not measured yet: the usual side
+  if (fits[second]) return upright(second);
+  const wider = m.x > 0.5 ? "left" : "right";
+  if (roomAt(wider) >= 200) return beside(wider);
+  return { side: "under" as const, grow: undefined, style: {} };
+}
+
 export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graphic">>) {
   const { image, markers } = block.content;
   const t = useT();
@@ -36,9 +70,24 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const uid = useId();
   const active = markers.find((m) => m.id === open);
-  // The author's side for the card, if it fits between the marker and the picture's edge there.
-  const room = active?.side ? (active.side === "right" ? 1 - active.x : active.x) * (stage.current?.clientWidth ?? 0) - 30 : 0;
-  const beside = room >= 200 ? active!.side : undefined;
+  const card = useRef<HTMLDivElement>(null);
+  const [sizes, setSizes] = useState<CardSizes>({ width: 0, height: 0, card: 0, gap: 30 });
+  const place = active && placeCard(active, sizes);
+  // The picture is measured from the start, the card before it's painted, and both again when they change size (a
+  // picture loads, text is edited).
+  useLayoutEffect(() => {
+    const [picture, pop] = [stage.current, card.current];
+    if (!picture) return;
+    const measure = () => {
+      const next = { width: picture.clientWidth, height: picture.clientHeight, card: pop?.offsetHeight ?? 0, gap: parseFloat(getComputedStyle(picture).fontSize) * 1.7 };
+      setSizes((was) => (Object.keys(next) as (keyof CardSizes)[]).every((k) => was[k] === next[k]) ? was : next);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(picture);
+    if (pop) watch.observe(pop, { box: "border-box" });
+    return () => watch.disconnect();
+  }, [open]);
 
   useEffect(() => {
     if (markers.length && visited.size === markers.length) markComplete(block.id);
@@ -121,7 +170,7 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
       <div className="cf-hotspots" data-variant={block.variant} data-accent={block.content.markerColor?.toLowerCase()} onKeyDown={onKey}>
         {/* The stage is exactly the picture, so markers' x/y always land on it. The card is its sibling, so on
             phones it sits under the picture without stretching the stage (which would move the markers). */}
-        <div className="cf-hotspots__area">
+        <div className="cf-hotspots__area" style={{ minHeight: place?.grow }}>
           <div className="cf-hotspots__stage" ref={stage}>
             <img src={image.src} alt={image.alt} className="cf-hotspots__img" />
             {markers.map((m, i) => (
@@ -149,18 +198,19 @@ export function LabeledGraphicBlock({ block }: BlockProps<BlockOf<"labeled-graph
             ))}
           </div>
           <AnimatePresence>
-            {active && (
+            {active && place && (
               <motion.div
                 // One card for the whole block: stepping to another marker moves it and swaps its content.
                 key="pop"
+                ref={card}
                 id={`${uid}-pop`}
                 role="region"
                 aria-label={active.title}
                 className="cf-hotspot__pop"
                 data-surface="raised"
-                data-side={beside ?? (active.y > 0.55 ? "above" : "below")}
-                style={beside ? { left: `calc(${active.x * 100}% ${beside === "right" ? "+" : "-"} 1.7em)`, top: `${active.y * 100}%`, width: Math.min(320, room), translate: `${beside === "right" ? "0" : "-100%"} ${-active.y * 100}%` } : { left: `${Math.min(0.78, Math.max(0.22, active.x)) * 100}%`, top: `${active.y * 100}%` }}
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: active.y > 0.55 ? 8 : -8, scale: 0.97 }}
+                data-side={place.side}
+                style={place.style}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: place.side === "above" ? 8 : -8, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
                 transition={{ type: "spring", stiffness: 480, damping: 34 }}

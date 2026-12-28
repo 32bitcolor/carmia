@@ -37,6 +37,8 @@ async function open(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/?src=/_test/hotspot.json#/lesson/l1`);
   await page.locator(".cf-hotspot").first().waitFor();
+  // Markers sit on the picture once it has loaded.
+  await page.waitForFunction(() => (document.querySelector(".cf-hotspots__img") as HTMLImageElement).naturalWidth > 0);
 }
 const title = (page: Page) => page.locator(".cf-hotspot__title");
 
