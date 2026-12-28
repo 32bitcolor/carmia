@@ -63,7 +63,7 @@ export function CourseAdminRow({ course: c, members }: { course: { id: string; t
                     </label>
                     <input className="field" id={`del-${c.id}`} name="confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
                   </div>
-                  <button className="btn-primary bg-red-700 hover:bg-red-800" disabled={confirm.trim() !== c.title.trim()}>
+                  <button className="btn-primary bg-danger hover:bg-danger-hover" disabled={confirm.trim() !== c.title.trim()}>
                     Delete course
                   </button>
                 </form>

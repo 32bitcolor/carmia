@@ -38,13 +38,13 @@ export default async function RecapturePage({ params }: { params: Promise<{ id: 
           <h1 className="mt-1 text-[22px] font-bold tracking-tight">Compare the recaptured screen</h1>
         </div>
         {!p ? (
-          <section className="rounded-2xl border border-dashed border-line bg-white px-6 py-10 text-center text-sm text-ink-2">
+          <section className="rounded-2xl border border-dashed border-line bg-panel px-6 py-10 text-center text-sm text-ink-2">
             Nothing is waiting for this screen. <Link href={`/captures/${id}/capture?recapture=${cap.id}`} className="underline underline-offset-2">Recapture it</Link>, or go{" "}
             <Link href={back} className="underline underline-offset-2">back to the screen</Link>.
           </section>
         ) : (
           <>
-            <section aria-label="Edits" className="space-y-2 rounded-xl border border-line bg-white px-4 py-3 text-sm shadow-sm">
+            <section aria-label="Edits" className="space-y-2 rounded-xl border border-line bg-panel px-4 py-3 text-sm shadow-sm">
               <p>
                 {p.by.name ? `${p.by.name} recaptured it` : "Recaptured"} on {new Date(p.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                 {p.url ? <> from <span className="break-all text-ink-3">{p.url}</span></> : null}.{" "}

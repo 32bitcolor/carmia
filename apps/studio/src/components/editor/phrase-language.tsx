@@ -22,7 +22,7 @@ export function LanguagePicker({ text, current, onPick, onBack, onEscape, note, 
   const [q, setQ] = useState("");
   const found = findLanguages(q);
   return (
-    <div role="group" aria-label="Language of the phrase" className={`${className} z-10 w-[300px] space-y-2 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onEscape())}>
+    <div role="group" aria-label="Language of the phrase" className={`${className} z-10 w-[300px] space-y-2 rounded-xl border border-line bg-panel p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onEscape())}>
       <button type="button" className="flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink" onClick={onBack}>
         <ArrowLeft size={12} /> Back
       </button>
@@ -41,7 +41,7 @@ export function LanguagePicker({ text, current, onPick, onBack, onEscape, note, 
         <input
           autoFocus
           type="search"
-          className="mt-1 w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] font-normal outline-none focus:border-accent"
+          className="mt-1 w-full rounded-md border border-control bg-panel px-2 py-1.5 text-[13px] font-normal outline-none focus:border-accent"
           placeholder="French, Arabic, or a code such as fr-CA"
           value={q}
           onChange={(e) => setQ(e.target.value)}

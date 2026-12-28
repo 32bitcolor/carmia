@@ -115,7 +115,7 @@ export function JoinSession({ code, title, lang: initialLang }: { code: string; 
                 {q.choices.map((c) => {
                   const on = picked.includes(c.id);
                   return (
-                    <label key={c.id} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 text-[16px] transition ${on ? "border-accent bg-accent/5" : "border-line bg-white"}`}>
+                    <label key={c.id} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 text-[16px] transition ${on ? "border-accent bg-accent/5" : "border-line bg-panel"}`}>
                       <input type={q.multiple ? "checkbox" : "radio"} name="choice" className="size-5 accent-[var(--color-accent)]" checked={on} onChange={() => toggle(c.id)} />
                       <span {...content}>{c.text}</span>
                     </label>
@@ -142,8 +142,8 @@ export function JoinSession({ code, title, lang: initialLang }: { code: string; 
                 const n = s.counts?.[c.id] ?? 0;
                 const pct = s.total ? Math.round((n / s.total) * 100) : 0;
                 return (
-                  <li key={c.id} className={`relative overflow-hidden rounded-xl border-2 px-4 py-3 ${right ? "border-emerald-600" : "border-line"} bg-white`}>
-                    <span aria-hidden className={`absolute inset-y-0 left-0 ${right ? "bg-emerald-600/15" : "bg-black/[0.06]"}`} style={{ width: `${pct}%` }} />
+                  <li key={c.id} className={`relative overflow-hidden rounded-xl border-2 px-4 py-3 ${right ? "border-emerald-600" : "border-line"} bg-panel`}>
+                    <span aria-hidden className={`absolute inset-y-0 left-0 ${right ? "bg-success/15" : "bg-shade/[0.06]"}`} style={{ width: `${pct}%` }} />
                     <span className="relative flex items-center gap-2 text-[15.5px]">
                       {right ? <Check size={18} className="shrink-0 text-emerald-700" aria-label="Correct answer" /> : <X size={18} className="shrink-0 text-ink-3" aria-hidden />}
                       <span className="flex-1">

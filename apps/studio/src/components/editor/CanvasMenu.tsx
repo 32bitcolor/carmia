@@ -110,7 +110,7 @@ export function CanvasMenu({ label, title = label, menuLabel, className, icon, i
       {open &&
         at &&
         createPortal(
-          <div ref={menu} role="menu" aria-label={menuLabel} style={{ top: at.top, left: at.left, width }} className="fixed z-50 rounded-xl border border-line bg-white p-1.5 font-sans text-ink shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
+          <div ref={menu} role="menu" aria-label={menuLabel} style={{ top: at.top, left: at.left, width }} className="fixed z-50 rounded-xl border border-line bg-panel p-1.5 font-sans text-ink shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
             {items.map((it) => (
               <button
                 key={it.label}
@@ -119,7 +119,7 @@ export function CanvasMenu({ label, title = label, menuLabel, className, icon, i
                 tabIndex={-1}
                 disabled={it.disabled}
                 aria-keyshortcuts={it.hint?.replace("⌘", "Meta+").replace("Ctrl+", "Control+")}
-                className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none disabled:opacity-40 disabled:hover:bg-transparent ${it.danger ? "hover:text-red-700 focus:text-red-700" : "hover:text-ink focus:text-ink"} ${it.group ? "relative mt-2.5 before:absolute before:inset-x-0 before:-top-[5px] before:border-t before:border-line" : ""}`}
+                className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-shade/[0.04] focus:bg-shade/[0.04] focus:outline-none disabled:opacity-40 disabled:hover:bg-transparent ${it.danger ? "hover:text-red-700 focus:text-red-700" : "hover:text-ink focus:text-ink"} ${it.group ? "relative mt-2.5 before:absolute before:inset-x-0 before:-top-[5px] before:border-t before:border-line" : ""}`}
                 onClick={() => {
                   setOpen(false);
                   setAt(null);

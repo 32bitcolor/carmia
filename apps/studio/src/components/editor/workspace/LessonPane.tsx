@@ -102,7 +102,7 @@ function LessonHeader({ course, lesson, readOnly, setCourseTitle, updateLesson, 
               // A per-lesson author: this lesson's header names one person instead of everyone.
               <label className="mt-2 inline-flex items-center gap-2 font-sans text-[12.5px] text-ink-3">
                 Lesson author
-                <select className="h-7 rounded-md border border-control bg-white px-1.5 text-[12.5px] text-ink" value={lesson.authorId ?? ""} onChange={(e) => updateLesson({ authorId: e.target.value || null })}>
+                <select className="h-7 rounded-md border border-control bg-panel px-1.5 text-[12.5px] text-ink" value={lesson.authorId ?? ""} onChange={(e) => updateLesson({ authorId: e.target.value || null })}>
                   <option value="">All course authors</option>
                   {course.author && <option value="main">{course.author.name}</option>}
                   {course.authors.map((a) => (
@@ -155,7 +155,7 @@ export function ManageBlocksControl({
     );
   return (
     <div className="mx-auto mb-2 flex max-w-[1180px] justify-end">
-      <button type="button" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-semibold text-ink-2 hover:bg-black/[0.05]" onClick={onStart}>
+      <button type="button" className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-semibold text-ink-2 hover:bg-shade/[0.05]" onClick={onStart}>
         <SquareCheckBig size={14} /> Manage blocks
       </button>
     </div>
@@ -172,7 +172,7 @@ export function PendingImagesBanner({ count, canReview, onReview }: { count: num
         </strong>{" "}
         {count === 1 ? "is" : "are"} waiting for review. The course can&apos;t be published until {canReview ? "you sign off" : "its owner signs off"}.
       </span>
-      <button type="button" className="btn-ghost h-8 border border-amber-300 bg-white px-3 text-[13px]" onClick={onReview}>
+      <button type="button" className="btn-ghost h-8 border border-amber-300 bg-panel px-3 text-[13px]" onClick={onReview}>
         Review images
       </button>
     </div>

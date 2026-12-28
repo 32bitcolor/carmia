@@ -97,7 +97,7 @@ export function FontsSection({ theme, tokens, set, at, locked, onError }: { them
                     body: { choice: p.id.startsWith("lib-") ? libChoice(p.body.family) : bundled(p.body.family, p.body.fallback as "sans" | "serif") },
                   })
                 }
-                className={`relative rounded-xl border bg-white p-3 text-left transition disabled:opacity-60 ${on ? "border-accent ring-2 ring-accent/30" : "border-line hover:border-ink-3/40 hover:shadow-sm"}`}
+                className={`relative rounded-xl border bg-panel p-3 text-left transition disabled:opacity-60 ${on ? "border-accent ring-2 ring-accent/30" : "border-line hover:border-ink-3/40 hover:shadow-sm"}`}
               >
                 {on && <Check size={14} className="absolute top-2.5 right-2.5 text-accent" aria-hidden />}
                 <span className="block truncate pr-4 text-[20px] leading-tight" style={{ fontFamily: cssStack(p.heading.family, p.heading.fallback as FontFallbackName), fontWeight: p.heading.weight }}>
@@ -153,7 +153,7 @@ export function FontsSection({ theme, tokens, set, at, locked, onError }: { them
           <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2" style={{ fontFamily: cssStack(body.family, fallbackOf(body)) }}>
             Good meetings start with a reason to meet. <em>Agree the outcome first</em>, then <strong>invite only the people who shape it</strong>.
           </p>
-          <span className="mt-2 inline-block rounded-md bg-ink px-2.5 py-1 text-[12px] font-semibold text-white" style={{ fontFamily: ui ? cssStack(ui, theme.brand.uiFallback) : cssStack(body.family, fallbackOf(body)) }}>
+          <span className="mt-2 inline-block rounded-md bg-ink px-2.5 py-1 text-[12px] font-semibold text-panel" style={{ fontFamily: ui ? cssStack(ui, theme.brand.uiFallback) : cssStack(body.family, fallbackOf(body)) }}>
             Continue
           </span>
         </div>

@@ -32,7 +32,7 @@ export function LiveCapture({ liveId, appName, collections, collectionId }: { li
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-line bg-white p-3">
+    <div className="space-y-2 rounded-lg border border-line bg-panel p-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-40 flex-1 text-[12.5px] font-medium">
           Save to

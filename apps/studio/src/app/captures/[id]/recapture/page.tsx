@@ -37,7 +37,7 @@ export default async function RecaptureReviewPage({ params }: { params: Promise<
         {items.length ? (
           <RecaptureList collectionId={id} items={items} />
         ) : (
-          <section className="rounded-2xl border border-dashed border-line bg-white px-6 py-10 text-center text-sm text-ink-2">
+          <section className="rounded-2xl border border-dashed border-line bg-panel px-6 py-10 text-center text-sm text-ink-2">
             No recaptures are waiting. <Link href={`/captures/${id}`} className="underline underline-offset-2">Back to the collection</Link>.
           </section>
         )}

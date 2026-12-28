@@ -12,7 +12,7 @@ export function NotificationTest({ channel, label }: { channel: "email" | "slack
     <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
-        className="btn-ghost h-9 border border-line bg-white px-3 text-[13px]"
+        className="btn-ghost h-9 border border-line bg-panel px-3 text-[13px]"
         disabled={busy}
         onClick={async () => {
           setBusy(true);

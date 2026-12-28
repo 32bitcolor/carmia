@@ -28,7 +28,7 @@ export function GlossaryEditor({ course, ops, readOnly }: { course: Course; ops:
   }, [course]);
   return (
     <section aria-label="Glossary and footnotes" className="mx-auto max-w-[760px] space-y-5">
-      <div className="rounded-xl border border-line bg-white px-5 py-4">
+      <div className="rounded-xl border border-line bg-panel px-5 py-4">
         <h2 className="flex items-center gap-2 text-base font-bold">
           <BookA size={18} /> Glossary and footnotes
         </h2>
@@ -44,7 +44,7 @@ export function GlossaryEditor({ course, ops, readOnly }: { course: Course; ops:
           </p>
         )}
       </div>
-      <fieldset disabled={readOnly} className="min-w-0 rounded-xl border border-line bg-white p-5">
+      <fieldset disabled={readOnly} className="min-w-0 rounded-xl border border-line bg-panel p-5">
         <SchemaForm schema={schema} value={{ glossary: course.glossary, footnotes: course.footnotes, phrases: course.phrases }} path={[]} ops={ops} />
       </fieldset>
     </section>

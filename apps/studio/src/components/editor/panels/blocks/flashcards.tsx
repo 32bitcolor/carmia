@@ -58,7 +58,7 @@ function CardEditor({ card, i }: { card: Card; i: number }) {
     <div className="space-y-3.5">
       <div role="tablist" aria-label="Card side" className="grid grid-cols-2 gap-0.5 rounded-lg bg-canvas p-0.5">
         {(["front", "back"] as const).map((f) => (
-          <button key={f} type="button" role="tab" aria-selected={face === f} onClick={() => setFace(f)} className={`h-8 rounded-md text-[12.5px] font-semibold capitalize ${face === f ? "bg-white text-ink shadow-sm ring-1 ring-black/5" : "text-ink-3 hover:text-ink"}`}>
+          <button key={f} type="button" role="tab" aria-selected={face === f} onClick={() => setFace(f)} className={`h-8 rounded-md text-[12.5px] font-semibold capitalize ${face === f ? "bg-raised text-ink shadow-sm ring-1 ring-shade/5" : "text-ink-3 hover:text-ink"}`}>
             {f}
           </button>
         ))}

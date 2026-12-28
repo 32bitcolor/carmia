@@ -31,7 +31,7 @@ export default async function ConnectionsPage() {
           </p>
         </div>
         {list.length > 0 && (
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
             {list.map((c) => {
               const st = connectionState(c);
               return (

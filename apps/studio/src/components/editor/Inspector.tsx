@@ -26,7 +26,7 @@ const ENTRANCES = ["auto", "none", "fade", "rise", "slide-left", "slide-right", 
 
 function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: readonly T[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-black/[0.05] p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-shade/[0.05] p-0.5">
       {options.map((o) => (
         <button
           key={o}
@@ -34,7 +34,7 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
           role="radio"
           aria-checked={value === o}
           onClick={() => onChange(o)}
-          className={`h-7 flex-1 rounded-md text-[12px] font-semibold capitalize transition ${value === o ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
+          className={`h-7 flex-1 rounded-md text-[12px] font-semibold capitalize transition ${value === o ? "bg-raised text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
         >
           {o === "none" ? "0" : o}
         </button>
@@ -87,7 +87,7 @@ function PaddingControl({ side, value, onChange }: { side: "Top" | "Bottom"; val
       {custom && (
         <div className="flex items-center gap-2">
           <input type="range" min={0} max={200} step={10} value={value} aria-label={`${side} padding in pixels`} className="flex-1 accent-[var(--color-accent)]" onChange={(e) => onChange(+e.target.value)} />
-          <input type="number" min={0} max={200} step={10} value={value} aria-label={`${side} padding, pixels`} className="h-7 w-16 rounded-md border border-control bg-white px-1.5 text-[12.5px] tabular-nums" onChange={(e) => onChange(Math.max(0, Math.min(200, Math.round(+e.target.value || 0))))} />
+          <input type="number" min={0} max={200} step={10} value={value} aria-label={`${side} padding, pixels`} className="h-7 w-16 rounded-md border border-control bg-panel px-1.5 text-[12.5px] tabular-nums" onChange={(e) => onChange(Math.max(0, Math.min(200, Math.round(+e.target.value || 0))))} />
           <span className="text-[12px] text-ink-3">px</span>
         </div>
       )}
@@ -153,7 +153,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
   const panel = PANELS[block.type];
 
   return (
-    <aside aria-label="Block settings" className="flex min-h-0 min-w-0 flex-col border-l border-line bg-white">
+    <aside aria-label="Block settings" className="flex min-h-0 min-w-0 flex-col border-l border-line bg-panel">
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line px-4">
         <span className="grid size-7 place-items-center rounded-md bg-accent/10 text-accent">
           <Icon size={15} />
@@ -335,7 +335,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
             <Section title="Motion">
               <label className="block space-y-1.5">
                 <span className="text-[12px] font-semibold text-ink-2">Entrance</span>
-                <select className="h-8 w-full rounded-md border border-control bg-white px-2 text-[13px]" value={s.entrance} onChange={(e) => ops.set(["style", "entrance"], e.target.value)}>
+                <select className="h-8 w-full rounded-md border border-control bg-panel px-2 text-[13px]" value={s.entrance} onChange={(e) => ops.set(["style", "entrance"], e.target.value)}>
                   {ENTRANCES.map((o) => (
                     <option key={o} value={o}>
                       {o === "auto" ? "Auto (theme default)" : o.replace("-", " ")}
@@ -346,7 +346,7 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
               {meta.hasItems && (
                 <label className="block space-y-1.5">
                   <span className="text-[12px] font-semibold text-ink-2">Items enter</span>
-                  <select className="h-8 w-full rounded-md border border-control bg-white px-2 text-[13px]" value={s.stagger} onChange={(e) => ops.set(["style", "stagger"], e.target.value)}>
+                  <select className="h-8 w-full rounded-md border border-control bg-panel px-2 text-[13px]" value={s.stagger} onChange={(e) => ops.set(["style", "stagger"], e.target.value)}>
                     <option value="auto">Auto</option>
                     <option value="none">Together</option>
                     <option value="sequence">One after another</option>

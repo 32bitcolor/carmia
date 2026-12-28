@@ -63,7 +63,7 @@ export default async function NotificationsPage() {
               return (
                 <li key={n.id}>
                   {n.href ? (
-                    <Link href={n.href} className={`${cls} transition hover:bg-black/[0.03]`}>
+                    <Link href={n.href} className={`${cls} transition hover:bg-shade/[0.03]`}>
                       {inner}
                     </Link>
                   ) : (

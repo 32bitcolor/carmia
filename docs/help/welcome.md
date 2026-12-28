@@ -37,7 +37,7 @@ The sidebar on the left takes you everywhere. It's grouped by what you came to d
 
 **At the bottom**: **AI connections**, **Admin** (owners only), and **Help**. Select your name for **Account settings**, **Notification settings** and **Sign out**.
 
-Collapse the sidebar to icons with the button at its top; Carmia remembers your choice. On a phone or small window, the **☰** button opens it. The course editor uses the whole window: its back arrow returns you to your courses.
+Collapse the sidebar to icons with the button at its top; Carmia remembers your choice. **Dark mode**, near the bottom, switches Carmia between [light and dark](/help/your-account#light-or-dark). On a phone or small window, the **☰** button opens it. The course editor uses the whole window: its back arrow returns you to your courses.
 
 ## Roles
 

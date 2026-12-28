@@ -45,7 +45,7 @@ export function MembersTable({ members, meId }: { members: MemberRow[]; meId: st
   return (
     <div className="card overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-        <label className="flex h-9 min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-line bg-white px-2.5">
+        <label className="flex h-9 min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-2.5">
           <Search size={15} className="text-ink-3" />
           <span className="sr-only">Search members</span>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or email" className="h-full flex-1 bg-transparent text-sm outline-none" />
@@ -53,7 +53,7 @@ export function MembersTable({ members, meId }: { members: MemberRow[]; meId: st
         <label className="sr-only" htmlFor="m-filter">
           Show
         </label>
-        <select id="m-filter" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="h-9 rounded-lg border border-control bg-white px-2 text-sm">
+        <select id="m-filter" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="h-9 rounded-lg border border-control bg-panel px-2 text-sm">
           <option value="all">Everyone ({members.length})</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
@@ -129,14 +129,14 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
       window.removeEventListener("resize", close);
     };
   }, [menu]);
-  const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-black/[0.04]";
+  const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-shade/[0.04]";
   return (
     <>
       <tr className={`border-b border-line ${m.suspended ? "bg-canvas/60" : ""}`}>
         <td className="px-4 py-3">
           <p className="font-medium">
             {m.name}
-            {me && <span className="ml-2 rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-ink-2">You</span>}
+            {me && <span className="ml-2 rounded bg-shade/[0.05] px-1.5 py-0.5 text-[11px] font-semibold text-ink-2">You</span>}
           </p>
           <p className="break-all text-[12.5px] text-ink-2">{m.email}</p>
           {!me && !!m.otherOrgs && <p className="text-[11.5px] text-ink-3">Also in {m.otherOrgs} other organization{m.otherOrgs === 1 ? "" : "s"}: their account is their own</p>}
@@ -148,7 +148,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
         <td className="px-4 py-3">
           <form action={changeRoleAction} className="flex items-center gap-1.5">
             <input type="hidden" name="id" value={m.id} />
-            <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className="h-8 rounded-md border border-control bg-white px-2 text-[13px] " title={ROLE_HELP[m.role]} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+            <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className="h-8 rounded-md border border-control bg-panel px-2 text-[13px] " title={ROLE_HELP[m.role]} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
               {ROLES.map((r) => (
                 <option key={r} value={r}>
                   {roleLabel(r)}
@@ -171,7 +171,7 @@ function Row({ m, me, others, open, setOpen }: { m: MemberRow; me: boolean; othe
             <MoreHorizontal size={16} />
           </button>
           {menu && (
-            <div role="menu" aria-label={`Actions for ${m.name}`} style={pos} className="fixed z-50 max-h-[70vh] w-60 overflow-y-auto rounded-xl border border-line bg-white p-1.5 text-left shadow-lg">
+            <div role="menu" aria-label={`Actions for ${m.name}`} style={pos} className="fixed z-50 max-h-[70vh] w-60 overflow-y-auto rounded-xl border border-line bg-panel p-1.5 text-left shadow-lg">
               {(me || !m.otherOrgs) && (
                 <button role="menuitem" className={item} onClick={() => (setMenu(false), setOpen("edit"))}>
                   <Pencil size={14} /> Edit name or email
@@ -275,7 +275,7 @@ function ResetPanel({ m, onDone }: { m: MemberRow; onDone: () => void }) {
             One-time password for <strong>{state.email}</strong>. It&apos;s shown only once: share it privately. They&apos;ll choose a new one when they sign in. Their browsers have been signed out.
           </p>
           <div className="flex items-center gap-2">
-            <code className="rounded bg-white px-2 py-1 font-mono">{state.password}</code>
+            <code className="rounded bg-panel px-2 py-1 font-mono">{state.password}</code>
             <button type="button" className="btn-ghost h-8 border border-line px-2 text-[12.5px]" onClick={() => (navigator.clipboard.writeText(state.password!), setCopied(true))}>
               {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy"}
             </button>
@@ -349,7 +349,7 @@ function RemovePanel({ m, others, onDone }: { m: MemberRow; others: MemberRow[];
             </label>
             <input className="field" id={`c-${m.id}`} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
           </div>
-          <button className="btn-primary bg-red-700 hover:bg-red-800" disabled={confirm.trim().toLowerCase() !== m.email}>
+          <button className="btn-primary bg-danger hover:bg-danger-hover" disabled={confirm.trim().toLowerCase() !== m.email}>
             Remove member
           </button>
         </div>

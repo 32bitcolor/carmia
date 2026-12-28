@@ -66,8 +66,8 @@ export default async function PresentationResultsPage({ params }: { params: Prom
                           </th>
                           <td className="py-1.5">
                             <span className="flex items-center gap-2">
-                              <span aria-hidden className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/[0.07]">
-                                <span className={`block h-full rounded-full ${c.correct ? "bg-emerald-600" : "bg-accent"}`} style={{ width: `${pct}%` }} />
+                              <span aria-hidden className="h-2.5 flex-1 overflow-hidden rounded-full bg-shade/[0.07]">
+                                <span className={`block h-full rounded-full ${c.correct ? "bg-success" : "bg-accent"}`} style={{ width: `${pct}%` }} />
                               </span>
                               <span className="w-20 text-right tabular-nums">
                                 {pct}% ({c.count})

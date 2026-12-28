@@ -20,7 +20,7 @@ function HexInput({ label, value, onCommit, disabled, placeholder = "#rrggbb" }:
     else setText(value ?? "");
   };
   return (
-    <input aria-label={label} disabled={disabled} className="h-8 w-[96px] rounded-md border border-control bg-white px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />
+    <input aria-label={label} disabled={disabled} className="h-8 w-[96px] rounded-md border border-control bg-panel px-2 font-mono text-[12.5px] uppercase outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />
   );
 }
 
@@ -62,7 +62,7 @@ export function ColorsSection({ theme, tokens, at, locked, modeLocked }: { theme
           {COLOR_PRESETS.map((c) => {
             const on = primary === c.hex;
             return (
-              <button key={c.id} type="button" role="radio" aria-checked={on} onClick={() => setPrimary(c.hex)} className="group flex flex-col items-center gap-1 rounded-lg p-1 text-[11.5px] font-medium text-ink-2 hover:bg-black/[0.03]">
+              <button key={c.id} type="button" role="radio" aria-checked={on} onClick={() => setPrimary(c.hex)} className="group flex flex-col items-center gap-1 rounded-lg p-1 text-[11.5px] font-medium text-ink-2 hover:bg-shade/[0.03]">
                 <span className={`grid size-9 place-items-center rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)] transition group-hover:scale-105 ${on ? "ring-2 ring-accent ring-offset-2" : ""}`} style={{ background: c.hex }}>
                   {on && <Check size={15} className="text-white drop-shadow" aria-hidden />}
                 </span>
@@ -149,10 +149,10 @@ export function ColorsSection({ theme, tokens, at, locked, modeLocked }: { theme
         <p className="text-[11.5px] leading-snug text-ink-3">Offered in every color picker in this course, one click away.{theme.kit ? " They came from the brand kit." : ""}</p>
         <ul className="flex flex-wrap gap-1.5" aria-label="Brand colors">
           {swatches.map((hex) => (
-            <li key={hex} className="flex h-8 items-center gap-1.5 rounded-full border border-line bg-white pr-1 pl-1">
+            <li key={hex} className="flex h-8 items-center gap-1.5 rounded-full border border-line bg-panel pr-1 pl-1">
               <span className="size-6 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]" style={{ background: hex }} />
               <span className="font-mono text-[11.5px] uppercase text-ink-2">{hex}</span>
-              <button type="button" aria-label={`Remove ${hex}`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-black/5 hover:text-ink" onClick={() => at(["theme", "swatches"], swatches.filter((s) => s !== hex))}>
+              <button type="button" aria-label={`Remove ${hex}`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-shade/5 hover:text-ink" onClick={() => at(["theme", "swatches"], swatches.filter((s) => s !== hex))}>
                 <X size={12} />
               </button>
             </li>

@@ -6,13 +6,13 @@ import { courseSharingAction, membersAction, setVisibilityAction, shareCourseAct
 import { Modal } from "./Modal";
 
 type Member = { id: string; name: string; email: string; role: string };
-const select = "h-9 rounded-lg border border-control bg-white px-2 text-[13px] text-ink-2 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60";
+const select = "h-9 rounded-lg border border-control bg-panel px-2 text-[13px] text-ink-2 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60";
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 function Person({ name, email, children }: { name: string; email: string; children?: React.ReactNode }) {
   return (
     <li className="flex items-center gap-3 py-2">
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-black/[0.06] text-[11.5px] font-bold text-ink-2" aria-hidden>
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-shade/[0.06] text-[11.5px] font-bold text-ink-2" aria-hidden>
         {initials(name)}
       </span>
       <span className="min-w-0 flex-1 leading-tight">
@@ -131,7 +131,7 @@ export function ShareCourseDialog({ courseId, onClose, verb = "Share" }: { cours
           </section>
 
           {data.folder && (
-            <p className="flex gap-2 rounded-lg bg-black/[0.03] px-3 py-2.5 text-[13px] text-ink-2">
+            <p className="flex gap-2 rounded-lg bg-shade/[0.03] px-3 py-2.5 text-[13px] text-ink-2">
               <FolderLock size={15} className="mt-0.5 shrink-0" aria-hidden />
               <span>
                 It's in the team folder <strong>{data.folder.name}</strong>, so its {data.folder.members} member{data.folder.members === 1 ? "" : "s"}
@@ -145,7 +145,7 @@ export function ShareCourseDialog({ courseId, onClose, verb = "Share" }: { cours
               General access
             </h3>
             <div className="mt-2 flex items-start gap-3">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-black/[0.06] text-ink-2" aria-hidden>
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-shade/[0.06] text-ink-2" aria-hidden>
                 {data.visibility === "ORG" ? <Building2 size={15} /> : <Lock size={15} />}
               </span>
               <div className="min-w-0 flex-1">

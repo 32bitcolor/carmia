@@ -14,7 +14,7 @@ import { deleteConnectionAction } from "../actions";
 
 export const metadata = { title: "App connection · Captures" };
 
-const TONE = { ok: "border-emerald-200 bg-emerald-50", warn: "border-amber-300 bg-amber-50", off: "border-line bg-white" } as const;
+const TONE = { ok: "border-emerald-200 bg-emerald-50", warn: "border-amber-300 bg-amber-50", off: "border-line bg-panel" } as const;
 
 export default async function ConnectionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ connect?: string; saved?: string; collection?: string }> }) {
   const user = await requireUser();

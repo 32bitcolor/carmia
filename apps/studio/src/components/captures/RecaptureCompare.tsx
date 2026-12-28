@@ -34,9 +34,9 @@ export function RecaptureCompare({ current, next, captureHref }: { current: Capt
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="radiogroup" aria-label="How to compare" className="inline-flex rounded-lg border border-line bg-white p-0.5 text-sm">
+        <div role="radiogroup" aria-label="How to compare" className="inline-flex rounded-lg border border-line bg-panel p-0.5 text-sm">
           {(["slider", "side"] as const).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`rounded-md px-3 py-1.5 font-medium ${mode === m ? "bg-accent text-white" : "text-ink-2 hover:bg-canvas"}`}>
+            <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`rounded-md px-3 py-1.5 font-medium ${mode === m ? "bg-accent text-accent-ink" : "text-ink-2 hover:bg-canvas"}`}>
               {m === "side" ? "Side by side" : "Before / after"}
             </button>
           ))}
@@ -88,8 +88,8 @@ export function RecaptureCompare({ current, next, captureHref }: { current: Capt
             <div className="absolute inset-0" style={{ clipPath: "inset(0 calc(100% - var(--ba)) 0 0)" }} aria-hidden="true">
               <CaptureFrame capture={current} title={`Current screen: ${current.name}`} thumb />
             </div>
-            <span className="pointer-events-none absolute inset-y-0 -ml-[1.5px] w-[3px] bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.25)]" style={{ left: "var(--ba)" }} aria-hidden="true">
-              <span className="ba-handle absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full bg-white px-2 py-2 text-[#111] shadow-[0_4px_14px_rgb(0_0_0/0.3)] transition-transform">
+            <span className="pointer-events-none absolute inset-y-0 -ml-[1.5px] w-[3px] bg-panel shadow-[0_0_0_1px_rgb(0_0_0/0.25)]" style={{ left: "var(--ba)" }} aria-hidden="true">
+              <span className="ba-handle absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full bg-panel px-2 py-2 text-ink shadow-[0_4px_14px_rgb(0_0_0/0.3)] transition-transform">
                 <ChevronLeft size={16} />
                 <ChevronRight size={16} />
               </span>

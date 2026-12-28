@@ -93,7 +93,7 @@ export function QuestionEditor({ at, title = "Question" }: { at: Path; title?: s
                 aria-checked={!!c.correct}
                 aria-label={`Choice ${i + 1} is correct`}
                 title="Correct answer"
-                className={`grid size-7 shrink-0 place-items-center rounded-full border transition ${c.correct ? "border-emerald-600 bg-emerald-600 text-white" : "border-line text-transparent hover:border-emerald-600 hover:text-emerald-600"}`}
+                className={`grid size-7 shrink-0 place-items-center rounded-full border transition ${c.correct ? "border-emerald-600 bg-success text-white" : "border-line text-transparent hover:border-emerald-600 hover:text-emerald-600"}`}
                 onClick={() => {
                   if (kind === "single") q.choices.forEach((x, j) => x.correct !== (j === i) && set(["choices", j, "correct"], j === i));
                   else set(["choices", i, "correct"], !c.correct);

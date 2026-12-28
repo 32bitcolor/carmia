@@ -20,7 +20,7 @@ export function ImportCourseDialog({ folder, folders = [], kits = [] }: { folder
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]" onClick={() => setOpen(true)}>
+      <button type="button" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13.5px]" onClick={() => setOpen(true)}>
         <Upload size={15} aria-hidden /> Import
       </button>
       <AnimatePresence>{open && <Dialog folder={folder} folders={folders} kits={kits} onClose={() => setOpen(false)} />}</AnimatePresence>
@@ -157,10 +157,10 @@ function Dialog({ folder, folders, kits, onClose }: { folder?: ImportTarget; fol
             <FileUp size={22} className="text-ink-3" aria-hidden />
             <p className="text-sm font-semibold">Drop files or folders here</p>
             <div className="flex flex-wrap justify-center gap-2">
-              <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13px]" onClick={() => filesInput.current?.click()} disabled={!!busy} aria-describedby={hintId}>
+              <button type="button" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13px]" onClick={() => filesInput.current?.click()} disabled={!!busy} aria-describedby={hintId}>
                 <FileUp size={15} aria-hidden /> Choose files
               </button>
-              <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13px]" onClick={() => folderInput.current?.click()} disabled={!!busy} aria-describedby={hintId}>
+              <button type="button" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13px]" onClick={() => folderInput.current?.click()} disabled={!!busy} aria-describedby={hintId}>
                 <FolderUp size={15} aria-hidden /> Choose a folder
               </button>
             </div>
@@ -315,7 +315,7 @@ function SingleResult({ job, onAnother }: { job: NonNullable<ReturnType<typeof u
   return (
     <div className="space-y-3 py-2">
       <p className="truncate text-[14px] font-semibold">{job.name}</p>
-      <div role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)} className="h-2 overflow-hidden rounded-full bg-black/[0.07]">
+      <div role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)} className="h-2 overflow-hidden rounded-full bg-shade/[0.07]">
         <div className="h-full origin-left rounded-full bg-accent transition-transform duration-500 motion-reduce:transition-none" style={{ transform: `scaleX(${Math.max(0.02, p)})` }} />
       </div>
       <p className="inline-flex items-center gap-2 text-[13px] text-ink-2" aria-live="polite">

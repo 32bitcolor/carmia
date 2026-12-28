@@ -44,7 +44,7 @@ export function ScreenInCourses({ captureId, status }: { captureId: string; stat
 
   if (done)
     return (
-      <div role="status" className="space-y-1.5 rounded-xl border border-line bg-white px-4 py-3 text-sm shadow-sm">
+      <div role="status" className="space-y-1.5 rounded-xl border border-line bg-panel px-4 py-3 text-sm shadow-sm">
         <p>
           <span className="font-semibold">{done.courses.length ? `Updated ${done.courses.length} course${done.courses.length === 1 ? "" : "s"} to version ${done.version} of this screen.` : "No course needed updating."}</span>{" "}
           {done.courses.length > 0 && "Each course shows the new image now; its owner reviews it and signs off before the course is published to an LMS or a live package again."}
@@ -66,7 +66,7 @@ export function ScreenInCourses({ captureId, status }: { captureId: string; stat
 
   const n = status.courses.length + status.others;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-white px-4 py-3 text-sm shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-panel px-4 py-3 text-sm shadow-sm">
       <p>
         <span className="font-semibold">
           {n === 1 ? "A course shows" : `${n} courses show`} an older version of this screen.

@@ -39,7 +39,7 @@ function MarkerBoard({ src, markers, onAdd, onMove }: { src: string; markers: Ma
               key={m.id}
               type="button"
               aria-label={`Marker ${i + 1}: ${m.title || "untitled"}. Arrow keys move it.`}
-              className="absolute grid size-6 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full bg-accent text-[11px] font-bold text-white shadow-[0_0_0_2px_white,0_2px_6px_rgb(0_0_0/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:cursor-grabbing"
+              className="absolute grid size-6 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full bg-accent text-[11px] font-bold text-accent-ink shadow-[0_0_0_2px_white,0_2px_6px_rgb(0_0_0/0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:cursor-grabbing"
               style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }}
               onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), setDrag({ i, ...pos(e) }))}
               onPointerMove={(e) => drag?.i === i && setDrag({ i, ...pos(e) })}
@@ -127,7 +127,7 @@ export function ChartPanel() {
     const next = c.labels.map((_, i) => (i === r ? (x ?? "") : (c.colors?.[i] ?? "")));
     ops.set(["content", "colors"], next.some(Boolean) ? next : undefined);
   };
-  const cell = "h-8 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 text-[13px] outline-none hover:border-control focus:border-accent focus:bg-white";
+  const cell = "h-8 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 text-[13px] outline-none hover:border-control focus:border-accent focus:bg-panel";
   return (
     <>
       <Section>
@@ -281,7 +281,7 @@ export function TablePanel() {
 function Stepper({ label, value, min, max, onDec, onInc }: { label: string; value: number; min: number; max: number; onDec: () => void; onInc: () => void }) {
   return (
     <Field label={label}>
-      <div className="flex h-9 items-center rounded-lg border border-line bg-white">
+      <div className="flex h-9 items-center rounded-lg border border-line bg-panel">
         <button type="button" aria-label={`Fewer ${label.toLowerCase()}`} disabled={value <= min} className="grid h-full w-9 place-items-center text-ink-2 hover:text-ink disabled:opacity-30" onClick={onDec}>
           <Minus size={14} />
         </button>

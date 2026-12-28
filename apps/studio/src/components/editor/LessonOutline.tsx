@@ -49,7 +49,7 @@ export interface OutlineActions {
 
 function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplicate, onSaveTemplate, onDelete, canDelete }: { onRename: () => void; onSection: () => void; onRemoveSection: () => void; hasSection: boolean; onDuplicate: () => void; onSaveTemplate: () => void; onDelete: () => void; canDelete: boolean }) {
   const [confirm, setConfirm] = useState(false);
-  const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink-2 hover:bg-black/[0.05] disabled:opacity-40";
+  const item = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-ink-2 hover:bg-shade/[0.05] disabled:opacity-40";
   return (
     <motion.div
       role="menu"
@@ -58,7 +58,7 @@ function LessonMenu({ onRename, onSection, onRemoveSection, hasSection, onDuplic
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ type: "spring", stiffness: 600, damping: 36 }}
-      className="absolute right-1 top-9 z-30 w-48 rounded-lg border border-line bg-white p-1 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]"
+      className="absolute right-1 top-9 z-30 w-48 rounded-lg border border-line bg-panel p-1 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]"
     >
       <button role="menuitem" className={item} onClick={onRename}>
         <Pencil size={14} /> Rename
@@ -130,7 +130,7 @@ const LessonRow = memo(function LessonRow({ lesson, index, active, total, action
           aria-label="Section title"
           placeholder="Section title"
           onFocus={(e) => e.currentTarget.select()}
-          className="mb-1 mt-3 w-full rounded-md border border-accent bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-wide outline-none ring-2 ring-accent/15"
+          className="mb-1 mt-3 w-full rounded-md border border-accent bg-panel px-2 py-1 text-[11px] font-semibold uppercase tracking-wide outline-none ring-2 ring-accent/15"
           value={sectionDraft}
           onChange={(e) => setSectionDraft(e.target.value)}
           onBlur={commitSection}
@@ -152,20 +152,20 @@ const LessonRow = memo(function LessonRow({ lesson, index, active, total, action
               <button
                 type="button"
                 title="Rename section"
-                className="block min-h-6 w-full truncate rounded px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-3 hover:bg-black/[0.04] hover:text-ink"
+                className="block min-h-6 w-full truncate rounded px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-3 hover:bg-shade/[0.04] hover:text-ink"
                 onClick={() => (setSectionDraft(lesson.section ?? ""), setSectionEditing(true))}
               >
                 <span className="sr-only">Section: </span>
                 {lesson.section}
               </button>
             </h3>
-            <button type="button" aria-label={`Remove section ${lesson.section} (its lessons stay)`} title="Remove section (its lessons stay)" className="grid size-6 shrink-0 place-items-center rounded text-ink-3 opacity-0 transition hover:bg-black/5 hover:text-ink focus:opacity-100 group-hover/section:opacity-100" onClick={() => actions.setSection(lesson.id, null)}>
+            <button type="button" aria-label={`Remove section ${lesson.section} (its lessons stay)`} title="Remove section (its lessons stay)" className="grid size-6 shrink-0 place-items-center rounded text-ink-3 opacity-0 transition hover:bg-shade/5 hover:text-ink focus:opacity-100 group-hover/section:opacity-100" onClick={() => actions.setSection(lesson.id, null)}>
               <X size={13} />
             </button>
           </div>
         ))
       )}
-      <div className={`flex items-start gap-1 rounded-lg pr-1 transition ${active ? "bg-accent/10" : "hover:bg-black/[0.04]"}`}>
+      <div className={`flex items-start gap-1 rounded-lg pr-1 transition ${active ? "bg-accent/10" : "hover:bg-shade/[0.04]"}`}>
         {!readOnly && (
           <button type="button" aria-label={`Drag to reorder ${lesson.title}`} className="mt-2 grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center text-ink-3 opacity-0 transition group-hover:opacity-100 focus:opacity-100" onPointerDown={(e) => controls.start(e)}>
             <GripVertical size={13} />
@@ -175,7 +175,7 @@ const LessonRow = memo(function LessonRow({ lesson, index, active, total, action
           <input
             autoFocus
             aria-label="Lesson title"
-            className="my-1.5 min-w-0 flex-1 rounded-md border border-accent bg-white px-1.5 py-1 text-sm outline-none ring-2 ring-accent/15"
+            className="my-1.5 min-w-0 flex-1 rounded-md border border-accent bg-panel px-1.5 py-1 text-sm outline-none ring-2 ring-accent/15"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
@@ -211,7 +211,7 @@ const LessonRow = memo(function LessonRow({ lesson, index, active, total, action
           </button>
         )}
         {!readOnly && !editing && (
-          <button type="button" aria-label={`Lesson options for ${lesson.title}`} aria-haspopup="menu" aria-expanded={menu} className="mt-1.5 grid size-7 shrink-0 place-items-center rounded-md text-ink-3 opacity-0 transition hover:bg-black/5 group-hover:opacity-100 focus:opacity-100 aria-expanded:opacity-100" onClick={() => setMenu((m) => !m)}>
+          <button type="button" aria-label={`Lesson options for ${lesson.title}`} aria-haspopup="menu" aria-expanded={menu} className="mt-1.5 grid size-7 shrink-0 place-items-center rounded-md text-ink-3 opacity-0 transition hover:bg-shade/5 group-hover:opacity-100 focus:opacity-100 aria-expanded:opacity-100" onClick={() => setMenu((m) => !m)}>
             <MoreHorizontal size={15} />
           </button>
         )}
@@ -267,7 +267,7 @@ export const LessonOutline = memo(function LessonOutline({ lessons, activeId, ac
   }, [pendingSection, activeId, key]);
 
   return (
-    <nav aria-label="Lessons" className="min-h-0 overflow-y-auto border-r border-line bg-white p-3">
+    <nav aria-label="Lessons" className="min-h-0 overflow-y-auto border-r border-line bg-panel p-3">
       {micro ? (
         <>
           {/* Microlearning is one page: no lesson list, no lessons or quizzes to add. */}
@@ -346,11 +346,11 @@ export const LessonOutline = memo(function LessonOutline({ lessons, activeId, ac
         </>
       )}
       <div className="mt-4 border-t border-line pt-3">
-        <button className={`btn-ghost w-full justify-start px-2 ${banksActive ? "bg-black/[0.05] text-ink" : "text-ink-2"}`} onClick={actions.openBanks} aria-current={banksActive ? "page" : undefined}>
+        <button className={`btn-ghost w-full justify-start px-2 ${banksActive ? "bg-shade/[0.05] text-ink" : "text-ink-2"}`} onClick={actions.openBanks} aria-current={banksActive ? "page" : undefined}>
           <Library size={15} /> Question banks
           {bankCount > 0 && <span className="ml-auto text-xs tabular-nums text-ink-3">{bankCount}</span>}
         </button>
-        <button className={`btn-ghost w-full justify-start px-2 ${glossaryActive ? "bg-black/[0.05] text-ink" : "text-ink-2"}`} onClick={actions.openGlossary} aria-current={glossaryActive ? "page" : undefined}>
+        <button className={`btn-ghost w-full justify-start px-2 ${glossaryActive ? "bg-shade/[0.05] text-ink" : "text-ink-2"}`} onClick={actions.openGlossary} aria-current={glossaryActive ? "page" : undefined}>
           <BookA size={15} /> Glossary and notes
           {glossaryCount > 0 && <span className="ml-auto text-xs tabular-nums text-ink-3">{glossaryCount}</span>}
         </button>

@@ -76,7 +76,7 @@ export function AltTextDialog({ doc, course, readOnly, onError, onShow, onClose 
         </p>
         <div className="flex gap-1" role="group" aria-label="Pictures to show">
           {([[false, "Need alt text"], [true, `All pictures (${pictures.length})`]] as const).map(([v, label]) => (
-            <button key={label} type="button" aria-pressed={all === v} className={`h-8 rounded-lg px-3 text-[13px] font-semibold ${all === v ? "bg-accent/10 text-accent" : "text-ink-2 hover:bg-black/[0.04]"}`} onClick={() => (setAll(v), setNeeded(new Set(pictures.filter(needsAlt).map((p) => p.key))))}>
+            <button key={label} type="button" aria-pressed={all === v} className={`h-8 rounded-lg px-3 text-[13px] font-semibold ${all === v ? "bg-accent/10 text-accent" : "text-ink-2 hover:bg-shade/[0.04]"}`} onClick={() => (setAll(v), setNeeded(new Set(pictures.filter(needsAlt).map((p) => p.key))))}>
               {label}
             </button>
           ))}
@@ -104,7 +104,7 @@ const Row = memo(function Row({ id, src, alt, decorative, lesson, place, near, c
       <button type="button" className={`group relative shrink-0 overflow-hidden rounded-lg border border-line bg-canvas ${big ? "w-full" : "h-28 w-40"}`} onClick={() => setBig(!big)} aria-expanded={big} aria-label={`${big ? "Smaller" : "Larger"} picture: ${name}`}>
         {/* The alt text being written is right beside it. */}
         <img src={src} alt="" loading="lazy" decoding="async" className={big ? "mx-auto max-h-[55vh] w-auto max-w-full object-contain" : "size-full object-contain"} />
-        <span className="absolute right-1.5 bottom-1.5 grid size-6 place-items-center rounded-md bg-white/90 text-ink-2 shadow-sm" aria-hidden>
+        <span className="absolute right-1.5 bottom-1.5 grid size-6 place-items-center rounded-md bg-panel/90 text-ink-2 shadow-sm" aria-hidden>
           {big ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
         </span>
       </button>

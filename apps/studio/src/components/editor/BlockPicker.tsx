@@ -147,8 +147,8 @@ export function BlockPicker({
       data-block-library={panel ? "" : undefined}
       className={
         panel
-          ? "fixed bottom-0 left-0 top-14 z-50 flex w-[min(420px,100vw)] flex-col overflow-hidden border-r border-line bg-white text-ink shadow-[24px_0_60px_-24px_rgb(0_0_0/0.35)]"
-          : "w-[380px] overflow-hidden rounded-xl border border-line bg-white text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.3)]"
+          ? "fixed bottom-0 left-0 top-14 z-50 flex w-[min(420px,100vw)] flex-col overflow-hidden border-r border-line bg-panel text-ink shadow-[24px_0_60px_-24px_rgb(0_0_0/0.35)]"
+          : "w-[380px] overflow-hidden rounded-xl border border-line bg-panel text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.3)]"
       }
       onKeyDown={(e) => {
         if (tab === "blocks" && /^Arrow(Up|Down|Left|Right)$/.test(e.key)) {
@@ -169,7 +169,7 @@ export function BlockPicker({
             <h2 className="text-[15px] font-semibold">{templatesOnly ? label : "Add a block"}</h2>
             <p className="text-xs text-ink-2">{panel.where}</p>
           </div>
-          <button type="button" aria-label={templatesOnly ? "Close templates" : "Close block library"} className="grid size-8 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-black/[0.05]" onClick={onClose}>
+          <button type="button" aria-label={templatesOnly ? "Close templates" : "Close block library"} className="grid size-8 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-shade/[0.05]" onClick={onClose}>
             <X size={16} />
           </button>
         </div>
@@ -181,7 +181,7 @@ export function BlockPicker({
       {onPickTemplate && !templatesOnly && (
         <div role="tablist" aria-label="Insert" className="flex shrink-0 gap-1 border-b border-line px-2 py-1.5">
           {(["blocks", "templates"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (setTab(t), setActive(0))} className={`h-7 rounded-md px-2.5 text-[12.5px] font-semibold ${tab === t ? "bg-accent text-white" : "text-ink-2 hover:text-ink"}`}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (setTab(t), setActive(0))} className={`h-7 rounded-md px-2.5 text-[12.5px] font-semibold ${tab === t ? "bg-accent text-accent-ink" : "text-ink-2 hover:text-ink"}`}>
               {t === "blocks" ? "Blocks" : "Templates"}
             </button>
           ))}
@@ -214,7 +214,7 @@ export function BlockPicker({
                 {t.blockTypes.slice(0, 3).map((bt, j) => {
                   const I = BLOCK_ICONS[bt] ?? Type;
                   return (
-                    <span key={j} className="grid size-7 place-items-center rounded-md border border-line bg-white text-ink-2">
+                    <span key={j} className="grid size-7 place-items-center rounded-md border border-line bg-panel text-ink-2">
                       <I size={13} />
                     </span>
                   );

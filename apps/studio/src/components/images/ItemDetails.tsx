@@ -40,7 +40,7 @@ function LabelInput({ id, value, onChange, suggestions }: { id: string; value: s
     setText("");
   };
   return (
-    <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-control bg-white px-2 py-1 focus-within:ring-2 focus-within:ring-accent/40">
+    <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-control bg-panel px-2 py-1 focus-within:ring-2 focus-within:ring-accent/40">
       {value.map((l) => (
         <span key={l} className="inline-flex items-center gap-1 rounded-full bg-canvas px-2 py-0.5 text-[12px] font-medium text-ink-2 ring-1 ring-line">
           {l}
@@ -184,7 +184,7 @@ export function ItemDetails({
     >
       <div className="grid grid-cols-1 gap-5 md:grid-cols-[1.3fr_1fr]">
         <div className="space-y-3">
-          <img src={item.src} alt={item.alt} className="max-h-[52vh] w-full rounded-lg border border-line bg-canvas object-contain" />
+          <img src={item.src} alt={item.alt} className="max-h-[52vh] w-full rounded-lg border border-line bg-mat object-contain" />
           <div className="flex flex-wrap items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-md border border-line bg-canvas px-2.5 py-1.5 font-mono text-[12px]">{item.src}</code>
             <button type="button" className="btn-ghost h-8 border border-line px-2.5 text-[12.5px]" onClick={() => (navigator.clipboard.writeText(item.src), setCopied(true))}>

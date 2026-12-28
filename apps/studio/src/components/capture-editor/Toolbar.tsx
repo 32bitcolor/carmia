@@ -5,7 +5,7 @@ import { ArrowDownUp, Bold, CalendarClock, ChevronDown, ChevronUp, CodeXml, Copy
 import { OP_ATTRS } from "@carmia/capture";
 import { MenuItem, menuBox, useMenu } from "./ui";
 
-const tb = "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 transition hover:bg-black/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-black/[0.06] aria-pressed:bg-[#2f6fed]/12 aria-pressed:text-[#1d4fd0]";
+const tb = "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 transition hover:bg-shade/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 disabled:hover:bg-transparent aria-expanded:bg-shade/[0.06] aria-pressed:bg-[#2f6fed]/12 aria-pressed:text-pick-ink";
 const sep = <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />;
 
 /** Left/Right move between a toolbar's buttons (WAI-ARIA toolbar). */
@@ -22,7 +22,7 @@ function toolbarKeys(e: React.KeyboardEvent<HTMLDivElement>) {
   items[n]?.focus();
 }
 
-const shell = "flex items-center gap-0.5 rounded-xl border border-line bg-white p-1 shadow-[0_8px_28px_-8px_rgb(0_0_0/0.28)]";
+const shell = "flex items-center gap-0.5 rounded-xl border border-line bg-panel p-1 shadow-[0_8px_28px_-8px_rgb(0_0_0/0.28)]";
 
 export type MoreAction = "hide" | "blur" | "redact" | "duplicate" | "background" | "scroll" | "delete";
 export type AdvancedAction = "find" | "uptodate" | "hover" | "overlay" | "tether" | "sync" | "animate" | "embed";
@@ -82,7 +82,7 @@ export function Toolbar({
       {overlayHint && (
         <div className={`absolute left-0 ${flip ? "bottom-full mb-2" : "top-full mt-2"} flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 py-1 pr-1 pl-2.5 text-[12.5px] whitespace-nowrap text-amber-950 shadow`}>
           <Layers size={13} aria-hidden="true" /> This element is likely an overlay
-          <button type="button" className="h-6 rounded-md bg-amber-900 px-2 text-[12px] font-semibold text-white hover:bg-amber-950" onClick={onOpenOverlay}>
+          <button type="button" className="h-6 rounded-md bg-amber-900 px-2 text-[12px] font-semibold text-amber-50 hover:bg-amber-950" onClick={onOpenOverlay}>
             Open overlay editor
           </button>
         </div>
@@ -115,7 +115,7 @@ export function Toolbar({
               <MenuItem icon={<Replace size={15} />} label="Find and replace" onSelect={pick(onAdvanced, "find")} />
               <MenuItem icon={<CalendarClock size={15} />} label="Up-to-date" onSelect={pick(onAdvanced, "uptodate")} />
               <MenuItem icon={<Table2 size={15} />} label="Table AI" hint="Soon" disabled />
-              <button type="button" role="menuitemcheckbox" aria-checked={hovered} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none" onClick={pick(onAdvanced, "hover")}>
+              <button type="button" role="menuitemcheckbox" aria-checked={hovered} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-shade/[0.04] focus:bg-shade/[0.04] focus:outline-none" onClick={pick(onAdvanced, "hover")}>
                 <MousePointer2 size={15} aria-hidden="true" />
                 <span className="flex-1">Force hover state</span>
                 {hovered && <Check size={14} className="text-accent" aria-hidden="true" />}

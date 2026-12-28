@@ -46,7 +46,7 @@ export function LtiLinkDialog({ courseId, courseLocale = "en", readOnly, isOwner
         animate={{ y: 0, scale: 1 }}
         exit={{ y: 8, scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="max-h-[90vh] w-[min(600px,100%)] overflow-y-auto rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
+        className="max-h-[90vh] w-[min(600px,100%)] overflow-y-auto rounded-2xl bg-panel shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 id="lti-title" className="flex items-center gap-2 text-[15px] font-semibold">
@@ -60,7 +60,7 @@ export function LtiLinkDialog({ courseId, courseLocale = "en", readOnly, isOwner
           {data && data.platforms === 0 ? (
             // Nothing to offer the course to yet: say who connects an LMS and where, instead of controls that can't work.
             <div className="rounded-xl border border-line bg-canvas px-4 py-5 text-center">
-              <span className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-full bg-white text-ink-2 shadow-sm">
+              <span className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-full bg-panel text-ink-2 shadow-sm">
                 <PlugZap size={18} aria-hidden />
               </span>
               <h3 className="text-[14px] font-semibold">No LMS is connected yet</h3>

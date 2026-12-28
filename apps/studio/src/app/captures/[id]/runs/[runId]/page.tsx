@@ -55,7 +55,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </p>
         </div>
 
-        <section className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-sm" aria-labelledby="run-sum">
+        <section className="space-y-3 rounded-2xl border border-line bg-panel p-5 shadow-sm" aria-labelledby="run-sum">
           <div role="status" aria-live="polite">
             <h2 id="run-sum" className="text-[15px] font-semibold">
               {going ? `Recapturing: ${c.done} of ${c.total} done` : run.status === "stopped" ? "Stopped before the end" : run.status === "canceled" ? "Stopped" : c.changed ? `${c.changed} screen${s(c.changed)} changed` : c.failed ? `Nothing changed in the ${c.unchanged} screen${s(c.unchanged)} Carmia could reach` : "Nothing has changed"}
@@ -88,7 +88,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </div>
         </section>
 
-        <ol className="divide-y divide-line rounded-2xl border border-line bg-white" aria-label="Screens">
+        <ol className="divide-y divide-line rounded-2xl border border-line bg-panel" aria-label="Screens">
           {items.map((i) => {
             const st = STATES[i.state];
             const { courses, others } = uses.get(i.id) ?? { courses: [], others: 0 };

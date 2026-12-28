@@ -58,7 +58,7 @@ export function DeleteCaptures({ kind, id, name, screens = 1, courses, others }:
                 <button type="button" className="btn-ghost h-9" onClick={close} disabled={busy}>
                   Cancel
                 </button>
-                <button type="button" className="btn h-9 bg-red-600 text-white hover:bg-red-700" disabled={busy} onClick={() => run(() => deleteCapturesAction(kind, id))}>
+                <button type="button" className="btn h-9 bg-danger text-white hover:bg-danger-hover" disabled={busy} onClick={() => run(() => deleteCapturesAction(kind, id))}>
                   <Trash2 size={15} aria-hidden /> Delete {what}
                 </button>
               </>
@@ -106,7 +106,7 @@ export function DeletedCaptureActions({ kind, id, name, restoreOnly = false }: {
   const close = () => (setConfirm(false), setError(""));
   return (
     <span className="flex flex-wrap items-center justify-end gap-2">
-      <button type="button" className="btn-ghost h-8 border border-line bg-white px-2.5 text-[13px]" disabled={busy} onClick={() => run(() => restoreCapturesAction(kind, id))} aria-label={`Restore ${name}`}>
+      <button type="button" className="btn-ghost h-8 border border-line bg-panel px-2.5 text-[13px]" disabled={busy} onClick={() => run(() => restoreCapturesAction(kind, id))} aria-label={`Restore ${name}`}>
         <RotateCcw size={14} aria-hidden /> Restore
       </button>
       {!restoreOnly && (
@@ -131,7 +131,7 @@ export function DeletedCaptureActions({ kind, id, name, restoreOnly = false }: {
                 <button type="button" className="btn-ghost h-9" onClick={close} disabled={busy}>
                   Cancel
                 </button>
-                <button type="button" className="btn h-9 bg-red-600 text-white hover:bg-red-700" disabled={busy} onClick={() => run(() => purgeCapturesAction(kind, id), close)}>
+                <button type="button" className="btn h-9 bg-danger text-white hover:bg-danger-hover" disabled={busy} onClick={() => run(() => purgeCapturesAction(kind, id), close)}>
                   <Trash2 size={15} aria-hidden /> Delete forever
                 </button>
               </>

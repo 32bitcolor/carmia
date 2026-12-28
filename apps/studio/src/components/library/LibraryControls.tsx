@@ -25,18 +25,18 @@ function Menu({ label, children }: { label: string; children: (close: () => void
   }, [open]);
   return (
     <div className="relative" ref={box}>
-      <button ref={button} type="button" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((o) => !o)} className="grid size-8 place-items-center rounded-lg bg-white/90 text-ink-2 shadow-sm ring-1 ring-black/10 transition hover:bg-white hover:text-ink">
+      <button ref={button} type="button" aria-label={label} aria-expanded={open} title={label} onClick={() => setOpen((o) => !o)} className="grid size-8 place-items-center rounded-lg bg-panel/90 text-ink-2 shadow-sm ring-1 ring-shade/10 transition hover:bg-panel hover:text-ink">
         <MoreHorizontal size={16} />
       </button>
       {open && (
-        <div data-menu className="absolute right-0 top-9 z-30 w-52 rounded-xl border border-line bg-white p-1 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.3)]">
+        <div data-menu className="absolute right-0 top-9 z-30 w-52 rounded-xl border border-line bg-panel p-1 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.3)]">
           {children(() => setOpen(false))}
         </div>
       )}
     </div>
   );
 }
-const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 transition hover:bg-black/[0.04] hover:text-ink disabled:opacity-50";
+const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 transition hover:bg-shade/[0.04] hover:text-ink disabled:opacity-50";
 
 /** The star on a course or folder: adds it to (or removes it from) your shortcuts. */
 export function ShortcutButton({ courseId, folderId, on: initial, label, overlay = false }: { courseId?: string; folderId?: string; on: boolean; label: string; overlay?: boolean }) {
@@ -57,7 +57,7 @@ export function ShortcutButton({ courseId, folderId, on: initial, label, overlay
           if (r.ok) (setOn(r.data!.on), router.refresh());
         })
       }
-      className={`grid size-8 place-items-center rounded-lg transition ${overlay ? "bg-white/90 shadow-sm ring-1 ring-black/10 hover:bg-white" : "hover:bg-black/[0.05]"} ${on ? "text-amber-500" : "text-ink-3 hover:text-ink"}`}
+      className={`grid size-8 place-items-center rounded-lg transition ${overlay ? "bg-panel/90 shadow-sm ring-1 ring-shade/10 hover:bg-panel" : "hover:bg-shade/[0.05]"} ${on ? "text-amber-500" : "text-ink-3 hover:text-ink"}`}
     >
       <Star size={15} fill={on ? "currentColor" : "none"} />
     </button>
@@ -136,7 +136,7 @@ export function NewFolderButton({ kind, parentId, label }: { kind: "PRIVATE" | "
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13px]" onClick={() => setOpen(true)}>
+      <button type="button" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13px]" onClick={() => setOpen(true)}>
         <FolderPlus size={15} /> {label}
       </button>
       <AnimatePresence>{open && <NewFolderDialog kind={kind} parentId={parentId} onClose={() => setOpen(false)} />}</AnimatePresence>
@@ -154,7 +154,7 @@ export function FolderToolbar({ folder }: { folder: { id: string; name: string; 
       <ShortcutButton folderId={folder.id} on={folder.shortcut} label={folder.name} />
       {edit && <NewFolderButton kind={folder.kind} parentId={folder.id} label="New subfolder" />}
       {folder.kind === "TEAM" && (
-        <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13px]" onClick={() => setDialog("share")}>
+        <button type="button" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13px]" onClick={() => setDialog("share")}>
           <Share2 size={15} /> {manage ? "Share" : "Members"}
         </button>
       )}
@@ -201,7 +201,7 @@ function DeleteCourseDialog({ id, title, onClose }: { id: string; title: string;
           <button type="button" className="btn-ghost h-9" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="btn h-9 bg-red-600 text-white hover:bg-red-700" onClick={submit} disabled={busy}>
+          <button type="button" className="btn h-9 bg-danger text-white hover:bg-danger-hover" onClick={submit} disabled={busy}>
             <Trash2 size={15} /> Delete course
           </button>
         </>
@@ -235,7 +235,7 @@ export function DeletedCourseActions({ id, title }: { id: string; title: string 
   };
   return (
     <span className="flex flex-wrap items-center justify-end gap-2">
-      <button type="button" className="btn-ghost h-8 border border-line bg-white px-2.5 text-[13px]" disabled={busy} onClick={() => run(() => restoreCourseAction(id))} aria-label={`Restore ${title}`}>
+      <button type="button" className="btn-ghost h-8 border border-line bg-panel px-2.5 text-[13px]" disabled={busy} onClick={() => run(() => restoreCourseAction(id))} aria-label={`Restore ${title}`}>
         <RotateCcw size={14} /> Restore
       </button>
       <button type="button" className="btn-ghost h-8 px-2.5 text-[13px] text-red-700 hover:bg-red-50" disabled={busy} onClick={() => setConfirm(true)} aria-label={`Delete ${title} forever`}>
@@ -258,7 +258,7 @@ export function DeletedCourseActions({ id, title }: { id: string; title: string 
                 <button type="button" className="btn-ghost h-9" onClick={() => setConfirm(false)}>
                   Cancel
                 </button>
-                <button type="button" className="btn h-9 bg-red-600 text-white hover:bg-red-700" disabled={busy} onClick={() => run(() => purgeCourseAction(id))}>
+                <button type="button" className="btn h-9 bg-danger text-white hover:bg-danger-hover" disabled={busy} onClick={() => run(() => purgeCourseAction(id))}>
                   <Trash2 size={15} /> Delete forever
                 </button>
               </>

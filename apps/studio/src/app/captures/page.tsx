@@ -57,7 +57,7 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
           </div>
         </div>
         {cols.length === 0 ? (
-          <section className="grid place-items-center rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">
+          <section className="grid place-items-center rounded-2xl border border-dashed border-line bg-panel px-6 py-16 text-center">
             <MousePointerClick className="size-8 text-accent" aria-hidden="true" />
             <h2 className="mt-3 text-lg font-semibold">No captures yet</h2>
             <p className="mt-1 max-w-md text-sm text-ink-2">
@@ -72,7 +72,7 @@ export default async function CapturesPage({ searchParams }: { searchParams: Pro
             {cols.map((c) => {
               const first = c.captures[0];
               return (
-                <li key={c.id} className="group overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-md">
+                <li key={c.id} className="group overflow-hidden rounded-2xl border border-line bg-panel shadow-sm transition hover:shadow-md">
                   <Link href={`/captures/${c.id}`} className="block focus-visible:outline-2 focus-visible:outline-offset-2">
                     <div className="border-b border-line bg-canvas">
                       {first ? <CaptureFrame capture={{ ...(first as unknown as CaptureView) }} title={`${c.name}: first screen`} thumb /> : <div className="aspect-[16/10]" />}

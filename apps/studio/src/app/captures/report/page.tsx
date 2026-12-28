@@ -53,7 +53,7 @@ export default async function ScreensReportPage({ searchParams }: { searchParams
             )}
           </p>
         </div>
-        <form className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3" role="search" aria-label="Filter screens">
+        <form className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel px-4 py-3" role="search" aria-label="Filter screens">
           <label className="text-[12.5px] font-medium">
             Collection
             <select name="collection" defaultValue={collectionId ?? ""} className="field mt-0.5 h-8 w-56">
@@ -81,9 +81,9 @@ export default async function ScreensReportPage({ searchParams }: { searchParams
           <button className="btn-ghost h-8 border border-line px-2.5 text-[13px]">Filter</button>
         </form>
         {shown.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line bg-white px-4 py-10 text-center text-sm text-ink-2">{rows.length ? "No screens match these filters." : "No screens captured yet."}</p>
+          <p className="rounded-xl border border-dashed border-line bg-panel px-4 py-10 text-center text-sm text-ink-2">{rows.length ? "No screens match these filters." : "No screens captured yet."}</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-line bg-white">
+          <div className="overflow-x-auto rounded-xl border border-line bg-panel">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Captured screens, the longest since they were taken first</caption>
               <thead className="border-b border-line bg-canvas text-[12px] uppercase tracking-wide text-ink-3">

@@ -19,7 +19,7 @@ export function OpensIn({ value, onChange }: { value: string | null | undefined;
       <legend className="mb-1 text-[12px] font-semibold text-ink-2">Opens in</legend>
       <div className="grid grid-cols-[1fr_auto_1fr] gap-0.5 rounded-lg bg-canvas p-0.5">
         {CHOICES.map((o) => (
-          <label key={o.id} className="relative flex h-8 cursor-pointer items-center justify-center gap-1.5 px-1.5 whitespace-nowrap rounded-md text-[12px] font-semibold text-ink-2 hover:text-ink has-[:checked]:bg-white has-[:checked]:text-ink has-[:checked]:shadow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+          <label key={o.id} className="relative flex h-8 cursor-pointer items-center justify-center gap-1.5 px-1.5 whitespace-nowrap rounded-md text-[12px] font-semibold text-ink-2 hover:text-ink has-[:checked]:bg-panel has-[:checked]:text-ink has-[:checked]:shadow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
             <input type="radio" name={id} className="sr-only" checked={opens === o.id} aria-describedby={`${id}-about`} onChange={() => onChange(o.id)} />
             <o.icon size={13} aria-hidden /> {o.label}
           </label>

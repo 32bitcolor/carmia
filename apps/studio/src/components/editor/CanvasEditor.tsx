@@ -270,14 +270,14 @@ export function CanvasEditor({
   const handlePos: Record<Handle, string> = { move: "", nw: "-left-1.5 -top-1.5 cursor-nwse-resize", n: "left-1/2 -top-1.5 -translate-x-1/2 cursor-ns-resize", ne: "-right-1.5 -top-1.5 cursor-nesw-resize", e: "-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize", se: "-right-1.5 -bottom-1.5 cursor-nwse-resize", s: "left-1/2 -bottom-1.5 -translate-x-1/2 cursor-ns-resize", sw: "-left-1.5 -bottom-1.5 cursor-nesw-resize", w: "-left-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize" };
 
   return (
-    <div ref={box} role="dialog" aria-modal="true" aria-label="Canvas editor" className="outline-none fixed inset-0 z-40 grid grid-rows-[52px_auto_1fr] bg-white lg:grid-rows-[52px_1fr]">
+    <div ref={box} role="dialog" aria-modal="true" aria-label="Canvas editor" className="outline-none fixed inset-0 z-40 grid grid-rows-[52px_auto_1fr] bg-panel lg:grid-rows-[52px_1fr]">
       <header className="relative flex min-w-0 items-center gap-2 border-b border-line pl-3 pr-2 lg:pr-3">
         <Shapes size={17} className="shrink-0 text-ink-3 max-sm:hidden" />
         <h2 className="mr-1 min-w-0 max-w-[34%] shrink-0 truncate text-[14px] font-bold lg:mr-2 lg:max-w-[40%]">{content.title || "Custom canvas"}</h2>
         {/* The toolbar scrolls sideways when it doesn't fit (phones, narrow windows), with fades and arrows that show there's more. */}
         <div className="relative flex min-w-0 flex-1 items-center self-stretch">
           {toolbar.left && (
-            <button type="button" tabIndex={-1} aria-hidden className="absolute inset-y-0 left-0 z-10 flex w-9 items-center justify-start bg-gradient-to-r from-white from-40% to-transparent text-ink-2" onClick={() => toolbar.by(-1)}>
+            <button type="button" tabIndex={-1} aria-hidden className="absolute inset-y-0 left-0 z-10 flex w-9 items-center justify-start bg-gradient-to-r from-panel from-40% to-transparent text-ink-2" onClick={() => toolbar.by(-1)}>
               <ChevronLeft size={16} />
             </button>
           )}
@@ -295,7 +295,7 @@ export function CanvasEditor({
               </div>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-1.5">
-              <div role="group" aria-label="Device layout" className="flex shrink-0 rounded-lg bg-black/[0.05] p-0.5">
+              <div role="group" aria-label="Device layout" className="flex shrink-0 rounded-lg bg-shade/[0.05] p-0.5">
                 {(["desktop", "tablet", "phone"] as const).map((d) => {
                   const I = DEVICE_ICON[d];
                   const own = d === "desktop" || !!content.devices?.[d];
@@ -305,7 +305,7 @@ export function CanvasEditor({
                       type="button"
                       aria-pressed={device === d}
                       title={own ? `${DEVICE_LABEL[d]} layout` : `${DEVICE_LABEL[d]}: no layout of its own yet`}
-                      className={`flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold ${device === d ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
+                      className={`flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold ${device === d ? "bg-raised text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
                       onClick={() => (setDevice(d), setDraft(null))}
                     >
                       <I size={14} /> <span className="max-lg:sr-only">{DEVICE_LABEL[d]}</span>
@@ -333,14 +333,14 @@ export function CanvasEditor({
             </div>
           </div>
           {toolbar.right && (
-            <button type="button" tabIndex={-1} aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-9 items-center justify-end bg-gradient-to-l from-white from-40% to-transparent text-ink-2" onClick={() => toolbar.by(1)}>
+            <button type="button" tabIndex={-1} aria-hidden className="absolute inset-y-0 right-0 z-10 flex w-9 items-center justify-end bg-gradient-to-l from-panel from-40% to-transparent text-ink-2" onClick={() => toolbar.by(1)}>
               <ChevronRight size={16} />
             </button>
           )}
         </div>
         {/* Outside the scrolling toolbar, so it isn't clipped by it. */}
         {showProblems && problems.length > 0 && (
-          <ul className="absolute right-2 top-full z-30 mt-1 w-[min(360px,calc(100vw-16px))] space-y-0.5 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+          <ul className="absolute right-2 top-full z-30 mt-1 w-[min(360px,calc(100vw-16px))] space-y-0.5 rounded-xl border border-line bg-panel p-1.5 shadow-lg">
             {problems.map((p, i) => (
               <li key={i}>
                 <button
@@ -372,7 +372,7 @@ export function CanvasEditor({
       <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[230px_1fr_380px]">
         {sheet && <div aria-hidden className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setSheet(null)} />}
         {/* ------------------------------------------------------------ layers */}
-        <div id="canvas-sheet-layers" data-canvas-sheet="layers" className={`flex min-h-0 flex-col *:min-h-0 *:flex-1 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[min(320px,86vw)] max-lg:bg-white max-lg:shadow-2xl ${sheet === "layers" ? "" : "max-lg:hidden"}`}>
+        <div id="canvas-sheet-layers" data-canvas-sheet="layers" className={`flex min-h-0 flex-col *:min-h-0 *:flex-1 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[min(320px,86vw)] max-lg:bg-panel max-lg:shadow-2xl ${sheet === "layers" ? "" : "max-lg:hidden"}`}>
           <div className="flex flex-none! items-center justify-between border-b border-line py-1 pl-3 pr-1.5 lg:hidden">
             <span className="text-[13px] font-semibold">Layers and reading order</span>
             <button type="button" data-sheet-close className="btn-ghost h-8 w-8 p-0" aria-label="Close layers" onClick={() => setSheet(null)}>
@@ -429,11 +429,11 @@ export function CanvasEditor({
                             ))}
                           {readNumber?.has(e.id) && (
                             // Just outside the element's corner so it doesn't cover its first words; inside it at the stage's edge, where outside would be cut off.
-                            <span aria-hidden data-read-number className={`pointer-events-none absolute ${f.x < 3 || f.y < 4 ? "left-1 top-1" : "-left-4 -top-4"} grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-white shadow`}>
+                            <span aria-hidden data-read-number className={`pointer-events-none absolute ${f.x < 3 || f.y < 4 ? "left-1 top-1" : "-left-4 -top-4"} grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-panel shadow`}>
                               {readNumber.get(e.id)}
                             </span>
                           )}
-                          {on && draft && <span className="pointer-events-none absolute -top-6 left-0 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 text-[11px] font-semibold text-white">{`${Math.round(f.x)}, ${Math.round(f.y)} · ${Math.round(f.w)} × ${Math.round(f.h)}`}</span>}
+                          {on && draft && <span className="pointer-events-none absolute -top-6 left-0 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 text-[11px] font-semibold text-panel">{`${Math.round(f.x)}, ${Math.round(f.y)} · ${Math.round(f.w)} × ${Math.round(f.h)}`}</span>}
                         </div>
                       );
                     })}
@@ -457,7 +457,7 @@ export function CanvasEditor({
           id="canvas-sheet-settings"
           data-canvas-sheet="settings"
           aria-label="Canvas settings"
-          className={`flex min-h-0 flex-col border-l border-line max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[72dvh] max-lg:min-h-[45dvh] max-lg:rounded-t-2xl max-lg:border-l-0 max-lg:bg-white max-lg:shadow-[0_-20px_50px_-12px_rgb(0_0_0/0.3)] ${sheet === "settings" ? "" : "max-lg:hidden"}`}
+          className={`flex min-h-0 flex-col border-l border-line max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[72dvh] max-lg:min-h-[45dvh] max-lg:rounded-t-2xl max-lg:border-l-0 max-lg:bg-panel max-lg:shadow-[0_-20px_50px_-12px_rgb(0_0_0/0.3)] ${sheet === "settings" ? "" : "max-lg:hidden"}`}
         >
           <div className="flex items-center gap-1 border-b border-line pl-4 pr-1.5 pt-2" role="tablist">
             {(["element", "triggers", "canvas"] as const).map((t) => (

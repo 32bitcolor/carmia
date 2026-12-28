@@ -45,10 +45,10 @@ export function ManageBlocksBar({
   const [padTop, setPadTop] = useState("");
   const [padBottom, setPadBottom] = useState("");
   const none = count === 0;
-  const btn = "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-semibold text-ink-2 hover:bg-black/[0.05] disabled:opacity-40 disabled:hover:bg-transparent";
-  const select = "h-8 rounded-md border border-control bg-white px-2 text-[12.5px] font-semibold text-ink-2 disabled:opacity-40";
+  const btn = "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-semibold text-ink-2 hover:bg-shade/[0.05] disabled:opacity-40 disabled:hover:bg-transparent";
+  const select = "h-8 rounded-md border border-control bg-panel px-2 text-[12.5px] font-semibold text-ink-2 disabled:opacity-40";
   return (
-    <div role="toolbar" aria-label="Manage blocks" className="sticky top-2 z-20 mx-auto mb-3 flex max-w-[1180px] flex-wrap items-center gap-1 rounded-xl border border-line bg-white p-1.5 text-ink shadow-[0_8px_24px_-8px_rgb(0_0_0/0.25)]">
+    <div role="toolbar" aria-label="Manage blocks" className="sticky top-2 z-20 mx-auto mb-3 flex max-w-[1180px] flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1.5 text-ink shadow-[0_8px_24px_-8px_rgb(0_0_0/0.25)]">
       <p className="px-2 text-[13px] font-semibold" aria-live="polite">
         {count} of {total} selected
       </p>
@@ -108,7 +108,7 @@ export function ManageBlocksBar({
           <div
             role="group"
             aria-label="Style for the selected blocks"
-            className="absolute left-0 top-10 z-30 w-[260px] space-y-2 rounded-xl border border-line bg-white p-3 shadow-lg"
+            className="absolute left-0 top-10 z-30 w-[260px] space-y-2 rounded-xl border border-line bg-panel p-3 shadow-lg"
             onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setStyleOpen(false))}
           >
             <label className="block text-[12px] font-semibold text-ink-2">

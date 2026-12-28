@@ -46,7 +46,7 @@ export function GlossaryManager({ initial, canEdit }: { initial: GlossaryRow[]; 
         <ul className="space-y-1">
           {list.map((g) => (
             <li key={g.id}>
-              <button className={`flex w-full flex-col rounded-lg px-3 py-2 text-left ${g.id === openId ? "bg-accent/10 ring-1 ring-accent/30" : "hover:bg-black/[0.04]"}`} aria-current={g.id === openId ? "true" : undefined} onClick={() => (setOpenId(g.id), setCreating(false), setNote(null))}>
+              <button className={`flex w-full flex-col rounded-lg px-3 py-2 text-left ${g.id === openId ? "bg-accent/10 ring-1 ring-accent/30" : "hover:bg-shade/[0.04]"}`} aria-current={g.id === openId ? "true" : undefined} onClick={() => (setOpenId(g.id), setCreating(false), setNote(null))}>
                 <span className="text-sm font-semibold">{g.name}</span>
                 <span className="text-xs text-ink-3">
                   {g.entries.length} term{g.entries.length === 1 ? "" : "s"} · {g.locales.length ? g.locales.join(", ") : "no languages yet"}

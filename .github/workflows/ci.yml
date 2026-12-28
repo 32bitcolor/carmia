@@ -168,6 +168,10 @@ jobs:
       - name: Studio specs (axe on every surface, members, collaboration, navigation, sharing)
         working-directory: apps/studio
         run: pnpm exec playwright test
+      - name: The same surfaces in dark mode (axe)
+        if: success() || failure()
+        working-directory: apps/studio
+        run: APPEARANCE=dark pnpm exec playwright test a11y navigation theme-mode images
       - name: End-to-end scripts
         if: success() || failure()
         working-directory: apps/studio

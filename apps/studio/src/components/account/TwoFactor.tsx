@@ -182,7 +182,7 @@ export function TwoFactor({ on, app, passkeys, passkeysWork, recoveryLeft, devic
           >
             <h3 ref={heading} tabIndex={-1} className="text-[14px] font-semibold outline-none">Add Carmia to your authenticator app</h3>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-[200px_minmax(0,1fr)]">
-              <img src={step.app.qr} width={200} height={200} alt="QR code for your authenticator app. The same key is given as text on this page." className="rounded-lg border border-line bg-white" />
+              <img src={step.app.qr} width={200} height={200} alt="QR code for your authenticator app. The same key is given as text on this page." className="rounded-lg border border-line bg-paper" />
               <div className="space-y-3 text-[13.5px] text-ink-2">
                 <p>Scan the QR code with an authenticator app, such as Google Authenticator, Microsoft Authenticator, 1Password or Apple Passwords.</p>
                 <p className="hidden pointer-coarse:block">
@@ -403,7 +403,7 @@ const Problem = ({ text }: { text: string | null }) =>
 
 const Buttons = ({ pending, submit, cancel, danger }: { pending: boolean; submit: string; cancel: () => void; danger?: boolean }) => (
   <div className="flex flex-wrap gap-2">
-    <button className={danger ? "btn bg-red-700 text-white hover:bg-red-800" : "btn-primary"} disabled={pending}>
+    <button className={danger ? "btn bg-danger text-white hover:bg-danger-hover" : "btn-primary"} disabled={pending}>
       {pending ? "Please wait…" : submit}
     </button>
     <button type="button" className="btn-ghost" onClick={cancel}>

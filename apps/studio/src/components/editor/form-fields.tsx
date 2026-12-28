@@ -21,7 +21,7 @@ export function Field({ label, help, children }: { label: string; help?: string;
   );
 }
 
-export const input = "h-8 w-full rounded-md border border-control bg-white px-2.5 text-[13px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
+export const input = "h-8 w-full rounded-md border border-control bg-panel px-2.5 text-[13px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
 
 /** An image: upload, stock search, URL, focal point, alt text. `bare` is for decorative backgrounds (no alt text or credit, and a Remove button). */
 export function MediaField({ value, path, ops, bare = false }: { value?: Record<string, unknown>; path: Path; ops: FormOps; bare?: boolean }) {
@@ -197,7 +197,7 @@ function PackageField({ label, help, empty, inputLabel, accept, value, upload }:
   return (
     <Field label={label} help={help}>
       <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink-2">{name || empty}</span>
+        <span className="min-w-0 flex-1 truncate rounded-md border border-line bg-panel px-2.5 py-1.5 text-[13px] text-ink-2">{name || empty}</span>
         <input ref={up.ref} type="file" className="hidden" aria-label={inputLabel} accept={accept} onChange={up.onChange} />
         <UploadButton busy={up.busy} idle={name ? "Replace" : "Upload"} onClick={() => up.ref.current?.click()} />
       </div>
@@ -243,7 +243,7 @@ export function StorylineField({ value, path, ops }: { value?: Record<string, un
 export function CodeField({ label, help, value, path, ops, rows }: { label: string; help?: string; value?: string; path: Path; ops: FormOps; rows: number }) {
   return (
     <Field label={label} help={help}>
-      <textarea aria-label={label} spellCheck={false} rows={rows} className="w-full resize-y rounded-md border border-control bg-[#fbfbfc] px-2.5 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={value ?? ""} onChange={(e) => ops.set(path, e.target.value)} />
+      <textarea aria-label={label} spellCheck={false} rows={rows} className="w-full resize-y rounded-md border border-control bg-canvas/40 px-2.5 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" value={value ?? ""} onChange={(e) => ops.set(path, e.target.value)} />
     </Field>
   );
 }
@@ -266,7 +266,7 @@ export function ColorField({ label, help, value, path, ops, placeholder = "Theme
         {canPick && (
           <button
             type="button"
-            className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-ink-3 hover:bg-black/5"
+            className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-ink-3 hover:bg-shade/5"
             aria-label={`Pick ${label.toLowerCase()} from the screen`}
             title="Eyedropper"
             onClick={async () => {

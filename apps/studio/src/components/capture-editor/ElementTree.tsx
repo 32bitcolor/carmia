@@ -117,18 +117,18 @@ export function ElementTree({ doc, rev, selected, onSelect, onHover }: { doc: Do
               onClick={() => onSelect(r.el)}
               onMouseEnter={() => onHover(r.el)}
               onKeyDown={(e) => onKey(e, i)}
-              className={`group flex h-7 cursor-default items-center gap-1 pr-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${sel ? "bg-[#2f6fed]/12 text-ink" : "text-ink-2 hover:bg-black/[0.04]"} ${hidden ? "opacity-55" : ""}`}
+              className={`group flex h-7 cursor-default items-center gap-1 pr-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${sel ? "bg-[#2f6fed]/12 text-ink" : "text-ink-2 hover:bg-shade/[0.04]"} ${hidden ? "opacity-55" : ""}`}
               style={{ paddingLeft: 8 + r.depth * 14 }}
             >
               {r.hasKids ? (
-                <button type="button" tabIndex={-1} aria-hidden="true" className="grid size-4 place-items-center rounded text-ink-3 hover:bg-black/10" onClick={(e) => (e.stopPropagation(), toggle(r.id))}>
+                <button type="button" tabIndex={-1} aria-hidden="true" className="grid size-4 place-items-center rounded text-ink-3 hover:bg-shade/10" onClick={(e) => (e.stopPropagation(), toggle(r.id))}>
                   <ChevronRight size={12} className={`transition-transform motion-reduce:transition-none ${r.open ? "rotate-90" : ""}`} />
                 </button>
               ) : (
                 <span className="size-4" />
               )}
               {textOnly ? <Type size={12} className="shrink-0 text-ink-3" aria-hidden="true" /> : <Box size={12} className="shrink-0 text-ink-3" aria-hidden="true" />}
-              <span className={sel ? "font-semibold text-[#1d4fd0]" : "text-[#7a3db8]"}>{tagOf(r.el)}</span>
+              <span className={sel ? "font-semibold text-pick-ink" : "text-code"}>{tagOf(r.el)}</span>
               {textOnly && <span className="truncate font-sans text-[12.5px] text-ink-2">{squash(r.el.textContent ?? "")}</span>}
               {hidden && (
                 <span className="ml-1 inline-flex items-center gap-1 font-sans text-[11px] text-ink-3">

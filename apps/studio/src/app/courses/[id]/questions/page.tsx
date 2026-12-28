@@ -49,7 +49,7 @@ export default async function QuestionResultsPage({ params, searchParams }: { pa
                 key={l.id ?? "all"}
                 href={`/courses/${id}/questions${l.id ? `?link=${l.id}` : ""}`}
                 aria-current={link === l.id ? "page" : undefined}
-                className={`rounded-full border px-3 py-1 ${link === l.id ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink-3"}`}
+                className={`rounded-full border px-3 py-1 ${link === l.id ? "border-ink bg-ink text-panel" : "border-line bg-panel hover:border-ink-3"}`}
               >
                 {l.title}
                 {"standard" in l && <span className="ml-1 opacity-70">· {LABEL[l.standard] ?? l.standard}</span>}
@@ -69,7 +69,7 @@ export default async function QuestionResultsPage({ params, searchParams }: { pa
             </p>
             <ol className="space-y-3">
               {r.questions.map((q) => {
-                const tone = q.firstTry < 0.5 ? "bg-red-600" : q.firstTry < 0.75 ? "bg-amber-500" : "bg-emerald-600";
+                const tone = q.firstTry < 0.5 ? "bg-danger" : q.firstTry < 0.75 ? "bg-amber-500" : "bg-success";
                 const where = q.lessonId ? `/courses/${id}?lesson=${q.lessonId}${q.blockId ? `&block=${q.blockId}` : ""}` : `/courses/${id}`;
                 return (
                   <li key={q.questionId} className="card grid grid-cols-1 gap-3 p-4 md:grid-cols-[1fr_220px]">
@@ -101,7 +101,7 @@ export default async function QuestionResultsPage({ params, searchParams }: { pa
                       <dt className="col-span-2 flex items-center justify-between text-ink-2">
                         Right first try <span className="text-[15px] font-bold tabular-nums text-ink">{percent(q.firstTry)}</span>
                       </dt>
-                      <dd className="col-span-2 mb-1 h-2 overflow-hidden rounded-full bg-black/[0.07]" aria-hidden>
+                      <dd className="col-span-2 mb-1 h-2 overflow-hidden rounded-full bg-shade/[0.07]" aria-hidden>
                         <span className={`block h-full rounded-full ${tone}`} style={{ width: percent(q.firstTry) }} />
                       </dd>
                       <dt className="text-ink-3">Right eventually</dt>

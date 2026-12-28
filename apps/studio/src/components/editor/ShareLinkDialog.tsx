@@ -77,7 +77,7 @@ export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClo
         animate={{ y: 0, scale: 1 }}
         exit={{ y: 8, scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="max-h-[90vh] w-[min(660px,100%)] overflow-y-auto rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
+        className="max-h-[90vh] w-[min(660px,100%)] overflow-y-auto rounded-2xl bg-panel shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 id="share-title" className="text-[15px] font-semibold">
@@ -229,7 +229,7 @@ export function ShareLinkDialog({ courseId, courseLocale = "en", readOnly, onClo
                       {deleting === l.id && (
                         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-red-50 p-3 text-[13px] text-red-900">
                           <span className="flex-1">Delete this link and everything it collected: progress, names and emails, survey answers. This can't be undone.</span>
-                          <button className="btn-primary h-8 bg-red-700 px-3 text-[12.5px]" disabled={busy === l.id} onClick={() => run(l.id, () => deleteShareLinkAction(l.id), "Deleted the link and its results.").then(() => setDeleting(null))}>
+                          <button className="btn-primary h-8 bg-danger px-3 text-[12.5px]" disabled={busy === l.id} onClick={() => run(l.id, () => deleteShareLinkAction(l.id), "Deleted the link and its results.").then(() => setDeleting(null))}>
                             Delete for good
                           </button>
                           <button className="btn-ghost h-8 px-2 text-[12.5px]" onClick={() => setDeleting(null)}>

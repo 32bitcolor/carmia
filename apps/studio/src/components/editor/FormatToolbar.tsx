@@ -17,7 +17,7 @@ import { mathOf, canIndent, clearFormatting, indent, lettersOf, paragraphOf, set
 export type Panel = null | "term" | "note" | "lesson" | "language" | "link" | "color" | "highlight" | "align" | "line" | "spacing" | "font" | "math";
 export type Ed = NonNullable<ReturnType<typeof useEditor>>;
 
-const btn = (active: boolean) => `grid size-8 shrink-0 place-items-center rounded-md transition focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-35 ${active ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-black/[0.05] hover:text-ink"}`;
+const btn = (active: boolean) => `grid size-8 shrink-0 place-items-center rounded-md transition focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-35 ${active ? "bg-accent/12 text-accent" : "text-ink-2 hover:bg-shade/[0.05] hover:text-ink"}`;
 /** One button of the bar. `expanded`: it opens something under it. */
 function B({ label, active = false, disabled, expanded, onClick, children }: { label: string; active?: boolean; disabled?: boolean; expanded?: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -27,9 +27,9 @@ function B({ label, active = false, disabled, expanded, onClick, children }: { l
     </button>
   );
 }
-const pick = "h-8 rounded-md border border-transparent bg-transparent px-1.5 text-[12.5px] font-medium text-ink-2 hover:bg-black/[0.05] focus-visible:outline-2 focus-visible:outline-accent";
+const pick = "h-8 rounded-md border border-transparent bg-transparent px-1.5 text-[12.5px] font-medium text-ink-2 hover:bg-shade/[0.05] focus-visible:outline-2 focus-visible:outline-accent";
 /** Under the bar, or over it when the bar is near the bottom of the window (data-up). */
-const under = "absolute left-0 top-full z-10 mt-1.5 [[data-up]_&]:top-auto [[data-up]_&]:bottom-full [[data-up]_&]:mt-0 [[data-up]_&]:mb-1.5 rounded-xl border border-line bg-white p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]";
+const under = "absolute left-0 top-full z-10 mt-1.5 [[data-up]_&]:top-auto [[data-up]_&]:bottom-full [[data-up]_&]:mt-0 [[data-up]_&]:mb-1.5 rounded-xl border border-line bg-panel p-3 text-[13px] shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)]";
 
 const ALIGN = [["left", "Left", AlignLeft], ["center", "Center", AlignCenter], ["right", "Right", AlignRight], ["justify", "Justify", AlignJustify]] as const;
 const TEXT_COLORS = ["#111827", "#6b7280", "#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#0891b2", "#2563eb", "#7c3aed", "#db2777"];
@@ -88,7 +88,7 @@ export const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, 
         </button>
         <span role="group" aria-label="Text size" className="flex items-center rounded-md bg-canvas">
           <B label="Smaller" onClick={() => size(on.size - (on.size > 32 ? 4 : on.size > 18 ? 2 : 1))}><AArrowDown size={16} /></B>
-          <input key={on.size} aria-label="Text size in pixels" inputMode="numeric" className="h-7 w-9 rounded bg-transparent text-center text-[12.5px] tabular-nums outline-none focus:bg-white focus:ring-1 focus:ring-accent" defaultValue={on.size} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), Number(e.currentTarget.value) && size(Math.round(Number(e.currentTarget.value))))} onBlur={(e) => { const n = Math.round(Number(e.target.value)); if (n && n !== on.size) size(n); }} />
+          <input key={on.size} aria-label="Text size in pixels" inputMode="numeric" className="h-7 w-9 rounded bg-transparent text-center text-[12.5px] tabular-nums outline-none focus:bg-panel focus:ring-1 focus:ring-accent" defaultValue={on.size} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), Number(e.currentTarget.value) && size(Math.round(Number(e.currentTarget.value))))} onBlur={(e) => { const n = Math.round(Number(e.target.value)); if (n && n !== on.size) size(n); }} />
           <B label="Larger" onClick={() => size(on.size + (on.size >= 32 ? 4 : on.size >= 18 ? 2 : 1))}><AArrowUp size={16} /></B>
         </span>
         {line}
@@ -152,7 +152,7 @@ export const FormatToolbar = memo(function FormatToolbar({ editor, refs, panel, 
 });
 
 function Choices<T extends number>({ label, usual, now, values, show = String, onPick }: { label: string; usual: string; now: number; values: readonly T[]; show?: (v: T) => string; onPick: (v: T | undefined) => void }) {
-  const item = (on: boolean) => `rounded-md px-2.5 py-1 text-[12.5px] tabular-nums ${on ? "bg-accent/12 font-semibold text-accent" : "hover:bg-black/[0.05]"}`;
+  const item = (on: boolean) => `rounded-md px-2.5 py-1 text-[12.5px] tabular-nums ${on ? "bg-accent/12 font-semibold text-accent" : "hover:bg-shade/[0.05]"}`;
   return (
     <div role="group" aria-label={label} className={`${under} flex max-w-[270px] flex-wrap gap-0.5 p-1.5`}>
       <button type="button" aria-pressed={!now} className={item(!now)} onClick={() => onPick(undefined)}>{usual}</button>
@@ -177,7 +177,7 @@ function ColorPanel({ label, now, colors, onPick, onDone }: { label: string; now
       {row("Brand color", brand)}
       {row("Color", colors)}
       <form className="flex items-center gap-2" onSubmit={(e) => (e.preventDefault(), ok && (onPick(hex.toLowerCase()), onDone()))}>
-        <input type="color" aria-label="Another color" className="size-8 shrink-0 cursor-pointer rounded border border-control bg-white p-0.5" value={ok ? hex : "#888888"} onChange={(e) => setHex(e.target.value)} />
+        <input type="color" aria-label="Another color" className="size-8 shrink-0 cursor-pointer rounded border border-control bg-panel p-0.5" value={ok ? hex : "#888888"} onChange={(e) => setHex(e.target.value)} />
         <input aria-label="Color code" className="h-8 w-full min-w-0 rounded-md border border-control px-2 text-[13px] outline-none focus:border-accent" placeholder="#0f766e" value={hex} onChange={(e) => setHex(e.target.value.trim())} />
         <button className="btn-primary h-8 px-2.5 text-[12px]" disabled={!ok}>Use</button>
       </form>
@@ -259,10 +259,10 @@ function MathPanel({ editor, onDone }: { editor: Ed; onDone: () => void }) {
     <form className={`${under} w-[320px] space-y-2.5`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())} onSubmit={(e) => (e.preventDefault(), save())}>
       <label className="block text-[12px] font-semibold text-ink-2">
         Formula (LaTeX)
-        <input ref={input} autoFocus spellCheck={false} maxLength={MAX_MATH} aria-describedby="ed-math-help" className="mt-1 w-full rounded-md border border-control bg-white px-2 py-1.5 font-mono text-[13px] font-normal outline-none focus:border-accent" value={latex} placeholder="E = mc^2" onChange={(e) => setLatex(e.target.value)} />
+        <input ref={input} autoFocus spellCheck={false} maxLength={MAX_MATH} aria-describedby="ed-math-help" className="mt-1 w-full rounded-md border border-control bg-panel px-2 py-1.5 font-mono text-[13px] font-normal outline-none focus:border-accent" value={latex} placeholder="E = mc^2" onChange={(e) => setLatex(e.target.value)} />
       </label>
       <div role="group" aria-label="Insert" className="flex flex-wrap gap-0.5">
-        {SYMBOLS.map(([label, piece]) => <button key={label} type="button" aria-label={`Insert ${label}`} title={piece.trim()} className="grid h-7 min-w-8 place-items-center rounded-md px-1.5 text-[13px] hover:bg-black/[0.05] focus-visible:outline-2 focus-visible:outline-accent" onClick={() => add(piece)}>{label}</button>)}
+        {SYMBOLS.map(([label, piece]) => <button key={label} type="button" aria-label={`Insert ${label}`} title={piece.trim()} className="grid h-7 min-w-8 place-items-center rounded-md px-1.5 text-[13px] hover:bg-shade/[0.05] focus-visible:outline-2 focus-visible:outline-accent" onClick={() => add(piece)}>{label}</button>)}
       </div>
       <div className="grid min-h-12 place-items-center overflow-x-auto rounded-lg bg-canvas px-3 py-2 text-[18px] text-ink" role="group" aria-label="Preview">
         {seen.html ? <span dangerouslySetInnerHTML={{ __html: seen.html }} /> : <span className="text-[12.5px] text-ink-3">It shows here as you type.</span>}
@@ -296,7 +296,7 @@ function LinkPanel({ editor, onDone }: { editor: Ed; onDone: () => void }) {
     <form className={`${under} w-[360px] max-w-[calc(100vw-32px)] space-y-2.5`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())} onSubmit={(e) => (e.preventDefault(), full && (range().setLink(linkTo(full, web ? opens : "tab")).run(), onDone()))}>
       <label className="block text-[12px] font-semibold text-ink-2">
         Web address or email
-        <input autoFocus className="mt-1 w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] font-normal outline-none focus:border-accent" value={url} placeholder="https://example.com" onChange={(e) => setUrl(e.target.value)} />
+        <input autoFocus className="mt-1 w-full rounded-md border border-control bg-panel px-2 py-1.5 text-[13px] font-normal outline-none focus:border-accent" value={url} placeholder="https://example.com" onChange={(e) => setUrl(e.target.value)} />
       </label>
       {web && <OpensIn value={opens} onChange={setOpens} />}
       <div className="flex justify-between">
@@ -321,7 +321,7 @@ function RefPanel({ kind, editor, refs, onDone }: { kind: "term" | "note"; edito
     editor.chain().focus().setTextSelection({ from, to }).setLink(linkTo(`#term:${id}`)).run();
     onDone();
   };
-  const field = "w-full rounded-md border border-control bg-white px-2 py-1.5 text-[13px] outline-none focus:border-accent";
+  const field = "w-full rounded-md border border-control bg-panel px-2 py-1.5 text-[13px] outline-none focus:border-accent";
   return (
     <div className={`${under} w-[300px] space-y-2`} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onDone())}>
       <button type="button" className="flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink" onClick={onDone}>

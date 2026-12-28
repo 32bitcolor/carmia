@@ -55,7 +55,7 @@ export function CanvasGallery({ onPick, onClose }: { onPick: (id: "blank" | stri
 
   return createPortal(
     <div data-canvas-gallery className="fixed inset-0 z-50 grid place-items-center bg-[rgb(10_12_18/0.45)] p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="cg-title" onKeyDown={onKeyDown} className="grid h-[min(820px,100%)] w-[min(1180px,100%)] grid-rows-[56px_1fr] overflow-hidden rounded-2xl bg-white text-ink shadow-2xl">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="cg-title" onKeyDown={onKeyDown} className="grid h-[min(820px,100%)] w-[min(1180px,100%)] grid-rows-[56px_1fr] overflow-hidden rounded-2xl bg-panel text-ink shadow-2xl">
         <header className="flex items-center gap-2 border-b border-line px-5">
           <Shapes size={18} className="text-ink-3" />
           <h2 id="cg-title" className="text-[15px] font-bold">
@@ -74,7 +74,7 @@ export function CanvasGallery({ onPick, onClose }: { onPick: (id: "blank" | stri
                 type="button"
                 aria-pressed={category === c}
                 onClick={() => setCategory(c)}
-                className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] ${category === c ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-black/[0.04]"}`}
+                className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] ${category === c ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-shade/[0.04]"}`}
               >
                 {c}
                 <span className="text-[11.5px] text-ink-3">{c === "All" ? all.length : all.filter((l) => l.category === c).length}</span>
@@ -84,7 +84,7 @@ export function CanvasGallery({ onPick, onClose }: { onPick: (id: "blank" | stri
           <ul aria-label={`${category} layouts`} className="grid min-h-0 auto-rows-min grid-cols-3 gap-4 overflow-y-auto bg-canvas p-5">
             {category === "All" && (
               <li>
-                <button type="button" data-first className="group flex w-full flex-col overflow-hidden rounded-xl border border-line bg-white text-left hover:border-accent focus-visible:outline-2 focus-visible:outline-accent" onClick={() => onPick("blank")}>
+                <button type="button" data-first className="group flex w-full flex-col overflow-hidden rounded-xl border border-line bg-panel text-left hover:border-accent focus-visible:outline-2 focus-visible:outline-accent" onClick={() => onPick("blank")}>
                   <span className="grid aspect-video w-full place-items-center border-b border-dashed border-line text-ink-3">
                     <Plus size={28} />
                   </span>
@@ -101,7 +101,7 @@ export function CanvasGallery({ onPick, onClose }: { onPick: (id: "blank" | stri
                   type="button"
                   data-first={category !== "All" && i === 0 ? true : undefined}
                   data-layout={l.id}
-                  className="group flex w-full flex-col overflow-hidden rounded-xl border border-line bg-white text-left hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+                  className="group flex w-full flex-col overflow-hidden rounded-xl border border-line bg-panel text-left hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
                   onClick={() => onPick(l.id)}
                 >
                   {/* A live, inert thumbnail: the real renderer in the course theme. */}

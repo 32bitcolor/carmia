@@ -54,7 +54,7 @@ export function UndoAssistant({ assistant }: { assistant: AssistantChanges }) {
         <span className="hidden min-[1540px]:inline">Undo AI</span>
       </button>
       {showing && last && (
-        <div ref={panel} role="dialog" aria-labelledby={title} tabIndex={-1} className="absolute left-0 top-10 z-40 w-80 rounded-xl border border-line bg-white p-4 text-left shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)] outline-none max-sm:fixed max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto">
+        <div ref={panel} role="dialog" aria-labelledby={title} tabIndex={-1} className="absolute left-0 top-10 z-40 w-80 rounded-xl border border-line bg-panel p-4 text-left shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)] outline-none max-sm:fixed max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto">
           <h2 id={title} className="text-[13px] font-semibold text-ink-2">
             Last change by an AI assistant
           </h2>

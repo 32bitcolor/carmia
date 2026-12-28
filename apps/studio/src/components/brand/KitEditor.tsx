@@ -107,19 +107,19 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
   return (
     <div className="grid h-[calc(100dvh-56px)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[minmax(400px,500px)_minmax(0,1fr)] md:grid-rows-1 lg:h-dvh">
       <style>{faces}</style>
-      <div role="tablist" aria-label="Brand kit view" className="flex gap-1 border-b border-line bg-white px-3 py-2 md:hidden">
+      <div role="tablist" aria-label="Brand kit view" className="flex gap-1 border-b border-line bg-panel px-3 py-2 md:hidden">
         {(["form", "preview"] as const).map((p) => (
-          <button key={p} type="button" role="tab" aria-selected={pane === p} aria-controls={`kit-${p}`} onClick={() => setPane(p)} className={`h-9 flex-1 rounded-lg text-[14px] font-semibold ${pane === p ? "bg-accent text-white" : "text-ink-2 hover:bg-black/[0.04]"}`}>
+          <button key={p} type="button" role="tab" aria-selected={pane === p} aria-controls={`kit-${p}`} onClick={() => setPane(p)} className={`h-9 flex-1 rounded-lg text-[14px] font-semibold ${pane === p ? "bg-accent text-accent-ink" : "text-ink-2 hover:bg-shade/[0.04]"}`}>
             {p === "form" ? "Edit" : "Preview"}
           </button>
         ))}
       </div>
       {/* ------------------------------------------------------------ form */}
-      <div id="kit-form" className={`min-h-0 min-w-0 flex-col border-line bg-white md:flex md:border-r ${pane === "form" ? "flex" : "hidden"}`}>
+      <div id="kit-form" className={`min-h-0 min-w-0 flex-col border-line bg-panel md:flex md:border-r ${pane === "form" ? "flex" : "hidden"}`}>
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <input
             aria-label="Brand name"
-            className="h-9 min-w-0 flex-1 rounded-md px-2 text-[17px] font-bold tracking-tight outline-none hover:bg-black/[0.03] focus:bg-black/[0.03]"
+            className="h-9 min-w-0 flex-1 rounded-md px-2 text-[17px] font-bold tracking-tight outline-none hover:bg-shade/[0.03] focus:bg-shade/[0.03]"
             value={kit.name}
             disabled={!canEdit}
             onChange={(e) => update((k) => ({ ...k, name: e.target.value.slice(0, 80) }))}
@@ -138,7 +138,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
           <ul className="flex gap-1 p-2 md:flex-col">
             {SECTIONS.map((x) => (
               <li key={x.id} className="shrink-0">
-                <button type="button" aria-current={section === x.id ? "true" : undefined} onClick={() => setSection(x.id)} className={`flex w-full flex-col items-center gap-1 rounded-lg px-1.5 py-2 text-center text-[11px] leading-tight font-semibold transition max-md:flex-row max-md:px-3 max-md:text-[12.5px] ${section === x.id ? "bg-accent/10 text-accent" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`}>
+                <button type="button" aria-current={section === x.id ? "true" : undefined} onClick={() => setSection(x.id)} className={`flex w-full flex-col items-center gap-1 rounded-lg px-1.5 py-2 text-center text-[11px] leading-tight font-semibold transition max-md:flex-row max-md:px-3 max-md:text-[12.5px] ${section === x.id ? "bg-accent/10 text-accent" : "text-ink-2 hover:bg-shade/[0.04] hover:text-ink"}`}>
                   <span aria-hidden>{x.icon}</span>
                   {x.label}
                 </button>
@@ -377,7 +377,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
                 }}
               />
               <span aria-hidden className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition peer-focus-visible:ring-4 peer-focus-visible:ring-accent/25 ${def ? "bg-accent" : "bg-control"}`}>
-                <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${def ? "left-[18px]" : "left-0.5"}`} />
+                <span className={`absolute top-0.5 size-4 rounded-full bg-panel shadow transition-[left] ${def ? "left-[18px]" : "left-0.5"}`} />
               </span>
             </label>
           </Section>
@@ -392,7 +392,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
                       role="switch"
                       aria-checked={on}
                       onClick={() => update((k) => ({ ...k, locks: on ? k.locks.filter((x) => x !== l.id) : [...k.locks, l.id] }))}
-                      className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition ${on ? "border-ink bg-ink text-white" : "border-line text-ink-2 hover:border-ink-3/50"}`}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition ${on ? "border-ink bg-ink text-panel" : "border-line text-ink-2 hover:border-ink-3/50"}`}
                     >
                       {on && <Lock size={12} />} {l.label}
                     </button>
@@ -453,7 +453,7 @@ function Segmented<T extends string>({ value, options, onChange, disabled }: { v
           aria-checked={value === o.id}
           disabled={disabled}
           onClick={() => onChange(o.id)}
-          className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition ${value === o.id ? "bg-white text-ink shadow-sm" : "text-ink-3 hover:text-ink-2"}`}
+          className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition ${value === o.id ? "bg-raised text-ink shadow-sm" : "text-ink-3 hover:text-ink-2"}`}
         >
           {o.icon} {o.label}
         </button>
@@ -497,7 +497,7 @@ function ColorRow({ role, value, check, disabled, onChange, onRemove }: { role: 
         onKeyDown={(e) => e.key === "Enter" && commit()}
       />
       {onRemove && value && !disabled && (
-        <button aria-label={`Remove ${role.label.toLowerCase()} color`} className="rounded p-1 text-ink-3 hover:bg-black/5 hover:text-ink" onClick={onRemove}>
+        <button aria-label={`Remove ${role.label.toLowerCase()} color`} className="rounded p-1 text-ink-3 hover:bg-shade/5 hover:text-ink" onClick={onRemove}>
           <X size={14} />
         </button>
       )}
@@ -514,13 +514,13 @@ function PaletteChip({ color, onPick, disabled }: { color: BrandKit["colors"]["p
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         title={`${color.name} ${color.value}${color.role ? ` (${color.role})` : ""}`}
-        className="flex h-7 items-center gap-1.5 rounded-full border border-line bg-white pr-2.5 pl-1 text-[12px] text-ink-2 hover:border-ink-3/50"
+        className="flex h-7 items-center gap-1.5 rounded-full border border-line bg-panel pr-2.5 pl-1 text-[12px] text-ink-2 hover:border-ink-3/50"
       >
         <span className="size-5 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]" style={{ background: color.value }} />
         <span className="font-mono">{color.value}</span>
       </button>
       {open && (
-        <div className="absolute top-8 left-0 z-10 w-40 rounded-lg border border-line bg-white p-1 shadow-lg" onMouseLeave={() => setOpen(false)}>
+        <div className="absolute top-8 left-0 z-10 w-40 rounded-lg border border-line bg-panel p-1 shadow-lg" onMouseLeave={() => setOpen(false)}>
           {ROLES.map((r) => (
             <button key={r.id} className="block w-full rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-canvas" onClick={() => (onPick(r.id), setOpen(false))}>
               Use as {r.label.toLowerCase()}
@@ -667,11 +667,11 @@ function PaletteEditor({ palette, disabled, onChange }: { palette: BrandKit["col
       {palette.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5" aria-label="Palette colors">
           {palette.map((c) => (
-            <li key={c.value} className="flex h-8 items-center gap-1.5 rounded-full border border-line bg-white pr-1 pl-1 text-[12px]">
+            <li key={c.value} className="flex h-8 items-center gap-1.5 rounded-full border border-line bg-panel pr-1 pl-1 text-[12px]">
               <span className="size-6 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]" style={{ background: c.value }} />
               <span className="max-w-32 truncate">{c.name !== c.value ? c.name : <span className="font-mono uppercase">{c.value}</span>}</span>
               {!disabled && (
-                <button type="button" aria-label={`Remove ${c.name}`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-black/5 hover:text-ink" onClick={() => onChange(palette.filter((x) => x !== c))}>
+                <button type="button" aria-label={`Remove ${c.name}`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-shade/5 hover:text-ink" onClick={() => onChange(palette.filter((x) => x !== c))}>
                   <X size={12} />
                 </button>
               )}
@@ -773,7 +773,7 @@ function KitMenu({ id, canEdit, dirty }: { id: string; canEdit: boolean; dirty: 
         <MoreHorizontal size={17} />
       </button>
       {open && (
-        <div className="absolute top-9 right-0 z-20 w-64 rounded-xl border border-line bg-white p-1 shadow-xl">
+        <div className="absolute top-9 right-0 z-20 w-64 rounded-xl border border-line bg-panel p-1 shadow-xl">
           <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">Download {dirty && "(saved version)"}</p>
           {[
             ["skill", "Claude skill package (.zip)"],
@@ -812,20 +812,20 @@ function KitPreview({ kit, mode, onMode }: { kit: BrandKit; mode: "light" | "dar
 
   return (
     <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] bg-canvas">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white/70 px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel/70 px-4 py-2.5">
         <span className="text-[13px] font-semibold">Preview</span>
         <span className="hidden text-[12px] text-ink-3 2xl:inline">A sample course in this brand, in the real player</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label="Preview page" className="inline-flex rounded-lg bg-black/[0.05] p-0.5">
+          <div role="radiogroup" aria-label="Preview page" className="inline-flex rounded-lg bg-shade/[0.05] p-0.5">
             {(["lesson", "cover"] as const).map((p) => (
-              <button key={p} role="radio" aria-checked={page === p} onClick={() => setPage(p)} className={`h-8 rounded-md px-2.5 text-[12.5px] font-semibold ${page === p ? "bg-white shadow-sm" : "text-ink-3"}`}>
+              <button key={p} role="radio" aria-checked={page === p} onClick={() => setPage(p)} className={`h-8 rounded-md px-2.5 text-[12.5px] font-semibold ${page === p ? "bg-raised shadow-sm" : "text-ink-3"}`}>
                 {p === "lesson" ? "Lesson" : "Cover"}
               </button>
             ))}
           </div>
-          <div role="radiogroup" aria-label="Preview appearance" className="inline-flex rounded-lg bg-black/[0.05] p-0.5">
+          <div role="radiogroup" aria-label="Preview appearance" className="inline-flex rounded-lg bg-shade/[0.05] p-0.5">
             {(["light", "dark"] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={mode === m} aria-label={m === "light" ? "Light" : "Dark"} onClick={() => onMode(m)} className={`grid h-8 w-8 place-items-center rounded-md ${mode === m ? "bg-white shadow-sm" : "text-ink-3"}`}>
+              <button key={m} role="radio" aria-checked={mode === m} aria-label={m === "light" ? "Light" : "Dark"} onClick={() => onMode(m)} className={`grid h-8 w-8 place-items-center rounded-md ${mode === m ? "bg-raised shadow-sm" : "text-ink-3"}`}>
                 {m === "light" ? <Sun size={14} /> : <Moon size={14} />}
               </button>
             ))}

@@ -154,7 +154,7 @@ export default async function CollectionPage({
         {user.role !== "VIEWER" && (
           <form
             action={setCollectionSizeAction}
-            className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3"
+            className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel px-4 py-3"
             aria-labelledby="col-size"
           >
             <input type="hidden" name="id" value={col.id} />
@@ -200,7 +200,7 @@ export default async function CollectionPage({
           </form>
         )}
         {server && (
-          <form action={setCollectionConnectionAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-server">
+          <form action={setCollectionConnectionAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel px-4 py-3" aria-labelledby="col-server">
             <input type="hidden" name="id" value={col.id} />
             <div className="mr-auto min-w-48">
               <h2 id="col-server" className="text-sm font-semibold">
@@ -241,7 +241,7 @@ export default async function CollectionPage({
           </form>
         )}
         {server && col.appConnection && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3">
             <p className="max-w-xl text-[12.5px] text-ink-3">Open {col.appConnection.name} here in Carmia, go to a screen, and capture it into this collection. No extension needed.</p>
             <Link href={`/captures/connections/${col.appConnection.id}?connect=1&collection=${col.id}`} className="btn-ghost h-9 border border-line">
               Capture in Carmia
@@ -249,7 +249,7 @@ export default async function CollectionPage({
           </div>
         )}
         {server && col.appConnection && col.captures.length > 0 && (
-          <section className="space-y-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-run">
+          <section className="space-y-3 rounded-xl border border-line bg-panel px-4 py-3" aria-labelledby="col-run">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="max-w-xl">
                 <h2 id="col-run" className="text-sm font-semibold">
@@ -297,7 +297,7 @@ export default async function CollectionPage({
           </section>
         )}
         {user.role !== "VIEWER" && (
-          <form action={setRecaptureReminderAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white px-4 py-3" aria-labelledby="col-remind">
+          <form action={setRecaptureReminderAction} className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel px-4 py-3" aria-labelledby="col-remind">
             <input type="hidden" name="id" value={col.id} />
             <div className="mr-auto min-w-48">
               <h2 id="col-remind" className="text-sm font-semibold">
@@ -325,7 +325,7 @@ export default async function CollectionPage({
           </form>
         )}
         {col.captures.length === 0 ? (
-          <section className="grid place-items-center rounded-2xl border border-dashed border-line bg-white px-6 py-14 text-center">
+          <section className="grid place-items-center rounded-2xl border border-dashed border-line bg-panel px-6 py-14 text-center">
             <MousePointerClick
               className="size-7 text-accent"
               aria-hidden="true"
@@ -340,7 +340,7 @@ export default async function CollectionPage({
             {col.captures.map((c) => (
               <li
                 key={c.id}
-                className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-md"
+                className="overflow-hidden rounded-2xl border border-line bg-panel shadow-sm transition hover:shadow-md"
               >
                 <Link
                   href={`/captures/${col.id}/${c.id}`}
@@ -353,19 +353,19 @@ export default async function CollectionPage({
                       thumb
                     />
                     {c.recapture !== null && (
-                      <span className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-[11.5px] font-semibold text-white shadow-sm">
+                      <span className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-[11.5px] font-semibold text-accent-ink shadow-sm">
                         <RefreshCw className="size-3.5" aria-hidden="true" /> Recapture waiting
                       </span>
                     )}
                     {c.kind === "image" && (
-                      <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-white px-1.5 py-0.5 text-[11.5px] font-semibold text-ink-2 shadow-sm">
+                      <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-panel px-1.5 py-0.5 text-[11.5px] font-semibold text-ink-2 shadow-sm">
                         <ImageIcon className="size-3.5" aria-hidden="true" />{" "}
                         Screenshot
                       </span>
                     )}
                   </div>
                   <div className="flex items-start gap-3 p-3.5">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-white">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-bold text-accent-ink">
                       {c.position}
                     </span>
                     <div className="min-w-0">

@@ -70,7 +70,7 @@ export function PreviewOverlay({ course, lessonId, onClose }: { course: Course; 
               onClick={() => setDevice(d.id)}
               aria-label={d.label}
               title={d.label}
-              className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition max-md:px-2.5 ${device === d.id ? "bg-white text-ink" : "text-white/70 hover:text-white"}`}
+              className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-semibold transition max-md:px-2.5 ${device === d.id ? "bg-white text-black" : "text-white/70 hover:text-white"}`}
             >
               <d.icon size={14} /> <span className="max-md:hidden">{d.label}</span>
             </button>
@@ -88,7 +88,7 @@ export function PreviewOverlay({ course, lessonId, onClose }: { course: Course; 
           initial={false}
           animate={{ width: phone ? vw : Math.min(width, vw - 40) }}
           transition={{ type: "spring", stiffness: 260, damping: 32 }}
-          className={`h-full max-w-full overflow-hidden bg-white ${phone ? "" : "rounded-xl shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] ring-1 ring-white/10"}`}
+          className={`h-full max-w-full overflow-hidden bg-paper ${phone ? "" : "rounded-xl shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] ring-1 ring-white/10"}`}
         >
           <iframe ref={frame} title="Learner preview" src={src} className="h-full w-full border-0" />
         </motion.div>

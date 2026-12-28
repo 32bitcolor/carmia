@@ -25,7 +25,7 @@ export function DesignPanel({ course, theme, set, setBlockDefaults, onClose, onP
   const { micro, deck } = d;
 
   return (
-    <aside aria-label="Design" className="flex min-h-0 flex-col border-l border-line bg-white">
+    <aside aria-label="Design" className="flex min-h-0 flex-col border-l border-line bg-panel">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h2 className="text-[14px] font-semibold">Design</h2>
         <div className="flex items-center gap-1">

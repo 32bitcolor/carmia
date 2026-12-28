@@ -91,7 +91,7 @@ function Line({ c }: { c: ThreadComment }) {
     <div>
       <p className="flex items-baseline gap-1.5 text-[12.5px]">
         <span className="font-semibold text-ink">{c.authorName}</span>
-        {c.fromStudio && <span className="rounded bg-accent/10 px-1 text-[10.5px] font-semibold text-[#2a3fb8]">Team</span>}
+        {c.fromStudio && <span className="rounded bg-accent/10 px-1 text-[10.5px] font-semibold text-pick-ink">Team</span>}
         <span className="text-ink-3">{ago(c.createdAt)}</span>
         {c.version ? <span className="text-[11px] text-ink-3">· version {c.version}</span> : null}
       </p>
@@ -107,7 +107,7 @@ export function Thread({ c, onReply, onStatus, onShow, onApply, active }: { c: T
   const [busy, setBusy] = useState(false);
   const resolved = c.status === "RESOLVED";
   return (
-    <article className={`rounded-xl border bg-white p-3 transition ${active ? "border-amber-400 shadow-[0_0_0_3px_rgb(251_191_36/0.25)]" : "border-line"} ${resolved ? "bg-[#fafafb]" : ""}`}>
+    <article className={`rounded-xl border bg-panel p-3 transition ${active ? "border-amber-400 shadow-[0_0_0_3px_rgb(251_191_36/0.25)]" : "border-line"} ${resolved ? "bg-canvas/40" : ""}`}>
       {c.context && (
         <button type="button" onClick={onShow} disabled={!onShow} className="mb-2 block w-full truncate rounded-md bg-canvas px-2 py-1 text-left text-[11.5px] text-ink-3 enabled:hover:text-ink">
           {c.context}

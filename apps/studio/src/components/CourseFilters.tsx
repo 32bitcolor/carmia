@@ -40,7 +40,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
   }, [q]);
 
   const view = params.get("view") === "list" ? "list" : "grid";
-  const select = "h-9 rounded-lg border border-control bg-white px-2.5 text-[13px] text-ink-2 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15";
+  const select = "h-9 rounded-lg border border-control bg-panel px-2.5 text-[13px] text-ink-2 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15";
   const filtered = !!(params.get("q") || params.get("owner") || params.get("status") || params.get("type"));
 
   return (
@@ -58,7 +58,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
           }}
           placeholder="Search courses"
           aria-label="Search courses by title, description or lesson"
-          className="h-9 w-full rounded-lg border border-control bg-white pl-9 pr-8 text-[13.5px] outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15"
+          className="h-9 w-full rounded-lg border border-control bg-panel pl-9 pr-8 text-[13.5px] outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15"
         />
         {pending && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-ink-3" aria-label="Searching" />}
       </div>
@@ -102,7 +102,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
           <X size={14} /> Clear
         </button>
       )}
-      <div className="ml-auto flex rounded-lg border border-line bg-white p-0.5" role="group" aria-label="View">
+      <div className="ml-auto flex rounded-lg border border-line bg-panel p-0.5" role="group" aria-label="View">
         {(["grid", "list"] as const).map((v) => (
           <button
             key={v}
@@ -111,7 +111,7 @@ export function CourseFilters({ members }: { members: { id: string; name: string
             aria-label={v === "grid" ? "Grid view" : "List view"}
             title={v === "grid" ? "Grid view" : "List view"}
             onClick={() => set({ view: v === "grid" ? null : "list" })}
-            className={`grid size-8 place-items-center rounded-md transition ${view === v ? "bg-black/[0.07] text-ink" : "text-ink-3 hover:text-ink"}`}
+            className={`grid size-8 place-items-center rounded-md transition ${view === v ? "bg-shade/[0.07] text-ink" : "text-ink-3 hover:text-ink"}`}
           >
             {v === "grid" ? <LayoutGrid size={15} /> : <List size={15} />}
           </button>

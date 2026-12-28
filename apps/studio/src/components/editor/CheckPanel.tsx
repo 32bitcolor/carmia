@@ -22,7 +22,7 @@ export function CheckPanel({ course, onGo, onAltText, onClose }: { course: Cours
   const pictures = report.issues.filter((i) => i.code === "alt-missing").length;
   const groups = (["error", "warning", "suggestion"] as const).map((sev) => [sev, report.issues.filter((i) => i.severity === sev && i.code !== "alt-missing")] as const).filter(([sev, list]) => list.length || (sev === "error" && pictures));
   return (
-    <aside aria-label="Course check" className="flex min-h-0 flex-col border-l border-line bg-white">
+    <aside aria-label="Course check" className="flex min-h-0 flex-col border-l border-line bg-panel">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
         <span className="flex-1 text-sm font-semibold">Check course</span>
         <button type="button" className="btn-ghost h-7 px-1.5" onClick={onClose} aria-label="Close check">
@@ -54,7 +54,7 @@ export function CheckPanel({ course, onGo, onAltText, onClose }: { course: Cours
               <ul className="space-y-1">
                 {list.map((i: Issue, n) => (
                   <li key={n}>
-                    <button type="button" className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-black/[0.04] disabled:hover:bg-transparent" disabled={!i.lessonId} onClick={() => onGo(i.lessonId, i.blockId)}>
+                    <button type="button" className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-shade/[0.04] disabled:hover:bg-transparent" disabled={!i.lessonId} onClick={() => onGo(i.lessonId, i.blockId)}>
                       <Icon size={15} className={`mt-0.5 shrink-0 ${TONE[sev]}`} />
                       <span>
                         {i.message}

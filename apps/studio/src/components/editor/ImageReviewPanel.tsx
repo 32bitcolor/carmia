@@ -29,7 +29,7 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
     onChanged();
   };
   return (
-    <aside aria-label="Image updates" className="flex min-h-0 flex-col border-l border-line bg-white">
+    <aside aria-label="Image updates" className="flex min-h-0 flex-col border-l border-line bg-panel">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h2 className="text-[14px] font-semibold">Image updates</h2>
         <button type="button" className="btn-ghost h-8 px-2" aria-label="Close image updates" onClick={onClose}>
@@ -52,20 +52,20 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
               <p className="text-[12px] text-ink-3">In {[...new Set(u.places.map((p) => p.lessonTitle ?? "course settings"))].join(", ")}</p>
               <div className="grid grid-cols-2 gap-2">
                 <figure>
-                  <img src={u.fromSrc} alt={`${u.imageName}: before`} className="w-full rounded-md border border-line bg-canvas" />
+                  <img src={u.fromSrc} alt={`${u.imageName}: before`} className="w-full rounded-md border border-line bg-mat" />
                   <figcaption className="mt-0.5 text-[11.5px] text-ink-3">Before</figcaption>
                 </figure>
                 <figure>
-                  <img src={u.toSrc} alt={`${u.imageName}: after`} className="w-full rounded-md border border-line bg-canvas" />
+                  <img src={u.toSrc} alt={`${u.imageName}: after`} className="w-full rounded-md border border-line bg-mat" />
                   <figcaption className="mt-0.5 text-[11.5px] text-ink-3">After (in the course now)</figcaption>
                 </figure>
               </div>
               {u.status === "pending" && canReview && (
                 <div className="flex gap-1.5">
-                  <button type="button" className="btn-ghost h-8 flex-1 border border-line bg-white px-2 text-[12.5px]" disabled={!!busy} onClick={() => act(`keep-${u.id}`, () => keepImageAction(u.id))}>
+                  <button type="button" className="btn-ghost h-8 flex-1 border border-line bg-panel px-2 text-[12.5px]" disabled={!!busy} onClick={() => act(`keep-${u.id}`, () => keepImageAction(u.id))}>
                     {busy === `keep-${u.id}` ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Keep
                   </button>
-                  <button type="button" className="btn-ghost h-8 flex-1 border border-line bg-white px-2 text-[12.5px]" disabled={!!busy} onClick={() => act(`revert-${u.id}`, () => revertImageAction(u.id))}>
+                  <button type="button" className="btn-ghost h-8 flex-1 border border-line bg-panel px-2 text-[12.5px]" disabled={!!busy} onClick={() => act(`revert-${u.id}`, () => revertImageAction(u.id))}>
                     {busy === `revert-${u.id}` ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />} Revert
                   </button>
                 </div>
@@ -89,7 +89,7 @@ export function ImageReviewPanel({ courseId, updates, canReview, onChanged, onCl
             </p>
             <button
               type="button"
-              className="btn-ghost h-8 w-full border border-line bg-white px-2 text-[12.5px]"
+              className="btn-ghost h-8 w-full border border-line bg-panel px-2 text-[12.5px]"
               disabled={!!busy}
               onClick={() =>
                 act("live", async () => {

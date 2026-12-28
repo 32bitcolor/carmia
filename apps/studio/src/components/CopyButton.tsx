@@ -45,7 +45,7 @@ export function CopyButton({ text, label, className = "" }: { text: string; labe
   return (
     <button
       type="button"
-      className={`btn-ghost h-8 shrink-0 border border-line bg-white px-2.5 text-[12.5px] ${className}`}
+      className={`btn-ghost h-8 shrink-0 border border-line bg-panel px-2.5 text-[12.5px] ${className}`}
       aria-label={label ? `Copy ${label}` : undefined}
       onClick={() => void copyText(text).then((ok) => setDone(ok ? "copied" : "failed"))}
     >

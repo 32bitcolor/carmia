@@ -403,7 +403,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
   return (
     <div className="grid h-dvh grid-rows-[56px_minmax(0,1fr)] overflow-hidden bg-canvas text-ink">
       <style dangerouslySetInnerHTML={{ __html: faces }} />
-      <header className="flex min-w-0 items-center gap-2 border-b border-line bg-white px-3">
+      <header className="flex min-w-0 items-center gap-2 border-b border-line bg-panel px-3">
         <button type="button" className="btn-ghost shrink-0 px-2" onClick={leave} aria-label="Back to the image library" title="Back to the image library">
           <ArrowLeft size={17} />
         </button>
@@ -429,22 +429,22 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
       </header>
 
       <div className="flex min-h-0 max-md:flex-col">
-        <div role="toolbar" aria-label="Tools" aria-orientation="vertical" className="flex w-[150px] shrink-0 flex-col gap-0.5 overflow-auto border-r border-line bg-white p-2 max-md:w-auto max-md:flex-row max-md:border-r-0 max-md:border-b">
+        <div role="toolbar" aria-label="Tools" aria-orientation="vertical" className="flex w-[150px] shrink-0 flex-col gap-0.5 overflow-auto border-r border-line bg-panel p-2 max-md:w-auto max-md:flex-row max-md:border-r-0 max-md:border-b">
           {TOOLS.map(({ id, label, key, icon: Icon }) => (
-            <button key={id} type="button" aria-pressed={tool === id} onClick={(e) => (choose(id), e.detail === 0 && svg.current?.focus({ preventScroll: true }))} title={`${label} (${key}, on the picture)`} className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap ${tool === id ? "bg-accent text-white" : "text-ink-2 hover:bg-black/[0.05]"}`}>
+            <button key={id} type="button" aria-pressed={tool === id} onClick={(e) => (choose(id), e.detail === 0 && svg.current?.focus({ preventScroll: true }))} title={`${label} (${key}, on the picture)`} className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap ${tool === id ? "bg-accent text-accent-ink" : "text-ink-2 hover:bg-shade/[0.05]"}`}>
               <Icon size={16} aria-hidden="true" /> {label}
             </button>
           ))}
         </div>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div role="toolbar" aria-label="Style" className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line bg-white px-4 py-1.5">
+          <div role="toolbar" aria-label="Style" className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line bg-panel px-4 py-1.5">
             {showColor && (
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Color">
                 {colors.map((c) => (
-                  <button key={c} type="button" onClick={() => setColor(c)} aria-label={`Color ${c}`} aria-pressed={color === c} title={c} className={`size-6 rounded-full ring-1 ring-black/15 ${color === c ? "outline-2 outline-offset-2 outline-accent" : ""}`} style={{ background: c }} />
+                  <button key={c} type="button" onClick={() => setColor(c)} aria-label={`Color ${c}`} aria-pressed={color === c} title={c} className={`size-6 rounded-full ring-1 ring-shade/15 ${color === c ? "outline-2 outline-offset-2 outline-accent" : ""}`} style={{ background: c }} />
                 ))}
-                <input type="color" aria-label="Another color" title="Another color" value={color} onChange={(e) => setColor(e.target.value)} className="size-7 cursor-pointer rounded border border-control bg-white p-0.5" />
+                <input type="color" aria-label="Another color" title="Another color" value={color} onChange={(e) => setColor(e.target.value)} className="size-7 cursor-pointer rounded border border-control bg-panel p-0.5" />
               </div>
             )}
             {showWeight && <Steps label="Thickness" values={WEIGHTS} value={weight} names={["Thin", "Medium", "Thick", "Extra thick"]} onChange={setWeight} draw={(v) => <span className="block w-4 rounded-full bg-current" style={{ height: 1 + v * 2.2 }} />} />}
@@ -493,7 +493,7 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
 
           <div ref={area} className="relative min-h-0 flex-1 overflow-hidden" style={{ backgroundImage: "radial-gradient(rgb(0 0 0 / 0.07) 1px, transparent 1px)", backgroundSize: "16px 16px" }}>
             {scale > 0 && (
-              <div className="absolute bg-white shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]" style={{ width: frame.w * scale, height: frame.h * scale, left: (room.w - frame.w * scale) / 2, top: (room.h - frame.h * scale) / 2 }}>
+              <div className="absolute bg-panel shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]" style={{ width: frame.w * scale, height: frame.h * scale, left: (room.w - frame.w * scale) / 2, top: (room.h - frame.h * scale) / 2 }}>
                 <svg
                   ref={svg}
                   role="application"
@@ -576,9 +576,9 @@ export function ImageEditor({ imageKey, name, baseSrc, initial, courses, kits }:
       </p>
       {saved && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="saved-h" className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="saved-h" className="w-full max-w-lg space-y-4 rounded-2xl bg-panel p-5 shadow-2xl">
             <h2 id="saved-h" className="text-[16px] font-semibold">{saved.mode === "copy" ? "Saved as a copy" : "Saved"}</h2>
-            <img src={saved.src} alt="What was saved" className="max-h-[50vh] w-full rounded-lg border border-line bg-canvas object-contain" />
+            <img src={saved.src} alt="What was saved" className="max-h-[50vh] w-full rounded-lg border border-line bg-mat object-contain" />
             <p className="text-[13px] text-ink-2">
               {saved.mode === "copy" ? `“${saved.name}” is in the image library. The original is unchanged.` : "It has taken the earlier one's place in the image library."}
               {saved.courses > 0 && ` ${saved.courses} course${saved.courses === 1 ? " shows" : "s show"} the new image; each course's owner reviews it before the course is published again.`}
@@ -599,7 +599,7 @@ function Steps({ label, values, value, names, onChange, draw }: { label: string;
   return (
     <div role="group" aria-label={label} className="flex items-center rounded-lg border border-line p-0.5">
       {values.map((v, i) => (
-        <button key={v} type="button" aria-label={`${label}: ${names[i]}`} title={names[i]} aria-pressed={v === value} onClick={() => onChange(v)} className={`grid h-7 w-8 place-items-center rounded-md ${v === value ? "bg-accent/15 text-accent" : "text-ink-2 hover:bg-black/[0.05]"}`}>
+        <button key={v} type="button" aria-label={`${label}: ${names[i]}`} title={names[i]} aria-pressed={v === value} onClick={() => onChange(v)} className={`grid h-7 w-8 place-items-center rounded-md ${v === value ? "bg-accent/15 text-accent" : "text-ink-2 hover:bg-shade/[0.05]"}`}>
           {draw(v)}
         </button>
       ))}

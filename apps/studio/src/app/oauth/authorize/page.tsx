@@ -49,7 +49,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
         <div className="flex items-center gap-3">
           <Logo size={34} />
           <span className="text-ink-3">↔</span>
-          <span className="grid size-[34px] place-items-center rounded-lg bg-[#d97757]/15 text-[#b4532f]">
+          <span className="grid size-[34px] place-items-center rounded-lg bg-[#d97757]/15 text-[#b4532f] dark:text-[#f0a684]">
             <Bot size={18} />
           </span>
         </div>

@@ -7,7 +7,7 @@ import { createFolderAction, deleteFolderAction, folderSharingAction, membersAct
 import { Modal } from "./Modal";
 
 type Level = "EDIT" | "VIEW";
-const select = "h-9 rounded-lg border border-control bg-white px-2 text-[13px] text-ink-2 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60";
+const select = "h-9 rounded-lg border border-control bg-panel px-2 text-[13px] text-ink-2 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60";
 const Err = ({ text }: { text: string }) =>
   text ? (
     <p className="mt-3 text-[13px] text-red-700" role="alert">
@@ -124,7 +124,7 @@ export function DeleteFolderDialog({ id, name, onClose }: { id: string; name: st
           <button type="button" className="btn-ghost h-9" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="btn h-9 bg-red-600 text-white hover:bg-red-700" onClick={submit} disabled={busy}>
+          <button type="button" className="btn h-9 bg-danger text-white hover:bg-danger-hover" onClick={submit} disabled={busy}>
             <Trash2 size={15} /> Delete folder
           </button>
         </>
@@ -307,7 +307,7 @@ export function MoveCourseDialog({ courseId, title, current, onClose }: { course
     return out;
   };
   const option = (id: string, label: string, icon: React.ReactNode, depth = 0) => (
-    <label key={id || "root"} className={`flex cursor-pointer items-center gap-2.5 rounded-lg py-2 pr-3 text-[13.5px] transition hover:bg-black/[0.03] ${choice === id ? "bg-accent/[0.07] font-semibold" : ""}`} style={{ paddingLeft: 12 + depth * 18 }}>
+    <label key={id || "root"} className={`flex cursor-pointer items-center gap-2.5 rounded-lg py-2 pr-3 text-[13.5px] transition hover:bg-shade/[0.03] ${choice === id ? "bg-accent/[0.07] font-semibold" : ""}`} style={{ paddingLeft: 12 + depth * 18 }}>
       <input type="radio" name="move-target" className="accent-[var(--color-accent)]" checked={choice === id} onChange={() => setChoice(id)} />
       {icon}
       <span className="truncate">{label}</span>

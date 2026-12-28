@@ -49,7 +49,7 @@ export function StartCapture({ collectionName, defaultUrl, recapture }: { collec
   const defaultMode = recapture ? (recapture.kind === "image" ? "screenshot" : "manual") : "click";
   return (
     <div className="space-y-5">
-      <form onSubmit={(e) => e.preventDefault()} className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-sm">
+      <form onSubmit={(e) => e.preventDefault()} className="space-y-3 rounded-2xl border border-line bg-panel p-5 shadow-sm">
         {recapture && <input type="hidden" data-cf-recapture="" value={recapture.value} />}
         <label htmlFor="cf-capture-url" className="block text-sm font-semibold">
           {recapture ? "Page to open first" : "Web app to capture"}

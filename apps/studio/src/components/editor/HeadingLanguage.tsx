@@ -72,7 +72,7 @@ export function HeadingLanguage({ phrases, onSet }: { phrases: Course["phrases"]
         />
       ) : (
         // Pressing it mustn't drop the selection it's about.
-        <button type="button" className="flex h-9 items-center gap-1.5 rounded-xl border border-line bg-white px-2.5 text-[12.5px] font-semibold text-ink-2 shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)] hover:text-ink" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(true)}>
+        <button type="button" className="flex h-9 items-center gap-1.5 rounded-xl border border-line bg-panel px-2.5 text-[12.5px] font-semibold text-ink-2 shadow-[0_10px_28px_-6px_rgb(16_18_24/0.25)] hover:text-ink" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(true)}>
           <Languages size={15} aria-hidden /> Language
         </button>
       )}

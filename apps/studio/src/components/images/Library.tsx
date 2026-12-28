@@ -46,7 +46,7 @@ interface LibraryProps {
 
 const DRAG = "application/x-courseforge-images";
 const sel = "field h-9 w-auto! max-w-full pr-8 text-[13px] max-sm:min-w-0 max-sm:flex-[1_1_40%]";
-const menuItem = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink-2 transition hover:bg-black/[0.04] hover:text-ink disabled:opacity-50";
+const menuItem = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink-2 transition hover:bg-shade/[0.04] hover:text-ink disabled:opacity-50";
 
 /** A button that opens a small panel (Escape or a click outside closes it). */
 function Popover({ label, icon, children, disabled }: { label: string; icon: ReactNode; children: (close: () => void) => ReactNode; disabled?: boolean }) {
@@ -67,7 +67,7 @@ function Popover({ label, icon, children, disabled }: { label: string; icon: Rea
         {icon} {label}
       </button>
       {open && (
-        <div data-pop className="absolute left-0 top-9 z-40 max-h-80 w-64 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.3)]">
+        <div data-pop className="absolute left-0 top-9 z-40 max-h-80 w-64 overflow-y-auto rounded-xl border border-line bg-panel p-1 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.3)]">
           {children(() => setOpen(false))}
         </div>
       )}
@@ -242,7 +242,7 @@ export function Library(p: LibraryProps) {
       <li key={key}>
         <button
           type="button"
-          className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] transition ${plain ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-black/[0.04]"} ${dropTarget === (target === null ? "unfiled" : target) && target !== undefined ? "ring-2 ring-accent" : ""}`}
+          className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] transition ${plain ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-shade/[0.04]"} ${dropTarget === (target === null ? "unfiled" : target) && target !== undefined ? "ring-2 ring-accent" : ""}`}
           aria-current={plain ? "page" : undefined}
           onClick={() => set({ fresh: null, usage: null, ...href })}
           {...(target !== undefined && dropProps(target))}
@@ -261,7 +261,7 @@ export function Library(p: LibraryProps) {
         <li key={x.id} style={{ paddingLeft: depth * 12 }}>
           <button
             type="button"
-            className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] transition ${f.folder === x.id ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-black/[0.04]"} ${dropTarget === x.id ? "ring-2 ring-accent" : ""}`}
+            className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] transition ${f.folder === x.id ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-shade/[0.04]"} ${dropTarget === x.id ? "ring-2 ring-accent" : ""}`}
             aria-current={f.folder === x.id ? "page" : undefined}
             onClick={() => set({ folder: x.id, fresh: null, usage: null })}
             {...dropProps(x.id)}
@@ -284,7 +284,7 @@ export function Library(p: LibraryProps) {
         <div className="flex flex-wrap items-center gap-2">
           {p.canEdit && (
             <>
-              <button type="button" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]" onClick={() => fileInput.current?.click()} disabled={!!uploading}>
+              <button type="button" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13.5px]" onClick={() => fileInput.current?.click()} disabled={!!uploading}>
                 {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} aria-hidden />} {uploading ? `Uploading ${uploading.done} of ${uploading.total}…` : "Upload"}
               </button>
               <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => (void upload([...(e.target.files ?? [])]), (e.target.value = ""))} />
@@ -307,7 +307,7 @@ export function Library(p: LibraryProps) {
         <nav
           id="image-folders"
           aria-label="Image folders"
-          className={`space-y-4 max-lg:mt-2 max-lg:rounded-xl max-lg:border max-lg:border-line max-lg:bg-white max-lg:p-2 ${foldersOpen ? "" : "max-lg:hidden"}`}
+          className={`space-y-4 max-lg:mt-2 max-lg:rounded-xl max-lg:border max-lg:border-line max-lg:bg-panel max-lg:p-2 ${foldersOpen ? "" : "max-lg:hidden"}`}
           onClick={(e) => (e.target as HTMLElement).closest("li button") && setFoldersOpen(false)}
         >
           <ul className="space-y-0.5">
@@ -320,7 +320,7 @@ export function Library(p: LibraryProps) {
             <div className="mb-1 flex items-center justify-between px-2">
               <h2 className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-3">Folders</h2>
               {p.canEdit && (
-                <button type="button" className="rounded p-1 text-ink-3 hover:bg-black/[0.05] hover:text-ink" aria-label="New folder" title="New folder" onClick={() => setDialog({ kind: "new-folder" })}>
+                <button type="button" className="rounded p-1 text-ink-3 hover:bg-shade/[0.05] hover:text-ink" aria-label="New folder" title="New folder" onClick={() => setDialog({ kind: "new-folder" })}>
                   <FolderPlus size={14} />
                 </button>
               )}
@@ -334,8 +334,8 @@ export function Library(p: LibraryProps) {
                 {p.labels.slice(0, 24).map((l) => {
                   const on = f.labels.some((x) => x.toLowerCase() === l.label.toLowerCase());
                   return (
-                    <button key={l.label} type="button" aria-pressed={on} onClick={() => set({ label: on ? f.labels.filter((x) => x.toLowerCase() !== l.label.toLowerCase()) : [...f.labels, l.label] })} className={`rounded-full px-2 py-0.5 text-[12px] ring-1 transition ${on ? "bg-accent text-white ring-accent" : "bg-white text-ink-2 ring-line hover:ring-ink-3"}`}>
-                      {l.label} <span className={on ? "text-white/80" : "text-ink-3"}>{l.count}</span>
+                    <button key={l.label} type="button" aria-pressed={on} onClick={() => set({ label: on ? f.labels.filter((x) => x.toLowerCase() !== l.label.toLowerCase()) : [...f.labels, l.label] })} className={`rounded-full px-2 py-0.5 text-[12px] ring-1 transition ${on ? "bg-accent text-accent-ink ring-accent" : "bg-panel text-ink-2 ring-line hover:ring-ink-3"}`}>
+                      {l.label} <span className={on ? "text-accent-ink/80" : "text-ink-3"}>{l.count}</span>
                     </button>
                   );
                 })}
@@ -435,7 +435,7 @@ export function Library(p: LibraryProps) {
                 </option>
               ))}
             </select>
-            <div className="ml-auto flex rounded-lg border border-line bg-white p-0.5" role="group" aria-label="View">
+            <div className="ml-auto flex rounded-lg border border-line bg-panel p-0.5" role="group" aria-label="View">
               {(
                 [
                   ["grid", LayoutGrid, "Grid"],
@@ -490,7 +490,7 @@ export function Library(p: LibraryProps) {
 
           {/* Bulk actions for the selection. */}
           {selected.size > 0 && (
-            <div className="sticky top-2 z-30 flex flex-wrap items-center gap-1 rounded-xl border border-line bg-white px-2 py-1.5 shadow-[0_12px_32px_-16px_rgb(0_0_0/0.35)]" role="region" aria-label="Selected images">
+            <div className="sticky top-2 z-30 flex flex-wrap items-center gap-1 rounded-xl border border-line bg-panel px-2 py-1.5 shadow-[0_12px_32px_-16px_rgb(0_0_0/0.35)]" role="region" aria-label="Selected images">
               <span className="px-2 text-[13px] font-semibold">{selected.size} selected</span>
               <Popover label="Move to…" icon={<FolderInput size={14} />} disabled={busy}>
                 {(close) => (
@@ -533,7 +533,7 @@ export function Library(p: LibraryProps) {
               >
                 <Trash2 size={14} /> Delete unused
               </button>
-              <button type="button" className="ml-auto rounded p-1.5 text-ink-3 hover:bg-black/[0.05] hover:text-ink" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
+              <button type="button" className="ml-auto rounded p-1.5 text-ink-3 hover:bg-shade/[0.05] hover:text-ink" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
                 <X size={15} />
               </button>
             </div>
@@ -551,13 +551,13 @@ export function Library(p: LibraryProps) {
               {p.items.map((it) => (
                 <li key={it.id} className={`card group relative overflow-hidden ${selected.has(it.id) ? "ring-2 ring-accent" : ""}`} draggable={p.canEdit} onDragStart={(e) => dragStart(e, it.id)}>
                   {p.canEdit && (
-                    <label className={`absolute left-2 top-2 z-10 grid size-7 place-items-center rounded-md bg-white/95 shadow-sm ring-1 ring-black/10 transition ${selected.has(it.id) ? "opacity-100" : "opacity-0 focus-within:opacity-100 group-hover:opacity-100"}`}>
+                    <label className={`absolute left-2 top-2 z-10 grid size-7 place-items-center rounded-md bg-panel/95 shadow-sm ring-1 ring-shade/10 transition ${selected.has(it.id) ? "opacity-100" : "opacity-0 focus-within:opacity-100 group-hover:opacity-100"}`}>
                       <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={selected.has(it.id)} onChange={() => toggle(it.id)} aria-label={`Select ${it.name}`} />
                     </label>
                   )}
                   {/* Named by the text it shows, name first (WCAG 2.5.3): the badges sit on the picture but come last. */}
                   <button type="button" className="grid w-full grid-cols-1 text-left" onClick={() => setDetails(it)}>
-                    <span className="col-start-1 row-start-1 block aspect-[4/3] overflow-hidden border-b border-line bg-canvas">
+                    <span className="col-start-1 row-start-1 block aspect-[4/3] overflow-hidden border-b border-line bg-mat">
                       <img src={it.src} alt="" className={`h-full w-full ${it.kind === "screenshot" ? "object-cover object-top" : "object-contain"}`} loading="lazy" />
                     </span>
                     <span className="row-start-2 block min-w-0 space-y-0.5 px-3 py-2">
@@ -615,7 +615,7 @@ export function Library(p: LibraryProps) {
                       )}
                       <td className="px-3 py-2">
                         <button type="button" className="flex items-center gap-2.5 text-left" onClick={() => setDetails(it)}>
-                          <img src={it.src} alt="" className="h-9 w-14 shrink-0 rounded border border-line bg-canvas object-cover object-top" loading="lazy" />
+                          <img src={it.src} alt="" className="h-9 w-14 shrink-0 rounded border border-line bg-mat object-cover object-top" loading="lazy" />
                           <span className="font-medium text-accent hover:underline">{it.name}</span>
                         </button>
                       </td>
@@ -640,7 +640,7 @@ export function Library(p: LibraryProps) {
           )}
           {p.total > p.items.length && (
             <div className="text-center">
-              <button type="button" className="btn-ghost h-9 border border-line bg-white px-4 text-[13.5px]" onClick={() => set({ limit: String(f.limit + PAGE) })}>
+              <button type="button" className="btn-ghost h-9 border border-line bg-panel px-4 text-[13.5px]" onClick={() => set({ limit: String(f.limit + PAGE) })}>
                 Show more ({p.total - p.items.length} left)
               </button>
             </div>
@@ -675,7 +675,7 @@ export function Library(p: LibraryProps) {
                 </button>
                 <button
                   type="button"
-                  className="btn-primary h-9 bg-red-700 px-4 hover:bg-red-800"
+                  className="btn-primary h-9 bg-danger px-4 hover:bg-danger-hover"
                   onClick={async () => {
                     const r = await deleteFolderAction(current.id);
                     setDialog(null);
@@ -696,7 +696,7 @@ export function Library(p: LibraryProps) {
 }
 
 function Badge({ tone, children }: { tone: "amber" | "gray"; children: ReactNode }) {
-  return <span className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold shadow-sm ${tone === "amber" ? "bg-amber-100 text-amber-900" : "bg-white/95 text-ink-2 ring-1 ring-line"}`}>{children}</span>;
+  return <span className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold shadow-sm ${tone === "amber" ? "bg-amber-100 text-amber-900" : "bg-panel/95 text-ink-2 ring-1 ring-line"}`}>{children}</span>;
 }
 
 /** Add a label to the selection (new or existing), or remove one it has. */

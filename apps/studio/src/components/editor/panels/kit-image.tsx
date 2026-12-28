@@ -95,19 +95,19 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
             </button>
             <div className="absolute top-2 right-2 flex gap-1 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
               <div ref={menuRef} className="relative">
-                <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md bg-white/95 px-2 text-[12px] font-semibold text-ink shadow-sm ring-1 ring-black/10 hover:bg-white" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+                <button type="button" className="inline-flex h-7 items-center gap-1 rounded-md bg-panel/95 px-2 text-[12px] font-semibold text-ink shadow-sm ring-1 ring-shade/10 hover:bg-panel" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
                   {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Replace
                 </button>
                 {menu && (
                   <>
-                    <div role="menu" aria-label="Choose a picture" className="absolute top-8 right-0 z-20 grid w-44 rounded-lg border border-line bg-white p-1 shadow-lg">
+                    <div role="menu" aria-label="Choose a picture" className="absolute top-8 right-0 z-20 grid w-44 rounded-lg border border-line bg-panel p-1 shadow-lg">
                       {sources}
                     </div>
                   </>
                 )}
               </div>
               {optional && (
-                <button type="button" className="grid size-7 place-items-center rounded-md bg-white/95 text-ink shadow-sm ring-1 ring-black/10 hover:bg-white hover:text-red-700" aria-label={`Remove ${label.toLowerCase()}`} onClick={() => ops.set(path, undefined)}>
+                <button type="button" className="grid size-7 place-items-center rounded-md bg-panel/95 text-ink shadow-sm ring-1 ring-shade/10 hover:bg-panel hover:text-red-700" aria-label={`Remove ${label.toLowerCase()}`} onClick={() => ops.set(path, undefined)}>
                   <Trash2 size={13} />
                 </button>
               )}
@@ -120,7 +120,7 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
             </button>
             {menu && (
               <>
-                <div role="menu" aria-label="Choose a picture" className="absolute top-11 left-1/2 z-20 grid w-44 -translate-x-1/2 rounded-lg border border-line bg-white p-1 shadow-lg">
+                <div role="menu" aria-label="Choose a picture" className="absolute top-11 left-1/2 z-20 grid w-44 -translate-x-1/2 rounded-lg border border-line bg-panel p-1 shadow-lg">
                   {sources}
                 </div>
               </>
@@ -137,10 +137,10 @@ export function ImagePicker({ label = "Image", path, optional = false, aspect = 
                   <button type="button" className="btn-primary h-8 px-2.5 text-[12.5px]" onClick={() => file.current?.click()}>
                     <ImageUp size={14} /> Upload
                   </button>
-                  <button type="button" className="btn-ghost h-8 border border-line bg-white px-2 text-[12.5px]" onClick={() => setPicker("stock")} title="Free photos">
+                  <button type="button" className="btn-ghost h-8 border border-line bg-panel px-2 text-[12.5px]" onClick={() => setPicker("stock")} title="Free photos">
                     <Images size={14} /> Photos
                   </button>
-                  <button type="button" className="btn-ghost h-8 border border-line bg-white px-2 text-[12.5px]" onClick={() => setPicker("library")} title="Your image library">
+                  <button type="button" className="btn-ghost h-8 border border-line bg-panel px-2 text-[12.5px]" onClick={() => setPicker("library")} title="Your image library">
                     <FolderOpen size={14} /> Library
                   </button>
                 </div>

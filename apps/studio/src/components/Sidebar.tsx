@@ -1,11 +1,12 @@
 "use client";
 
-import { BarChart3, Bell, BookOpen, Bot, Building2, Check, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, MousePointerClick, Library, LogOut, Menu, MessageSquareText, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, BookOpen, Bot, Building2, Check, ChevronsUpDown, CircleHelp, Folder, FolderLock, Images, MousePointerClick, Library, LogOut, Menu, MessageSquareText, Moon, Palette, PanelLeftClose, PanelLeftOpen, Settings, Shield, Star, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction, switchOrgAction } from "@/app/actions";
 import { Logo } from "./AuthCard";
+import { setAppearance, useDark } from "./use-dark";
 
 export type NavSection = "courses" | "review" | "analytics" | "notifications" | "images" | "captures" | "brand" | "banks" | "admin" | "account" | "connections" | "help";
 
@@ -125,7 +126,7 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
   ];
 
   const row = (narrow: boolean, on = false) =>
-    `relative flex h-9 items-center gap-2.5 rounded-lg text-[14px] font-medium transition ${narrow ? "justify-center" : "px-2.5"} ${on ? "bg-black/[0.06] text-ink" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`;
+    `relative flex h-9 items-center gap-2.5 rounded-lg text-[14px] font-medium transition ${narrow ? "justify-center" : "px-2.5"} ${on ? "bg-shade/[0.06] text-ink" : "text-ink-2 hover:bg-shade/[0.04] hover:text-ink"}`;
 
   const link = (i: Item, narrow: boolean) => {
     const on = active === i.id;
@@ -176,7 +177,7 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
     <div className="flex h-full flex-col">
       <div className={`flex h-14 shrink-0 items-center gap-2 ${narrow ? "justify-center px-2" : "pl-4 pr-11"}`}>
         <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={narrow ? `${org.name}: courses` : undefined}>
-          {org.logoSrc ? <img src={org.logoSrc} alt="" className="size-7 shrink-0 rounded-md object-contain" /> : <Logo />}
+          {org.logoSrc ? <img src={org.logoSrc} alt="" className="size-7 shrink-0 rounded-md object-contain dark:bg-paper dark:p-0.5" /> : <Logo />}
           {!narrow && <span className="truncate text-[15px] font-bold tracking-tight">{org.name}</span>}
         </Link>
       </div>
@@ -202,7 +203,7 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
                 const Icon = s.kind === "course" ? BookOpen : s.kind === "team" ? FolderLock : Folder;
                 return (
                   <li key={s.href}>
-                    <Link href={s.href} title={s.label} className={`flex h-8 items-center gap-2.5 rounded-lg text-[13px] text-ink-2 transition hover:bg-black/[0.04] hover:text-ink ${narrow ? "justify-center" : "px-2.5"}`}>
+                    <Link href={s.href} title={s.label} className={`flex h-8 items-center gap-2.5 rounded-lg text-[13px] text-ink-2 transition hover:bg-shade/[0.04] hover:text-ink ${narrow ? "justify-center" : "px-2.5"}`}>
                       <Icon size={15} aria-hidden className="shrink-0 text-ink-3" />
                       <span className={narrow ? "sr-only" : "truncate"}>{s.label}</span>
                     </Link>
@@ -216,6 +217,9 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
         <div className={`shrink-0 border-t border-line py-2 ${narrow ? "px-2" : "px-3"}`}>
           <ul aria-label="Settings and help" className="space-y-0.5">
             {settings.map((i) => link(i, narrow))}
+            <li>
+              <DarkModeSwitch narrow={narrow} className={row(narrow)} />
+            </li>
           </ul>
           <AccountMenu narrow={narrow} beside={!drawer} user={user} org={org.name} orgs={orgs} orgId={orgId} active={active === "account"} />
         </div>
@@ -226,7 +230,7 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
   return (
     <>
       {/* Wide screens: the sidebar. */}
-      <aside className={`sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-line bg-white transition-[width] duration-200 lg:flex ${collapsed ? "w-[68px]" : "w-[248px]"}`}>
+      <aside className={`sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-line bg-panel transition-[width] duration-200 lg:flex ${collapsed ? "w-[68px]" : "w-[248px]"}`}>
         {nav(collapsed)}
         <button
           type="button"
@@ -234,34 +238,50 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className={`absolute top-3.5 grid size-7 place-items-center rounded-md text-ink-3 transition hover:bg-black/[0.05] hover:text-ink ${collapsed ? "-right-3.5 border border-line bg-white shadow-sm" : "right-2"}`}
+          className={`absolute top-3.5 grid size-7 place-items-center rounded-md text-ink-3 transition hover:bg-shade/[0.05] hover:text-ink ${collapsed ? "-right-3.5 border border-line bg-panel shadow-sm" : "right-2"}`}
         >
           {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
         </button>
       </aside>
 
       {/* Small screens: a top bar and a drawer. */}
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white px-4 lg:hidden">
-        <button ref={menuButton} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="cf-drawer" className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-black/[0.05]">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-panel px-4 lg:hidden">
+        <button ref={menuButton} type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="cf-drawer" className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-shade/[0.05]">
           <Menu size={19} />
         </button>
         <Link href="/" className="flex min-w-0 items-center gap-2.5">
-          {org.logoSrc ? <img src={org.logoSrc} alt="" className="size-7 rounded-md object-contain" /> : <Logo />}
+          {org.logoSrc ? <img src={org.logoSrc} alt="" className="size-7 rounded-md object-contain dark:bg-paper dark:p-0.5" /> : <Logo />}
           <span className="truncate text-[15px] font-bold tracking-tight">{org.name}</span>
         </Link>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Close menu" tabIndex={-1} className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
-          <div ref={drawer} id="cf-drawer" role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-white shadow-xl">
+          <div ref={drawer} id="cf-drawer" role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-panel shadow-xl">
             {nav(false, true)}
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-2 top-3.5 grid size-8 place-items-center rounded-md text-ink-3 hover:bg-black/[0.05] hover:text-ink">
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-2 top-3.5 grid size-8 place-items-center rounded-md text-ink-3 hover:bg-shade/[0.05] hover:text-ink">
               <X size={17} />
             </button>
           </div>
         </div>
       )}
     </>
+  );
+}
+
+/** Light or dark, for this person on this device. The knob is placed by CSS, so it's right before the page's scripts run. */
+function DarkModeSwitch({ narrow, className }: { narrow: boolean; className: string }) {
+  const dark = useDark();
+  return (
+    <button type="button" role="switch" aria-checked={dark} title={narrow ? `Dark mode: ${dark ? "on" : "off"}` : undefined} onClick={() => setAppearance(dark ? "light" : "dark")} className={`${className} w-full text-left`}>
+      <Moon size={17} aria-hidden className={`shrink-0 ${narrow ? "dark:fill-current" : ""}`} />
+      <span className={narrow ? "sr-only" : "flex-1 truncate"}>Dark mode</span>
+      {!narrow && (
+        <span aria-hidden className="relative h-5 w-9 shrink-0 rounded-full bg-control transition dark:bg-accent">
+          <span className="absolute top-0.5 left-0.5 size-4 rounded-full bg-panel shadow transition-transform motion-reduce:transition-none dark:translate-x-4" />
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -289,7 +309,7 @@ function AccountMenu({ narrow, beside, user, org, orgs, orgId, active }: { narro
     return () => (window.removeEventListener("keydown", onKey, true), window.removeEventListener("mousedown", onDown));
   }, [open]);
   const role = user.role === "OWNER" ? "Owner" : user.role === "VIEWER" ? "Viewer" : "Editor";
-  const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[14px] font-medium text-ink-2 outline-none transition hover:bg-black/[0.05] hover:text-ink focus-visible:bg-black/[0.05] focus-visible:text-ink";
+  const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[14px] font-medium text-ink-2 outline-none transition hover:bg-shade/[0.05] hover:text-ink focus-visible:bg-shade/[0.05] focus-visible:text-ink";
   return (
     <div ref={wrap} className="relative mt-1">
       <button
@@ -299,7 +319,7 @@ function AccountMenu({ narrow, beside, user, org, orgs, orgId, active }: { narro
         aria-expanded={open}
         title={narrow ? `${user.name}: account and sign out` : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center gap-2.5 rounded-lg py-1.5 text-left transition ${narrow ? "justify-center" : "px-2"} ${active || open ? "bg-black/[0.06]" : "hover:bg-black/[0.04]"}`}
+        className={`flex w-full items-center gap-2.5 rounded-lg py-1.5 text-left transition ${narrow ? "justify-center" : "px-2"} ${active || open ? "bg-shade/[0.06]" : "hover:bg-shade/[0.04]"}`}
       >
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[11.5px] font-bold text-accent-ink" aria-hidden>
           {initials(user.name)}
@@ -311,7 +331,7 @@ function AccountMenu({ narrow, beside, user, org, orgs, orgId, active }: { narro
         {!narrow && <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-ink-3" />}
       </button>
       {open && (
-        <div role="menu" aria-label="Account" className={`absolute z-50 w-60 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)] ${beside ? "bottom-0 left-full ml-3" : "inset-x-0 bottom-full mb-2 w-auto"}`}>
+        <div role="menu" aria-label="Account" className={`absolute z-50 w-60 rounded-xl border border-line bg-panel p-1.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)] ${beside ? "bottom-0 left-full ml-3" : "inset-x-0 bottom-full mb-2 w-auto"}`}>
           <div className="px-2.5 pb-2 pt-1.5">
             <p className="truncate text-[13.5px] font-semibold text-ink">{user.name}</p>
             <p className="truncate text-[12px] text-ink-3">{user.email}</p>

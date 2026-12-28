@@ -28,7 +28,7 @@ async function ReviewFilePageInner({ params }: { params: Promise<{ token: string
   const versions = await prisma.fileReviewVersion.findMany({ where: { fileReviewId: r.review.id }, orderBy: { number: "asc" }, select: { number: true, name: true, createdAt: true } });
   return (
     <div className="grid h-[100dvh] grid-rows-[52px_1fr] bg-canvas">
-      <header className="flex items-center gap-3 border-b border-line bg-white px-4">
+      <header className="flex items-center gap-3 border-b border-line bg-panel px-4">
         <Logo />
         <p className="min-w-0 truncate text-sm font-semibold">{r.review.title}</p>
         <p className="ml-auto shrink-0 text-[12.5px] text-ink-3">

@@ -211,7 +211,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
 
   return (
     <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto] bg-canvas">
-      <header className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white px-4 py-2">
+      <header className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel px-4 py-2">
         <Logo />
         <div className="min-w-0 flex-1 basis-32 lg:flex-none">
           <p className="truncate text-sm font-semibold">{title}</p>
@@ -263,10 +263,10 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
         </div>
       </header>
       <div className="grid min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-h-0 p-0 sm:p-3">{listening && <iframe ref={frame} src="/demo/index.html?embed=1&comments=1" title="Course" className="h-full w-full bg-white shadow-sm ring-1 ring-black/5 sm:rounded-xl" />}</div>
+        <div className="min-h-0 p-0 sm:p-3">{listening && <iframe ref={frame} src="/demo/index.html?embed=1&comments=1" title="Course" className="h-full w-full bg-paper shadow-sm ring-1 ring-shade/5 sm:rounded-xl" />}</div>
         {sheet && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" aria-hidden="true" onClick={() => setSheet(false)} />}
         <aside
-          className={`min-h-0 flex-col bg-white lg:static lg:flex lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-l lg:border-line lg:shadow-none ${sheet ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[82dvh] rounded-t-2xl border-t border-line shadow-2xl" : "hidden"}`}
+          className={`min-h-0 flex-col bg-panel lg:static lg:flex lg:max-h-none lg:rounded-none lg:border-t-0 lg:border-l lg:border-line lg:shadow-none ${sheet ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[82dvh] rounded-t-2xl border-t border-line shadow-2xl" : "hidden"}`}
           aria-label="Comments"
         >
           <div className="flex items-center justify-between border-b border-line py-1.5 pr-1.5 pl-4 lg:hidden">
@@ -377,7 +377,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
             </h2>
             <div role="radiogroup" aria-label="Show comments" className="inline-flex rounded-lg bg-canvas p-0.5 text-[12px]">
               {(["lesson", "all"] as const).map((s) => (
-                <button key={s} role="radio" aria-checked={scope === s} onClick={() => setScope(s)} className={`h-7 rounded-md px-2.5 font-semibold ${scope === s ? "bg-white shadow-sm" : "text-ink-3"}`}>
+                <button key={s} role="radio" aria-checked={scope === s} onClick={() => setScope(s)} className={`h-7 rounded-md px-2.5 font-semibold ${scope === s ? "bg-raised shadow-sm" : "text-ink-3"}`}>
                   {s === "lesson" ? "This lesson" : "All"}
                 </button>
               ))}
@@ -392,7 +392,7 @@ export function ReviewRoom({ token, title, course, reviewer, commentsOff = false
         </aside>
       </div>
       {/* Phones and tablets: a bar of its own, so nothing sits on top of the course. */}
-      <div className="flex items-center gap-2 border-t border-line bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+      <div className="flex items-center gap-2 border-t border-line bg-panel px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
         <button type="button" className="btn-primary h-11 min-w-0 flex-1 justify-center px-3 text-[14px]" onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet}>
           <MessagesSquare size={17} aria-hidden="true" /> Comments{comments.length > 0 && ` (${comments.length})`}
         </button>

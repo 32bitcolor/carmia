@@ -101,7 +101,7 @@ export function RequestReview({ linkId, onClose }: { linkId: string; onClose: ()
         </p>
       )}
       {reqs && reqs.length > 0 && (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-white" aria-label="People asked to review">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-panel" aria-label="People asked to review">
           {reqs.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-2 px-2.5 py-2 text-[12.5px]">
               <span className="min-w-0 flex-1 truncate font-semibold">{r.email}</span>

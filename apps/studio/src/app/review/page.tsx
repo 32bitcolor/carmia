@@ -78,7 +78,7 @@ export default async function ReviewPage() {
                             {f.latest && <span>Last comment {relative(f.latest)}</span>}
                           </p>
                         </div>
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${f.open.length ? "bg-amber-100 text-amber-900" : "bg-black/[0.05] text-ink-2"}`}>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${f.open.length ? "bg-amber-100 text-amber-900" : "bg-shade/[0.05] text-ink-2"}`}>
                           <MessageSquareText size={12} aria-hidden /> {f.open.length} open
                         </span>
                       </div>
@@ -125,7 +125,7 @@ export default async function ReviewPage() {
                         {c.latest && <span>Last comment {relative(c.latest)}</span>}
                       </p>
                     </div>
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${c.comments.length ? "bg-amber-100 text-amber-900" : "bg-black/[0.05] text-ink-2"}`}>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${c.comments.length ? "bg-amber-100 text-amber-900" : "bg-shade/[0.05] text-ink-2"}`}>
                       <MessageSquareText size={12} aria-hidden /> {c.comments.length} open
                     </span>
                   </div>

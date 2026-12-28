@@ -46,8 +46,8 @@
   --ed-bar-h: 36px; --ed-bar-up: 18px;
   position: sticky; top: 26px; z-index: 8; /* over the "insert here" strip on the same edge */ width: max-content; height: var(--ed-bar-h); margin: 0 10px calc(-1 * var(--ed-bar-h)) auto;
   display: flex; align-items: center; gap: 1px; padding: 3px;
-  border-radius: 10px; background: #fff; color: #3c4049;
-  border: 1px solid #e6e7ea;
+  border-radius: 10px; background: var(--color-panel); color: var(--color-ink-2);
+  border: 1px solid var(--color-line);
   box-shadow: 0 1px 2px rgb(16 18 24 / 0.06), 0 8px 24px -6px rgb(16 18 24 / 0.18);
   font: 600 12px/1 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   opacity: 0; transform: translateY(calc(-1 * var(--ed-bar-up) - 3px)); pointer-events: none;
@@ -62,12 +62,12 @@ body:has(.ed-textbar:not([hidden]) > *) .ed-block > .ed-toolbar:not(:focus-withi
    so hovering a block never covers its (yellow) comment bubble. */
 .ed-block .cf-commentpin { inset-inline-end: 10px; }
 .ed-block:has(.cf-commentpin) > .ed-toolbar { margin-right: 68px; }
-.ed-toolbar__label { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: #16181d; letter-spacing: 0.01em; }
-.ed-tool { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #4a4f59; cursor: pointer; transition: background 120ms, color 120ms; }
-.ed-tool:hover:not(:disabled) { background: #f0f1f4; color: #16181d; }
+.ed-toolbar__label { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px 0 2px; color: var(--color-ink); letter-spacing: 0.01em; }
+.ed-tool { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--color-ink-2); cursor: pointer; transition: background 120ms, color 120ms; }
+.ed-tool:hover:not(:disabled) { background: color-mix(in oklab, var(--color-shade) 6%, transparent); color: var(--color-ink); }
 .ed-tool:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 1px; }
 .ed-tool:disabled { opacity: 0.35; cursor: default; }
-.ed-tool--danger:hover:not(:disabled) { background: #fdecec; color: #c62828; }
+.ed-tool--danger:hover:not(:disabled) { background: var(--color-red-50); color: var(--color-red-700); }
 .ed-grip { cursor: grab; touch-action: none; }
 .ed-grip:active { cursor: grabbing; }
 
@@ -103,7 +103,7 @@ body:has(.ed-textbar:not([hidden]) > *) .ed-block > .ed-toolbar:not(:focus-withi
 .cf-rich-edit ul, .cf-rich-edit ol { padding-left: 1.3em; }
 .cf-rich-edit--compact > * + * { margin-top: 0.5em; }
 .cf-acc__trigger[data-editing] { cursor: text; }
-kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px solid var(--color-line, #e6e7ea); border-bottom-width: 2px; border-radius: 4px; background: #fff; margin: 0 1px; }
+kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 4px; background: var(--color-panel); margin: 0 1px; }
 .ed-block:focus { outline: none; }
 /* Scrolled to, a block leaves room for its toolbar above it. */
 .ed-block { scroll-margin-top: 32px; }
@@ -114,14 +114,14 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
 .ed-dropline::before, .ed-dropline::after { content: ""; position: absolute; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--ed-accent); }
 .ed-dropline::before { left: -6px; }
 .ed-dropline::after { right: -6px; }
-.ed-upload { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; width: min(360px, calc(100% - 32px)); padding: 12px 16px; border-radius: 12px; background: #fff; color: #1d2433; box-shadow: 0 12px 32px -8px rgb(0 0 0 / .35); font: 600 13px/1.3 var(--font-sans, system-ui); }
+.ed-upload { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; width: min(360px, calc(100% - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--color-panel); color: var(--color-ink); box-shadow: 0 12px 32px -8px rgb(0 0 0 / .35); font: 600 13px/1.3 var(--font-sans, system-ui); }
 .ed-upload__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-upload__pct { font-variant-numeric: tabular-nums; color: #4b5565; }
-.ed-upload__track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #e6e7ea; overflow: hidden; }
+.ed-upload__pct { font-variant-numeric: tabular-nums; color: var(--color-ink-3); }
+.ed-upload__track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--color-line); overflow: hidden; }
 .ed-upload__track > span { display: block; height: 100%; background: var(--ed-accent); transform-origin: left; transition: transform .2s ease-out; }
 
-.ed-upload__cancel { grid-column: 1 / -1; justify-self: end; min-height: 28px; padding: 0 8px; margin: -2px -8px -6px 0; border: 0; border-radius: 6px; background: transparent; color: var(--ed-accent); font: inherit; cursor: pointer; }
-.ed-upload__cancel:hover { background: #f0f1f4; }
+.ed-upload__cancel { grid-column: 1 / -1; justify-self: end; min-height: 28px; padding: 0 8px; margin: -2px -8px -6px 0; border: 0; border-radius: 6px; background: transparent; color: var(--color-accent); font: inherit; cursor: pointer; }
+.ed-upload__cancel:hover { background: color-mix(in oklab, var(--color-shade) 6%, transparent); }
 .ed-upload__cancel:focus-visible { outline: 2px solid var(--ed-accent); }
 
 /* Table tools: small buttons across the table's edges, for the row and column being pointed at or typed in. */
@@ -134,17 +134,17 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
 .ed-table__at--col { transform: translate(-50%, -78%); }
 /* Under a caption, midway between its words and the headings. */
 .ed-table:has(caption) .ed-table__at--col { transform: translate(-50%, -60%); }
-.ed-table__grip, .ed-table__add { display: grid; place-items: center; flex: none; padding: 0; border: 1px solid #d5d8de; background: #fff; color: #4a4f59; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 2px rgb(16 18 24 / 0.1), 0 4px 12px -4px rgb(16 18 24 / 0.2); }
+.ed-table__grip, .ed-table__add { display: grid; place-items: center; flex: none; padding: 0; border: 1px solid var(--color-line); background: var(--color-panel); color: var(--color-ink-2); cursor: pointer; pointer-events: auto; box-shadow: 0 1px 2px rgb(16 18 24 / 0.1), 0 4px 12px -4px rgb(16 18 24 / 0.2); }
 .ed-table__grip { width: 24px; height: 28px; border-radius: 7px; }
 .ed-table__grip--col { width: 32px; height: 24px; }
-.ed-table__add { width: 24px; height: 24px; border-radius: 50%; color: var(--ed-accent); }
+.ed-table__add { width: 24px; height: 24px; border-radius: 50%; color: var(--color-accent); }
 .ed-table__grip:hover, .ed-table__grip[aria-expanded="true"], .ed-table__add:hover { background: var(--ed-accent); border-color: var(--ed-accent); color: #fff; }
 .ed-table__grip:focus-visible, .ed-table__add:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 2px; }
 .ed-table__mark { position: absolute; z-index: 4; border-radius: 4px; background: color-mix(in oklab, var(--ed-accent) 12%, transparent); box-shadow: inset 0 0 0 2px var(--ed-accent); }
 
 /* An empty media block: upload, paste or drop. Studio chrome, so it reads on any course theme and size of text. */
-.ed-starter { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; width: min(400px, 100%); font: 500 13px/1.35 "Inter Variable", ui-sans-serif, system-ui, sans-serif; letter-spacing: normal; color: #3c4049; }
-.ed-starter:not([data-type="attachment"]) { padding: 14px; border-radius: 12px; background: #fff; border: 1px solid #e6e7ea; box-shadow: 0 1px 2px rgb(16 18 24 / 0.06), 0 8px 24px -10px rgb(16 18 24 / 0.2); }
+.ed-starter { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; width: min(400px, 100%); font: 500 13px/1.35 "Inter Variable", ui-sans-serif, system-ui, sans-serif; letter-spacing: normal; color: var(--color-ink-2); }
+.ed-starter:not([data-type="attachment"]) { padding: 14px; border-radius: 12px; background: var(--color-panel); border: 1px solid var(--color-line); box-shadow: 0 1px 2px rgb(16 18 24 / 0.06), 0 8px 24px -10px rgb(16 18 24 / 0.2); }
 .ed-starter[data-type="audio"] { width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 8px 14px; box-shadow: none; }
 .ed-starter[data-type="attachment"] { justify-items: start; margin-top: 10px; }
 /* The frame keeps its shape, and grows when that's too short for this (a phone, a low fixed height). */
@@ -154,18 +154,18 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
 .ed-starter__upload { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--ed-accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .ed-starter__upload:hover { background: #13635c; }
 .ed-starter__upload:focus-visible, .ed-starter__link button:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 2px; }
-.ed-starter__link { display: flex; align-items: center; gap: 6px; width: 100%; height: 36px; padding: 0 4px 0 10px; border: 1px solid #858a94; border-radius: 8px; background: #fff; color: #5b606b; }
+.ed-starter__link { display: flex; align-items: center; gap: 6px; width: 100%; height: 36px; padding: 0 4px 0 10px; border: 1px solid var(--color-control); border-radius: 8px; background: var(--color-panel); color: var(--color-ink-3); }
 .ed-starter__link:focus-within { border-color: var(--ed-accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ed-accent) 18%, transparent); }
-.ed-starter__link:has([aria-invalid]) { border-color: #b3261e; }
-.ed-starter__link input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #16181d; font: inherit; }
-.ed-starter__link input::placeholder { color: #5b606b; opacity: 1; }
-.ed-starter__link button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #eef0f3; color: #16181d; font: inherit; font-weight: 600; cursor: pointer; }
-.ed-starter__link button:hover { background: #e2e5ea; }
+.ed-starter__link:has([aria-invalid]) { border-color: var(--color-red-700); }
+.ed-starter__link input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--color-ink); font: inherit; }
+.ed-starter__link input::placeholder { color: var(--color-ink-3); opacity: 1; }
+.ed-starter__link button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: color-mix(in oklab, var(--color-shade) 7%, transparent); color: var(--color-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.ed-starter__link button:hover { background: color-mix(in oklab, var(--color-shade) 11%, transparent); }
 .ed-starter p { margin: 0; font-size: 12px; text-align: center; }
 .ed-starter[data-type="audio"] p, .ed-starter[data-type="attachment"] p { text-align: start; }
-.ed-starter__hint { color: #5b606b; }
+.ed-starter__hint { color: var(--color-ink-3); }
 .ed-starter[data-type="attachment"] .ed-starter__hint { color: var(--cf-fg-muted); }
-.ed-starter__error { color: #b3261e; font-weight: 600; }
+.ed-starter__error { color: var(--color-red-700); font-weight: 600; }
 .ed-starter[data-type="attachment"] .ed-starter__error { color: var(--cf-danger); }
 @media (hover: none) and (pointer: coarse) {
   .ed-starter__drop { display: none; }
@@ -195,14 +195,14 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
 .ed-manage-hit {
   position: absolute; inset: 0; z-index: 8; display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px;
   border: 0; background: transparent; cursor: pointer; text-align: start;
-  box-shadow: inset 0 0 0 1px #dfe1e6; transition: background 120ms, box-shadow 120ms;
+  box-shadow: inset 0 0 0 1px var(--color-line); transition: background 120ms, box-shadow 120ms;
 }
 .ed-manage-hit:hover { background: rgb(61 90 254 / 0.05); }
 .ed-manage-hit[data-checked] { background: rgb(61 90 254 / 0.08); box-shadow: inset 0 0 0 2px var(--ed-accent); }
 .ed-manage-hit:focus-visible { outline: 3px solid var(--ed-accent); outline-offset: -3px; }
 .ed-manage-box {
   display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px;
-  border: 2px solid #6b7280; background: #fff; color: #fff;
+  border: 2px solid var(--color-control); background: var(--color-panel); color: #fff;
 }
 .ed-manage-hit[data-checked] .ed-manage-box { border-color: var(--ed-accent); background: var(--ed-accent); }
 /* Phones: the checkbox and type label sit above the content instead of over its first line. */
@@ -211,7 +211,7 @@ kbd { font: 600 10.5px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px 
 }
 .ed-manage-label {
   display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px;
-  background: #fff; color: #16181d; border: 1px solid #e6e7ea; font: 600 12px/1 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  background: var(--color-panel); color: var(--color-ink); border: 1px solid var(--color-line); font: 600 12px/1 "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Training Decks: where each slide starts. */

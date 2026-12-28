@@ -612,7 +612,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
                 Viewing <strong>version {preview}</strong>{preview === current ? " (current)" : ""}. It can’t be edited here.
               </span>
               {preview !== current && (
-                <button type="button" className="btn-ghost h-8 border border-amber-300 bg-white" disabled={!!busy} onClick={() => (ops.length ? setConfirm({ kind: "restore", n: preview }) : restoreNow(preview))}>
+                <button type="button" className="btn-ghost h-8 border border-amber-300 bg-panel" disabled={!!busy} onClick={() => (ops.length ? setConfirm({ kind: "restore", n: preview }) : restoreNow(preview))}>
                   Restore this version
                 </button>
               )}
@@ -638,7 +638,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
             label={`Capture canvas: ${capture.name}. Arrow keys move the selection through the page’s elements: up to the parent, down to the first child, left and right to siblings. Enter edits text, Escape deselects.`}
           />
           {tree && doc && (
-            <section aria-label="Elements" className="flex h-[38%] min-h-[160px] shrink-0 flex-col border-t border-line bg-white">
+            <section aria-label="Elements" className="flex h-[38%] min-h-[160px] shrink-0 flex-col border-t border-line bg-panel">
               <ElementTree doc={doc} rev={rev} selected={selEl} onSelect={(el) => select(el, { scroll: true })} onHover={(el) => setHoverEl(el)} />
             </section>
           )}
@@ -669,10 +669,10 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
       </p>
 
       {toast && (
-        <div role="status" className="fixed bottom-16 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl bg-ink py-2 pr-2 pl-4 text-[13px] text-white shadow-xl">
+        <div role="status" className="fixed bottom-16 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl bg-ink py-2 pr-2 pl-4 text-[13px] text-panel shadow-xl">
           {toast.msg}
           {toast.undo ? (
-            <button type="button" className="rounded-lg bg-white/15 px-2.5 py-1 text-[12.5px] font-semibold hover:bg-white/25" onClick={() => (undo(), setToast(null))}>
+            <button type="button" className="rounded-lg bg-panel/15 px-2.5 py-1 text-[12.5px] font-semibold hover:bg-panel/25" onClick={() => (undo(), setToast(null))}>
               Undo
             </button>
           ) : (
@@ -690,7 +690,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
           footer={
             <>
               <button type="button" className="btn-ghost h-9 border border-line" onClick={() => setConfirm(null)} autoFocus>Keep editing</button>
-              <button type="button" className="btn h-9 bg-red-600 text-white hover:bg-red-700" onClick={discardNow}>Discard {ops.length} change{ops.length === 1 ? "" : "s"}</button>
+              <button type="button" className="btn h-9 bg-danger text-white hover:bg-danger-hover" onClick={discardNow}>Discard {ops.length} change{ops.length === 1 ? "" : "s"}</button>
             </>
           }
         >
@@ -754,7 +754,7 @@ export function CaptureEditor({ capture, captures, initialVersions, image }: { i
           <ul className="max-h-[50vh] space-y-1 overflow-y-auto">
             {captures.map((c) => (
               <li key={c.id}>
-                <button type="button" disabled={c.id === id} onClick={() => (setConfirm(null), leave(`/captures/${capture.collectionId}/${c.id}/edit`))} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-black/[0.04] disabled:bg-accent/[0.06]">
+                <button type="button" disabled={c.id === id} onClick={() => (setConfirm(null), leave(`/captures/${capture.collectionId}/${c.id}/edit`))} className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-shade/[0.04] disabled:bg-accent/[0.06]">
                   <span className="grid size-7 shrink-0 place-items-center rounded-md bg-canvas text-[12px] font-semibold text-ink-2">{c.position}</span>
                   <span className="min-w-0 flex-1 truncate text-ink">{c.name}</span>
                   {c.id === id && <span className="text-[12px] text-ink-3">Editing</span>}
@@ -857,7 +857,7 @@ function TopBar({
     : null;
 
   return (
-    <header className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-line bg-white px-3 max-xl:grid-cols-[minmax(0,1fr)_auto]">
+    <header className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-line bg-panel px-3 max-xl:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex min-w-0 items-center gap-1.5">
         <button type="button" className="btn-ghost shrink-0 px-2" onClick={onBack} aria-label="Back to the capture" title="Back to the capture">
           <ArrowLeft size={17} />
@@ -881,7 +881,7 @@ function TopBar({
       <div className="max-xl:hidden">
         {selected ? (
           <span className="rounded-lg bg-canvas px-2.5 py-1 text-[12.5px] whitespace-nowrap text-ink-2">
-            Selected: <code className="font-mono font-semibold text-[#1d4fd0]">{tagOf(selected)}</code>
+            Selected: <code className="font-mono font-semibold text-pick-ink">{tagOf(selected)}</code>
           </span>
         ) : (
           <span className="flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-ink-3">
@@ -901,7 +901,7 @@ function TopBar({
               <MenuItem icon={<History size={15} />} label="Versions" onSelect={() => (setMenu(null), onVersions())} />
               <p className={menuHeading} role="presentation">Help</p>
               <MenuItem icon={<Keyboard size={15} />} label="Keyboard shortcuts" onSelect={() => (setMenu(null), onShortcuts())} />
-              <a role="menuitem" href="/help" target="_blank" rel="noopener" className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-ink-2 hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none" onClick={() => setMenu(null)}>
+              <a role="menuitem" href="/help" target="_blank" rel="noopener" className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-ink-2 hover:bg-shade/[0.04] focus:bg-shade/[0.04] focus:outline-none" onClick={() => setMenu(null)}>
                 <CircleHelp size={15} aria-hidden="true" /> Help center<span className="sr-only"> (opens in a new tab)</span>
               </a>
             </div>
@@ -934,7 +934,7 @@ function TopBar({
           {busy === "publish" ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
           <span className="whitespace-nowrap max-2xl:hidden">Publish changes</span>
           <span className="2xl:hidden">Publish</span>
-          {edits > 0 && <span className="rounded-full bg-white/20 px-1.5 text-[11.5px]">{edits}</span>}
+          {edits > 0 && <span className="rounded-full bg-accent-ink/20 px-1.5 text-[11.5px]">{edits}</span>}
         </button>
       </div>
     </header>

@@ -59,7 +59,7 @@ function toView(v: unknown, bools: Set<string>, path: string[] = []): unknown {
   return v;
 }
 
-const field = "h-9 w-full rounded-md border border-control bg-white px-2.5 text-[13px]";
+const field = "h-9 w-full rounded-md border border-control bg-panel px-2.5 text-[13px]";
 
 function Choice({ label, value, options, onChange, disabled, id }: { label: string; value: string | undefined; options: [string, string][]; onChange: (v: string | undefined) => void; disabled?: boolean; id: string }) {
   return (
@@ -121,7 +121,7 @@ export function FormatPresetsEditor({ initial, editors, canEdit, isOwner }: { in
 
   return (
     <div className="space-y-5">
-      <div role="tablist" aria-label="Format" className="flex gap-1 rounded-lg bg-black/[0.05] p-1">
+      <div role="tablist" aria-label="Format" className="flex gap-1 rounded-lg bg-shade/[0.05] p-1">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -131,7 +131,7 @@ export function FormatPresetsEditor({ initial, editors, canEdit, isOwner }: { in
             aria-selected={tab === t.id}
             aria-controls="preset-panel"
             onClick={() => (setTab(t.id), setNote(null))}
-            className={`h-9 flex-1 rounded-md px-2 text-[13px] font-semibold transition ${tab === t.id ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
+            className={`h-9 flex-1 rounded-md px-2 text-[13px] font-semibold transition ${tab === t.id ? "bg-raised text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
           >
             {t.label}
             {saved[t.id] && <span className="ml-1.5 text-[11px] font-medium text-accent">· set</span>}
@@ -177,7 +177,7 @@ export function FormatPresetsEditor({ initial, editors, canEdit, isOwner }: { in
         </fieldset>
 
         {canEdit && (
-          <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line bg-white py-3">
+          <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line bg-panel py-3">
             <button type="button" className="btn-primary h-9 px-4" disabled={busy || !dirty} onClick={() => save(draft)}>
               Save {TABS.find((t) => t.id === tab)!.label.toLowerCase()} preset
             </button>

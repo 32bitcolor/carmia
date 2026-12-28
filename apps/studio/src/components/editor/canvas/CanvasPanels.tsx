@@ -7,7 +7,7 @@ import { SchemaForm, type CanvasRefs, type FormOps } from "../SchemaForm";
 import { canvasFormSchemas, clamp, describeTrigger, DEVICE_LABEL, KIND_ICON, STATE_LABEL, tidy, uid, type Content, type Frame, type StateName } from "./canvas-model";
 
 export const btn = "btn-ghost h-8 border border-line px-2.5 text-[12.5px]";
-const icon = "grid size-7 place-items-center rounded text-ink-3 hover:bg-black/5 disabled:opacity-30";
+const icon = "grid size-7 place-items-center rounded text-ink-3 hover:bg-shade/5 disabled:opacity-30";
 
 /** Layers, top first: select, starts hidden, forward and back (inside the side panel's Layers tab). */
 export function CanvasLayers({ content, device, selected, readOnly, ops, onSelect, restack }: { content: Content; device: CanvasDevice; selected: string | null; readOnly: boolean; ops: FormOps; onSelect: (id: string) => void; restack: (id: string, by: number) => void }) {
@@ -20,7 +20,7 @@ export function CanvasLayers({ content, device, selected, readOnly, ops, onSelec
           const I = KIND_ICON[e.kind];
           const on = selected === e.id;
           return (
-            <li key={e.id} className={`group flex items-center gap-0.5 rounded-md ${on ? "bg-accent/10" : "hover:bg-black/[0.03]"}`}>
+            <li key={e.id} className={`group flex items-center gap-0.5 rounded-md ${on ? "bg-accent/10" : "hover:bg-shade/[0.03]"}`}>
               <button type="button" aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left text-[12.5px]" onClick={() => onSelect(e.id)}>
                 <I size={13} className="shrink-0 text-ink-3" />
                 <span className={`truncate ${e.hidden || hiddenOn(e, content, device) ? "text-ink-3 italic" : ""}`}>{elementName(e, i)}</span>
@@ -51,7 +51,7 @@ export function CanvasLayers({ content, device, selected, readOnly, ops, onSelec
 /** Above the stage on tablet and phone: this device's layout (its shape, remove it) or the offer to make one. */
 export function DeviceLayoutBar({ content, device, hasLayout, readOnly, ops, makeLayout, removeLayout }: { content: Content; device: "tablet" | "phone"; hasLayout: boolean; readOnly: boolean; ops: FormOps; makeLayout: () => void; removeLayout: () => void }) {
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-[12.5px] text-ink-2">
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-[12.5px] text-ink-2">
         {hasLayout ? (
           <>
             <span className="font-semibold text-ink">{DEVICE_LABEL[device]} layout</span>
@@ -59,7 +59,7 @@ export function DeviceLayoutBar({ content, device, hasLayout, readOnly, ops, mak
             <label className="ml-auto flex items-center gap-1.5 text-[12px] font-semibold text-ink-3">
               Shape
               <select
-                className="h-7 rounded-md border border-control bg-white px-1.5 text-[12.5px] text-ink"
+                className="h-7 rounded-md border border-control bg-panel px-1.5 text-[12.5px] text-ink"
                 value={content.devices?.[device]?.aspect}
                 disabled={readOnly}
                 onChange={(e) => ops.set(["content", "devices", device, "aspect"], e.target.value)}
@@ -180,7 +180,7 @@ export function ElementPanel({
                 step={0.5}
                 min={k === "w" || k === "h" ? 1 : 0}
                 max={100}
-                className="mt-0.5 h-8 w-full rounded-md border border-control bg-white px-1.5 text-[13px] text-ink"
+                className="mt-0.5 h-8 w-full rounded-md border border-control bg-panel px-1.5 text-[13px] text-ink"
                 value={tidy(frameOf(el)[k])}
                 onChange={(e) => e.target.value !== "" && setFrame(el.id, { ...frameOf(el), [k]: clamp(Number(e.target.value), k === "w" || k === "h" ? 1 : 0, 100) })}
               />
@@ -190,9 +190,9 @@ export function ElementPanel({
         <SchemaForm key={el.id} schema={schemas.element} value={el} path={["content", "elements", index]} ops={ops} lessons={lessons} canvas={refs} blockType="canvas" />
         <section className="space-y-2 rounded-lg border border-line p-2.5">
           <h3 className="text-[12px] font-semibold text-ink-2">States</h3>
-          <div role="tablist" aria-label="State" className="flex rounded-lg bg-black/[0.05] p-0.5">
+          <div role="tablist" aria-label="State" className="flex rounded-lg bg-shade/[0.05] p-0.5">
             {(Object.keys(STATE_LABEL) as (keyof typeof STATE_LABEL)[]).map((s) => (
-              <button key={s} type="button" role="tab" aria-selected={stateTab === s} onClick={() => setStateTab(s)} className={`h-7 flex-1 rounded-md text-[12px] font-semibold ${stateTab === s ? "bg-white text-ink shadow-sm" : "text-ink-2"}`}>
+              <button key={s} type="button" role="tab" aria-selected={stateTab === s} onClick={() => setStateTab(s)} className={`h-7 flex-1 rounded-md text-[12px] font-semibold ${stateTab === s ? "bg-raised text-ink shadow-sm" : "text-ink-2"}`}>
                 {STATE_LABEL[s]}
                 {el.states[s] ? " •" : ""}
               </button>

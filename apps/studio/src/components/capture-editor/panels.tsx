@@ -115,7 +115,7 @@ export function HtmlPanel({ ctx, tab: initialTab = "html" }: { ctx: PanelCtx; ta
               id={`eh-tab-${t}`}
               aria-selected={tab === t}
               aria-controls={`eh-panel-${t}`}
-              className={`h-7 flex-1 rounded-md text-[12.5px] font-semibold ${tab === t ? "bg-white text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}
+              className={`h-7 flex-1 rounded-md text-[12.5px] font-semibold ${tab === t ? "bg-raised text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}
               onClick={() => setTab(t)}
               onKeyDown={(e) => {
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -190,7 +190,7 @@ export function HtmlPanel({ ctx, tab: initialTab = "html" }: { ctx: PanelCtx; ta
             <ul className="space-y-1.5">
               {shown.map((s) => (
                 <li key={s.property} className="flex items-center gap-1.5">
-                  <span className="w-[42%] truncate font-mono text-[12px] text-[#7a3db8]" title={s.property}>{s.property}</span>
+                  <span className="w-[42%] truncate font-mono text-[12px] text-code" title={s.property}>{s.property}</span>
                   <input
                     aria-label={`Value of ${s.property}`}
                     className="field h-8 flex-1 font-mono text-[12px]"
@@ -451,7 +451,7 @@ export function FindPanel({ ctx, initial }: { ctx: PanelCtx; initial?: string })
             ["color", "Colors"],
           ] as const
         ).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={kind === k} className={`h-7 flex-1 rounded-md text-[12.5px] font-semibold ${kind === k ? "bg-white text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`} onClick={() => setKind(k)}>
+          <button key={k} type="button" role="tab" aria-selected={kind === k} className={`h-7 flex-1 rounded-md text-[12.5px] font-semibold ${kind === k ? "bg-raised text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`} onClick={() => setKind(k)}>
             {label}
           </button>
         ))}
@@ -481,7 +481,7 @@ export function FindPanel({ ctx, initial }: { ctx: PanelCtx; initial?: string })
                   <li key={i}>
                     <button
                       type="button"
-                      className="block w-full truncate rounded-md px-2 py-1.5 text-left text-[12.5px] text-ink-2 hover:bg-black/[0.04]"
+                      className="block w-full truncate rounded-md px-2 py-1.5 text-left text-[12.5px] text-ink-2 hover:bg-shade/[0.04]"
                       onClick={() => {
                         const el = ctx.doc.querySelector<HTMLElement>(`[data-cf="${CSS.escape(m.id)}"]`);
                         if (el) (el.scrollIntoView({ block: "center" }), ctx.select(el));
@@ -533,7 +533,7 @@ export function FindPanel({ ctx, initial }: { ctx: PanelCtx; initial?: string })
                   <li key={im.sha}>
                     <button type="button" aria-pressed={img === im.sha} aria-label={`Picture used ${im.count} time${im.count === 1 ? "" : "s"}`} onClick={() => setImg(im.sha)} className={`relative grid aspect-square w-full place-items-center overflow-hidden rounded-lg border bg-canvas p-1 ${img === im.sha ? "border-accent ring-2 ring-accent/30" : "border-line hover:border-ink-3"}`}>
                       <img src={im.src} alt="" className="max-h-full max-w-full object-contain" />
-                      {im.count > 1 && <span className="absolute right-1 bottom-1 rounded bg-ink/80 px-1 text-[10px] font-semibold text-white">×{im.count}</span>}
+                      {im.count > 1 && <span className="absolute right-1 bottom-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">×{im.count}</span>}
                     </button>
                   </li>
                 ))}
@@ -552,7 +552,7 @@ export function FindPanel({ ctx, initial }: { ctx: PanelCtx; initial?: string })
           <ul className="grid grid-cols-8 gap-1.5" aria-label="Colors in this capture">
             {colors.map((c) => (
               <li key={c.hex}>
-                <button type="button" aria-pressed={color === c.hex} aria-label={`${c.hex}, used ${c.count} times`} title={`${c.hex} · ${c.count}`} onClick={() => setColor(c.hex)} className={`block aspect-square w-full rounded-md border ${color === c.hex ? "ring-2 ring-accent ring-offset-1" : "border-black/10"}`} style={{ background: c.hex }} />
+                <button type="button" aria-pressed={color === c.hex} aria-label={`${c.hex}, used ${c.count} times`} title={`${c.hex} · ${c.count}`} onClick={() => setColor(c.hex)} className={`block aspect-square w-full rounded-md border ${color === c.hex ? "ring-2 ring-accent ring-offset-1" : "border-shade/10"}`} style={{ background: c.hex }} />
               </li>
             ))}
           </ul>
@@ -560,7 +560,7 @@ export function FindPanel({ ctx, initial }: { ctx: PanelCtx; initial?: string })
             <div className="flex items-end gap-3">
               <div className="flex-1">
                 <span className={smallLabel}>Find</span>
-                <span className="flex h-9 items-center gap-2 rounded-lg border border-line px-2 font-mono text-[12px]"><span className="size-5 rounded border border-black/10" style={{ background: color }} /> {color}</span>
+                <span className="flex h-9 items-center gap-2 rounded-lg border border-line px-2 font-mono text-[12px]"><span className="size-5 rounded border border-shade/10" style={{ background: color }} /> {color}</span>
               </div>
               <div className="flex-1">
                 <label className={smallLabel} htmlFor="fr-color">Replace with</label>

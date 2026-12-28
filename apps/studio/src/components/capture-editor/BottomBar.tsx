@@ -21,7 +21,7 @@ export function BottomBar({ selected, onSelect, onHover, onFind, treeOpen, onTog
   const child = selected && !isTextOnly(selected) ? cfChildren(selected)[0] : undefined;
 
   return (
-    <div className="flex h-11 shrink-0 items-center gap-2 border-t border-line bg-white px-3 text-[13px]">
+    <div className="flex h-11 shrink-0 items-center gap-2 border-t border-line bg-panel px-3 text-[13px]">
       {selected ? (
         <>
           <nav aria-label="Selected element and its ancestors" className="min-w-0 flex-1">
@@ -38,7 +38,7 @@ export function BottomBar({ selected, onSelect, onHover, onFind, treeOpen, onTog
                       onClick={() => onSelect(el)}
                       onMouseEnter={() => onHover(el)}
                       onMouseLeave={() => onHover(null)}
-                      className={`flex h-7 max-w-[180px] items-center gap-1 rounded-md px-1.5 font-mono text-[12px] ${last ? "bg-[#2f6fed]/10 font-semibold text-[#1d4fd0]" : "text-ink-2 hover:bg-black/[0.05]"}`}
+                      className={`flex h-7 max-w-[180px] items-center gap-1 rounded-md px-1.5 font-mono text-[12px] ${last ? "bg-[#2f6fed]/10 font-semibold text-pick-ink" : "text-ink-2 hover:bg-shade/[0.05]"}`}
                     >
                       {text ? <Type size={12} aria-hidden="true" className="shrink-0" /> : <Box size={12} aria-hidden="true" className="shrink-0" />}
                       <span className={`truncate ${text ? "font-sans" : ""}`}>{shortLabel(el)}</span>

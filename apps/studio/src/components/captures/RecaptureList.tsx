@@ -59,7 +59,7 @@ export function RecaptureList({ collectionId, items }: { collectionId: string; i
         {items.map((it) => {
           const state = done[it.current.id];
           return (
-            <li key={it.current.id} className="rounded-2xl border border-line bg-white p-4 shadow-sm" aria-label={`Screen ${it.current.position}: ${it.current.name}`}>
+            <li key={it.current.id} className="rounded-2xl border border-line bg-panel p-4 shadow-sm" aria-label={`Screen ${it.current.position}: ${it.current.name}`}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="truncate text-[15px] font-semibold">

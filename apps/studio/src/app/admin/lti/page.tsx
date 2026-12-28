@@ -46,7 +46,7 @@ export default async function LtiAdmin() {
               <tr key={p.id} className="border-t border-line">
                 <td className="px-4 py-2.5">
                   <span className="font-semibold">{p.name}</span>
-                  {p.disconnectedAt && <span className="ml-2 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">Disconnected {ago(p.disconnectedAt).toLowerCase()}</span>}
+                  {p.disconnectedAt && <span className="ml-2 rounded-full bg-shade/[0.06] px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">Disconnected {ago(p.disconnectedAt).toLowerCase()}</span>}
                   <span className="block text-[12px] text-ink-3">
                     {p.issuer} · {p.source === "dynamic" ? "registration link" : "by hand"}
                   </span>

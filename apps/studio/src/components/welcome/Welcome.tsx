@@ -220,8 +220,8 @@ function OrganizationStep({ state, onDone }: { state: WelcomeState; onDone: () =
       <div>
         <span className="label" id={`${ids}-logo`}>Logo <span className="font-normal text-ink-3">(optional)</span></span>
         <div className="flex items-center gap-3">
-          <span className="grid size-12 place-items-center overflow-hidden rounded-lg border border-line bg-canvas">{logo ? <img src={logo} alt="Your logo" className="size-full object-contain p-1" /> : <ImageUp size={18} className="text-ink-3" aria-hidden />}</span>
-          <label className="btn-ghost cursor-pointer border border-line bg-white">
+          <span className="grid size-12 place-items-center overflow-hidden rounded-lg border border-line bg-mat">{logo ? <img src={logo} alt="Your logo" className="size-full object-contain p-1" /> : <ImageUp size={18} className="text-ink-3" aria-hidden />}</span>
+          <label className="btn-ghost cursor-pointer border border-line bg-panel">
             {uploading ? "Uploading…" : logo ? "Change logo" : "Upload logo"}
             <input type="file" accept="image/*" className="sr-only" aria-labelledby={`${ids}-logo`} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
           </label>
@@ -254,7 +254,7 @@ function OrganizationStep({ state, onDone }: { state: WelcomeState; onDone: () =
               <div className="mt-3 flex gap-2">
                 <label className="sr-only" htmlFor={`${ids}-site`}>Your website</label>
                 <input className="field" id={`${ids}-site`} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="yourcompany.com" inputMode="url" onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void importBrand())} />
-                <button type="button" className="btn-ghost h-10 shrink-0 border border-line bg-white" onClick={() => void importBrand()} disabled={importing}>
+                <button type="button" className="btn-ghost h-10 shrink-0 border border-line bg-panel" onClick={() => void importBrand()} disabled={importing}>
                   {importing ? "Reading the site…" : "Import"}
                 </button>
               </div>
@@ -295,7 +295,7 @@ function EmailStep({ state, me, onDone }: { state: WelcomeState; me: { email: st
             Email is set up{state.email.from ? <>, sending as <strong>{state.email.from}</strong></> : ""}.
           </Note>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="btn-ghost border border-line bg-white" onClick={test} disabled={sending}>
+            <button type="button" className="btn-ghost border border-line bg-panel" onClick={test} disabled={sending}>
               <Mail size={16} aria-hidden /> {sending ? "Sending…" : `Send a test to ${me.email}`}
             </button>
           </div>
@@ -329,7 +329,7 @@ function EmailStep({ state, me, onDone }: { state: WelcomeState; me: { email: st
               <p className="mt-2">Send from an address on a domain your provider has verified, or messages may land in spam.</p>
             </details>
           </div>
-          <button type="button" className="btn-ghost border border-line bg-white" onClick={() => startCheck(() => router.refresh())} disabled={checking}>
+          <button type="button" className="btn-ghost border border-line bg-panel" onClick={() => startCheck(() => router.refresh())} disabled={checking}>
             {checking ? "Checking…" : "Check again"}
           </button>
         </>
@@ -493,11 +493,11 @@ function StartStep({ state, onFinish, finishing }: { state: WelcomeState; onFini
             </p>
             <div className="mt-3">
               {sample ? (
-                <button type="button" className="btn-ghost border border-line bg-white" onClick={() => onFinish(`/courses/${sample}`)} disabled={finishing}>
+                <button type="button" className="btn-ghost border border-line bg-panel" onClick={() => onFinish(`/courses/${sample}`)} disabled={finishing}>
                   <Check size={16} className="text-accent" aria-hidden /> Added: open it
                 </button>
               ) : (
-                <button type="button" className="btn-ghost border border-line bg-white" onClick={add} disabled={adding}>
+                <button type="button" className="btn-ghost border border-line bg-panel" onClick={add} disabled={adding}>
                   {adding ? "Adding…" : "Add the sample course"}
                 </button>
               )}
@@ -513,7 +513,7 @@ function StartStep({ state, onFinish, finishing }: { state: WelcomeState; onFini
             <p className="mt-0.5 text-[13px] text-ink-3">Connect Claude, ChatGPT or Codex, and ask it for a course: it builds it here, on brand, and you polish it in the editor.</p>
             <div className="mt-3 space-y-2">
               <Command text={mcp} />
-              <button type="button" className="btn-ghost border border-line bg-white" onClick={() => onFinish("/settings/connections")} disabled={finishing}>
+              <button type="button" className="btn-ghost border border-line bg-panel" onClick={() => onFinish("/settings/connections")} disabled={finishing}>
                 Set up an AI connection
               </button>
             </div>

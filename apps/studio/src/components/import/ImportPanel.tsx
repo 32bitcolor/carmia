@@ -93,7 +93,7 @@ export function ImportPanel() {
             type="button"
             aria-expanded="false"
             onClick={() => setMinimized(false)}
-            className="flex w-full items-center gap-3 rounded-xl border border-line bg-white py-2 pl-3 pr-2.5 text-left shadow-[0_18px_40px_-16px_rgb(0_0_0/0.35)] transition hover:bg-canvas sm:w-[300px]"
+            className="flex w-full items-center gap-3 rounded-xl border border-line bg-panel py-2 pl-3 pr-2.5 text-left shadow-[0_18px_40px_-16px_rgb(0_0_0/0.35)] transition hover:bg-canvas sm:w-[300px]"
           >
             <Ring value={progress} status={working ? "active" : totals.failed ? "failed" : "done"} />
             <span className="min-w-0 flex-1 leading-tight">
@@ -113,7 +113,7 @@ export function ImportPanel() {
       <section
         aria-labelledby={titleId}
         onKeyDown={onKey}
-        className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 flex max-h-[min(75dvh,640px)] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_30px_80px_-24px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[420px]"
+        className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 flex max-h-[min(75dvh,640px)] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_30px_80px_-24px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[420px]"
       >
         <header className="shrink-0 border-b border-line px-4 pb-3 pt-3">
           <div className="flex items-start gap-3">
@@ -309,7 +309,7 @@ function JobRow({ job: j, local, needsFile, nested, children }: { job: JobView; 
 
 function Bar({ value, label, className = "", thin = false, tone = "ok" }: { value: number; label: string; className?: string; thin?: boolean; tone?: "ok" | "warn" }) {
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} className={`${thin ? "h-1" : "h-1.5"} overflow-hidden rounded-full bg-black/[0.07] ${className}`}>
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} className={`${thin ? "h-1" : "h-1.5"} overflow-hidden rounded-full bg-shade/[0.07] ${className}`}>
       <div className={`h-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none ${tone === "warn" ? "bg-amber-600" : "bg-accent"}`} style={{ transform: `scaleX(${Math.max(0.02, value)})` }} />
     </div>
   );
@@ -320,7 +320,7 @@ function Ring({ value, status }: { value: number; status: "active" | "done" | "f
   const c = 2 * Math.PI * r;
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden className="shrink-0 -rotate-90">
-      <circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeWidth="3" className="text-black/[0.08]" />
+      <circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeWidth="3" className="text-shade/[0.08]" />
       <circle cx="12" cy="12" r={r} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - value)} className={`${status === "failed" ? "text-amber-600" : "text-accent"}`} />
       <title>{percent(value)}</title>
     </svg>

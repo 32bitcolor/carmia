@@ -152,7 +152,7 @@ function LessonChecklist({ value, path, ops, help }: { value: string[]; path: Pa
       {lessons.length === 0 ? (
         <p className="text-[12px] text-ink-3">Add other lessons to the course first.</p>
       ) : (
-        <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-line bg-white p-2">
+        <ul className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-line bg-panel p-2">
           {lessons.map((l) => (
             <li key={l.id}>
               <label className="flex items-center gap-2 text-[13px] text-ink-2">
@@ -195,16 +195,16 @@ function ArrayField({ name, schema, value, path, ops }: { name: string; schema: 
     <Field label={`${schema.title ?? humanize(name)} (${value.length})`} help={hint(schema)}>
       <ol className="space-y-1.5">
         {value.map((item, i) => (
-          <li key={(item as { id?: string })?.id ?? i} className="rounded-lg border border-line bg-white">
+          <li key={(item as { id?: string })?.id ?? i} className="rounded-lg border border-line bg-panel">
             <div className="flex items-center gap-1 px-1.5 py-1">
               <button type="button" className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left text-[13px]" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
                 <ChevronRight size={14} className={`shrink-0 text-ink-3 transition ${open === i ? "rotate-90" : ""}`} />
                 <span className="truncate">{summarize?.(item) ?? summary(item)}</span>
               </button>
-              <button type="button" aria-label="Move up" disabled={i === 0} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-black/5 disabled:opacity-30" onClick={() => ops.array(path, { move: i, to: i - 1 })}>
+              <button type="button" aria-label="Move up" disabled={i === 0} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-shade/5 disabled:opacity-30" onClick={() => ops.array(path, { move: i, to: i - 1 })}>
                 <ArrowUp size={13} />
               </button>
-              <button type="button" aria-label="Move down" disabled={i === value.length - 1} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-black/5 disabled:opacity-30" onClick={() => ops.array(path, { move: i, to: i + 1 })}>
+              <button type="button" aria-label="Move down" disabled={i === value.length - 1} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-shade/5 disabled:opacity-30" onClick={() => ops.array(path, { move: i, to: i + 1 })}>
                 <ArrowDown size={13} />
               </button>
               <button type="button" aria-label="Remove" disabled={atMin} className="grid size-6 place-items-center rounded text-ink-3 hover:bg-red-50 hover:text-red-600 disabled:opacity-30" onClick={() => ops.array(path, { remove: i })}>
@@ -314,13 +314,13 @@ function Node({ schema, value, path, ops, name, required }: { schema: JsonSchema
   if ((schema as { "x-cf-inline"?: boolean })["x-cf-inline"])
     return (
       <Field label={label} help={hint(schema)}>
-        <RichField inline compact label={label} html={(value as string) ?? ""} placeholder="" onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-control bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
+        <RichField inline compact label={label} html={(value as string) ?? ""} placeholder="" onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-control bg-panel px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
       </Field>
     );
   if (isRich(schema))
     return (
       <Field label={label} help={hint(schema)}>
-        <RichField compact label={label} html={(value as string) ?? ""} onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-control bg-white px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
+        <RichField compact label={label} html={(value as string) ?? ""} onChange={(h) => ops.set(path, h || undefined)} className="rounded-md border border-control bg-panel px-2.5 py-1.5 text-[13px] focus-within:border-accent" />
       </Field>
     );
   if (schema.widget === "language") {

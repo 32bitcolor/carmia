@@ -18,7 +18,7 @@ interface Region {
 const MIN = 0.03;
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const round = (v: number) => +v.toFixed(3);
-const input = "h-8 w-full rounded-md border border-control bg-white px-2.5 text-[13px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
+const input = "h-8 w-full rounded-md border border-control bg-panel px-2.5 text-[13px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/15";
 
 type Drag = { kind: "draw"; x0: number; y0: number } | { kind: "move" | "resize"; i: number; x0: number; y0: number; start: Region };
 
@@ -104,7 +104,7 @@ export function RegionsField({ image, value, path, ops, max }: { image?: { src?:
               </span>
               <span
                 aria-hidden
-                className="absolute -bottom-1.5 -right-1.5 size-3 rounded-sm border border-black/50 bg-white"
+                className="absolute -bottom-1.5 -right-1.5 size-3 rounded-sm border border-black/50 bg-panel"
                 style={{ cursor: "nwse-resize" }}
                 onPointerDown={(e) => (setSelected(i), down(e, (p) => ({ kind: "resize", i, x0: p.x, y0: p.y, start: value[i]! })))}
               />
@@ -118,7 +118,7 @@ export function RegionsField({ image, value, path, ops, max }: { image?: { src?:
       <p className="text-[11.5px] leading-snug text-ink-3">Drag on the image to add a region; drag a region to move it, or its corner to resize. Green regions are correct.</p>
       <ol className="space-y-1.5">
         {value.map((r, i) => (
-          <li key={r.id} className={`rounded-lg border bg-white p-2 ${selected === i ? "border-accent" : "border-line"}`} onFocus={() => setSelected(i)}>
+          <li key={r.id} className={`rounded-lg border bg-panel p-2 ${selected === i ? "border-accent" : "border-line"}`} onFocus={() => setSelected(i)}>
             <div className="flex items-center gap-1.5">
               <span className="w-5 shrink-0 text-center text-[12px] font-semibold text-ink-3">{i + 1}</span>
               <input aria-label={`Region ${i + 1} label`} className={input} value={r.label} placeholder="What this part is (read to screen readers)" onChange={(e) => ops.set([...path, i, "label"], e.target.value)} />

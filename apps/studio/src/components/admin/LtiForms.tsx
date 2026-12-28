@@ -39,7 +39,7 @@ export function RegistrationLink() {
         <div role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
           <p className="font-semibold">Registration link (shown once)</p>
           <div className="mt-2 flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md border border-emerald-200 bg-white px-2 py-1 font-mono text-[12.5px]" title={state.link.url}>
+            <code className="min-w-0 flex-1 truncate rounded-md border border-emerald-200 bg-panel px-2 py-1 font-mono text-[12.5px]" title={state.link.url}>
               {state.link.url}
             </code>
             <CopyButton text={state.link.url} label="registration link" />

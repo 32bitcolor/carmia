@@ -35,6 +35,12 @@ Choose **Forgot password?** on the sign-in page and enter your email. If it belo
 - **Open block settings when I select a block**: turn off if you prefer a wider canvas; open settings from the block toolbar instead.
 - **Show keyboard shortcut hints** under the lesson.
 
+## Light or dark
+
+The **Dark mode** switch near the bottom of the sidebar changes how Carmia looks for you. Until you use it, Carmia follows your device's setting. Your choice is remembered in this browser and also covers the course editor.
+
+It doesn't change your courses: the canvas and the preview keep the course's own theme. Whether learners can switch a course to dark is up to the course.
+
 ## Notifications
 
 Everything that concerns you appears under **Notifications** in the sidebar. Here you choose which kinds are also emailed to you: images to review after a screen update, screens to recapture, server recaptures, review comments on your courses, and courses shared with you. Email works once an organization owner has [turned it on](/help/admin-settings#notifications).

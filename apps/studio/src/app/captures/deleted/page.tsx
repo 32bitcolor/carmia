@@ -27,7 +27,7 @@ export default async function DeletedCapturesPage() {
           <p className="mt-1 max-w-2xl text-sm text-ink-2">Collections and screens stay here for {CAPTURE_TRASH_DAYS} days, so you can restore them. A collection comes back with its screens, their versions and edits.</p>
         </div>
         {rows.length === 0 ? (
-          <section className="grid place-items-center rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">
+          <section className="grid place-items-center rounded-2xl border border-dashed border-line bg-panel px-6 py-16 text-center">
             <Trash2 className="size-7 text-ink-3" aria-hidden="true" />
             <p className="mt-2 text-sm text-ink-2">Nothing deleted in the last {CAPTURE_TRASH_DAYS} days.</p>
           </section>

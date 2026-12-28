@@ -199,7 +199,7 @@ export function Canvas({
       style={{ backgroundImage: "radial-gradient(rgb(0 0 0 / 0.07) 1px, transparent 1px)", backgroundSize: "16px 16px" }}
     >
       {scale > 0 && (
-        <div className="absolute overflow-hidden rounded-md bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_40px_-12px_rgb(0_0_0/0.28)] ring-1 ring-black/[0.06]" style={{ left: offX, top: offY, width: fw, height: fh }}>
+        <div className="absolute overflow-hidden rounded-md bg-paper shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_40px_-12px_rgb(0_0_0/0.28)] ring-1 ring-shade/[0.06]" style={{ left: offX, top: offY, width: fw, height: fh }}>
           <iframe
             ref={frame}
             key={src}
@@ -221,7 +221,7 @@ export function Canvas({
         </div>
       )}
       {showHint && (
-        <div aria-hidden="true" className="pointer-events-none absolute z-10 flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-white shadow-lg" style={{ left: offX + pointer.x * scale + 14, top: offY + pointer.y * scale + 16 }}>
+        <div aria-hidden="true" className="pointer-events-none absolute z-10 flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-panel shadow-lg" style={{ left: offX + pointer.x * scale + 14, top: offY + pointer.y * scale + 16 }}>
           <MousePointerClick size={12} /> Click to edit an element
         </div>
       )}

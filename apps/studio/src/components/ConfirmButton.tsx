@@ -12,7 +12,7 @@ function Buttons({ confirm, onCancel }: { confirm: string; onCancel: () => void 
       <button type="button" className="btn-ghost h-9" onClick={onCancel} disabled={pending}>
         Cancel
       </button>
-      <button className="btn h-9 bg-red-700 text-white hover:bg-red-800" disabled={pending}>
+      <button className="btn h-9 bg-danger text-white hover:bg-danger-hover" disabled={pending}>
         {pending ? "One moment…" : confirm}
       </button>
     </>

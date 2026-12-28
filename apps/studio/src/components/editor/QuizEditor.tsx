@@ -56,7 +56,7 @@ export function QuestionList({ questions, basePath, ops, readOnly, banks, emptyH
         const K = kindOf(q.kind);
         const expanded = open === q.id;
         return (
-          <div key={q.id} className="rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+          <div key={q.id} className="rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
             <div className="flex items-center gap-2 px-3 py-2.5">
               <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => setOpen(expanded ? null : q.id)} aria-expanded={expanded}>
                 <ChevronRight size={15} className={`shrink-0 text-ink-3 transition ${expanded ? "rotate-90" : ""}`} />
@@ -103,7 +103,7 @@ export function QuestionList({ questions, basePath, ops, readOnly, banks, emptyH
 
 function IconBtn({ label, icon: Icon, onClick, disabled }: { label: string; icon: LucideIcon; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="grid size-7 place-items-center rounded-md text-ink-3 transition hover:bg-black/5 hover:text-ink disabled:opacity-30">
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="grid size-7 place-items-center rounded-md text-ink-3 transition hover:bg-shade/5 hover:text-ink disabled:opacity-30">
       <Icon size={14} />
     </button>
   );
@@ -123,7 +123,7 @@ export function QuizEditor({ lesson, lessons, banks, ops, readOnly, onPreview, o
 
   return (
     <section aria-label="Quiz" className="mx-auto mt-6 max-w-[1180px] space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-5 py-4">
         <div>
           <h2 className="text-[15px] font-bold">Quiz</h2>
           <p className="text-[13px] text-ink-3">
@@ -154,7 +154,7 @@ export function QuizEditor({ lesson, lessons, banks, ops, readOnly, onPreview, o
             ) : (
               <div className="space-y-2">
                 {quiz.draws.map((d, i) => (
-                  <div key={d.id} className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2">
+                  <div key={d.id} className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2">
                     <span className="text-[13px] text-ink-2">Draw</span>
                     <input
                       type="number"
@@ -186,7 +186,7 @@ export function QuizEditor({ lesson, lessons, banks, ops, readOnly, onPreview, o
             )}
           </div>
         </div>
-        <aside className="h-fit rounded-xl border border-line bg-white p-4">
+        <aside className="h-fit rounded-xl border border-line bg-panel p-4">
           <h3 className="mb-3 text-[13px] font-bold">Settings</h3>
           <fieldset disabled={readOnly} className="min-w-0">
             <SchemaForm schema={settingsSchema} value={quiz} path={["quiz"]} ops={ops} lessons={lessons} />
@@ -261,7 +261,7 @@ export function BanksEditor({ banks, readOnly, onAdd, onDelete, bankOps, library
               {library.banks.length > 6 && <input aria-label="Search the library" className="field h-9 w-full" placeholder="Search the library" value={filter} onChange={(e) => setFilter(e.target.value)} />}
               <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {shown.map((l) => (
-                  <li key={l.id} className="flex items-start justify-between gap-3 rounded-lg border border-line bg-white p-3">
+                  <li key={l.id} className="flex items-start justify-between gap-3 rounded-lg border border-line bg-panel p-3">
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-semibold">{l.title}</p>
                       <p className="text-[12.5px] text-ink-3">
@@ -281,7 +281,7 @@ export function BanksEditor({ banks, readOnly, onAdd, onDelete, bankOps, library
         </div>
       )}
 
-      {banks.length === 0 && <p className="rounded-xl border border-dashed border-line bg-white px-4 py-10 text-center text-sm text-ink-3">No question banks yet.</p>}
+      {banks.length === 0 && <p className="rounded-xl border border-dashed border-line bg-panel px-4 py-10 text-center text-sm text-ink-3">No question banks yet.</p>}
       {banks.map((b) => {
         const ops = bankOps(b.id);
         const lib = b.libraryId ? library.banks?.find((l) => l.id === b.libraryId) : undefined;
@@ -289,10 +289,10 @@ export function BanksEditor({ banks, readOnly, onAdd, onDelete, bankOps, library
         const gone = !!b.libraryId && library.banks !== null && !lib;
         const locked = readOnly || !!b.libraryId;
         return (
-          <div key={b.id} className="space-y-3 rounded-xl border border-line bg-white p-4">
+          <div key={b.id} className="space-y-3 rounded-xl border border-line bg-panel p-4">
             <div className="flex flex-wrap items-center gap-2">
               <Library size={16} className="text-ink-3" />
-              <input aria-label="Bank title" className="h-9 min-w-0 flex-1 rounded-md px-2 text-[15px] font-semibold outline-none hover:bg-black/[0.03] focus:bg-black/[0.03]" value={b.title} readOnly={locked} onChange={(e) => ops.set(["title"], e.target.value)} />
+              <input aria-label="Bank title" className="h-9 min-w-0 flex-1 rounded-md px-2 text-[15px] font-semibold outline-none hover:bg-shade/[0.03] focus:bg-shade/[0.03]" value={b.title} readOnly={locked} onChange={(e) => ops.set(["title"], e.target.value)} />
               <span className="text-[12.5px] text-ink-3">{b.questions.length} question{b.questions.length === 1 ? "" : "s"}</span>
               {!readOnly && <IconBtn label={`Delete ${b.title}`} icon={Trash2} onClick={() => confirm(`Delete the bank "${b.title}" and its questions from this course?`) && onDelete(b.id)} />}
             </div>
@@ -305,7 +305,7 @@ export function BanksEditor({ banks, readOnly, onAdd, onDelete, bankOps, library
                     Update available: version {lib!.version}
                   </span>
                 )}
-                {gone && <span className="rounded-full bg-black/10 px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">No longer in the library</span>}
+                {gone && <span className="rounded-full bg-shade/10 px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">No longer in the library</span>}
                 <span className="ml-auto flex flex-wrap items-center gap-1.5">
                   {behind && !readOnly && (
                     <button className="btn-primary h-8 px-3 text-[12.5px]" disabled={busy === `up:${b.id}`} onClick={() => run(`up:${b.id}`, () => library.update(b.id, b.libraryId!))}>

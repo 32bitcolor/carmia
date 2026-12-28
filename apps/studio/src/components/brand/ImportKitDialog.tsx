@@ -93,7 +93,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
         animate={{ y: 0, scale: 1 }}
         exit={{ y: 8, scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="w-[min(600px,100%)] overflow-hidden rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
+        className="w-[min(600px,100%)] overflow-hidden rounded-2xl bg-panel shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 id="kit-dialog-title" className="text-[15px] font-semibold">
@@ -115,7 +115,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
                 onClick={() => (setTab(t.id), setError(""))}
                 className={`relative flex h-9 items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold transition ${tab === t.id ? "text-ink" : "text-ink-3 hover:text-ink-2"}`}
               >
-                {tab === t.id && <motion.span layoutId="kit-tab" className="absolute inset-0 rounded-lg bg-white shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+                {tab === t.id && <motion.span layoutId="kit-tab" className="absolute inset-0 rounded-lg bg-panel shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
                 <t.icon size={14} className="relative" />
                 <span className="relative">{t.label}</span>
               </button>

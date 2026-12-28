@@ -26,17 +26,17 @@ export function TokenForm({ mcpUrl }: { mcpUrl: string }) {
         <div role="status" className="mt-4 space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
           <p className="font-semibold">Token “{state.name}” created. It won’t be shown again.</p>
           <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[12.5px]">{state.token}</code>
+            <code className="min-w-0 flex-1 truncate rounded-md border border-emerald-200 bg-panel px-2.5 py-1.5 font-mono text-[12.5px]">{state.token}</code>
             <CopyButton text={state.token} />
           </div>
           <p>Add Carmia to Claude Code:</p>
           <div className="flex items-start gap-2">
-            <code className="min-w-0 flex-1 break-all rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[12px]">{cmd}</code>
+            <code className="min-w-0 flex-1 break-all rounded-md border border-emerald-200 bg-panel px-2.5 py-1.5 font-mono text-[12px]">{cmd}</code>
             <CopyButton text={cmd} />
           </div>
           <p>Or add it to Codex (the token goes in an environment variable, for example in your shell profile):</p>
           <div className="flex items-start gap-2">
-            <pre aria-label="Codex setup" className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[12px]">{codex}</pre>
+            <pre aria-label="Codex setup" className="min-w-0 flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-emerald-200 bg-panel px-2.5 py-1.5 font-mono text-[12px]">{codex}</pre>
             <CopyButton text={codex} />
           </div>
         </div>

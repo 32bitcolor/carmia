@@ -84,7 +84,7 @@ export function HelpSearch({ large = false }: { large?: boolean }) {
   const shown = open && words.length > 0;
   return (
     <div ref={root} role="search" className="relative text-left" onKeyDown={onKey} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
-      <label className={`flex items-center gap-2.5 border border-control bg-white focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 ${large ? "h-14 rounded-2xl px-5 shadow-[0_12px_32px_-16px_rgb(0_0_0/0.3)]" : "h-10 rounded-lg px-3"}`}>
+      <label className={`flex items-center gap-2.5 border border-control bg-panel focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 ${large ? "h-14 rounded-2xl px-5 shadow-[0_12px_32px_-16px_rgb(0_0_0/0.3)]" : "h-10 rounded-lg px-3"}`}>
         <Search size={large ? 20 : 16} className="shrink-0 text-ink-3" aria-hidden />
         <span className="sr-only">Search help</span>
         <input ref={input} value={q} onFocus={() => (load(), setOpen(true))} onChange={(e) => (load(), setQ(e.target.value), setOpen(true))} placeholder={large ? "Search help: “SCORM”, “alt text”, “reset password”…" : "Search help"} autoComplete="off" className={`h-full min-w-0 flex-1 bg-transparent outline-none ${large ? "text-[16px]" : "text-[14px]"}`} />
@@ -93,7 +93,7 @@ export function HelpSearch({ large = false }: { large?: boolean }) {
         </kbd>
       </label>
       {shown && (
-        <div id="help-results" role="region" aria-label="Search results" className={`absolute right-0 z-20 max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-xl ${large ? "top-16 left-0" : "top-12 left-0 sm:left-auto sm:w-[440px]"}`}>
+        <div id="help-results" role="region" aria-label="Search results" className={`absolute right-0 z-20 max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-panel p-1.5 shadow-xl ${large ? "top-16 left-0" : "top-12 left-0 sm:left-auto sm:w-[440px]"}`}>
           <p role="status" className={results.length ? "sr-only" : "px-3 py-4 text-sm text-ink-2"}>
             {failed ? "Search isn’t available right now. Try again in a moment." : !index ? "Searching…" : results.length ? `${results.length} article${results.length === 1 ? "" : "s"} found` : `No articles match “${q.trim()}”. Try fewer or simpler words.`}
           </p>

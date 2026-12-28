@@ -82,7 +82,7 @@ export default async function CapturePage({ params }: { params: Promise<{ id: st
           </div>
         </div>
         {waiting && (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-white px-4 py-3 text-sm shadow-sm">
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-panel px-4 py-3 text-sm shadow-sm">
             <p>
               <span className="font-semibold">A recapture of this screen is waiting.</span> {waiting.by.name ? `${waiting.by.name} took it` : "It was taken"} on {new Date(waiting.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
               {waiting.total ? `; ${waiting.ops.length} of ${waiting.total} edits carried over` : ""}. Compare it with this one, then keep or discard it.

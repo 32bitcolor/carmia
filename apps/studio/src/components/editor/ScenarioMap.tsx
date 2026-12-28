@@ -10,6 +10,7 @@ import { AlertTriangle, Flag, GitFork, LayoutGrid, MessageSquare, Plus, Split, T
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { SchemaForm, type FormOps, type JsonSchema, type ScenarioRefs } from "./SchemaForm";
+import { useDark } from "../use-dark";
 import { useDialog } from "../use-dialog";
 import { uid } from "@/lib/uid";
 
@@ -59,14 +60,14 @@ function SceneNode({ data, selected }: NodeProps<Node<SceneData>>) {
   const row = "relative flex items-center gap-1.5 rounded-md bg-canvas px-2 py-1 text-[11.5px] text-ink-2";
   const handle = { right: -9, top: "50%", width: 10, height: 10, background: "#3d55e8", border: "2px solid white" };
   return (
-    <div className={`w-[250px] rounded-xl border-2 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_22px_-10px_rgb(0_0_0/0.25)] ${ring} ${selected ? "ring-4 ring-accent/15" : ""}`}>
+    <div className={`w-[250px] rounded-xl border-2 bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_22px_-10px_rgb(0_0_0/0.25)] ${ring} ${selected ? "ring-4 ring-accent/15" : ""}`}>
       <Handle type="target" position={Position.Left} style={{ width: 10, height: 10, background: "#8a91a3", border: "2px solid white" }} />
       <div className="flex items-center gap-1.5 border-b border-line px-3 py-2">
         {kind === "ending" ? <Flag size={13} className="shrink-0 text-ink-3" /> : kind === "decision" ? <GitFork size={13} className="shrink-0 text-ink-3" /> : <MessageSquare size={13} className="shrink-0 text-ink-3" />}
         <span className="min-w-0 flex-1 truncate text-[12.5px] font-bold">{label(scene, index)}</span>
-        {start && <span className="rounded bg-accent/10 px-1.5 text-[10.5px] font-bold text-[#2a3fb8]">START</span>}
+        {start && <span className="rounded bg-accent/10 px-1.5 text-[10.5px] font-bold text-pick-ink">START</span>}
         {kind === "ending" && (
-          <span className={`rounded px-1.5 text-[10.5px] font-bold ${scene.ending === "good" ? "bg-emerald-100 text-emerald-800" : scene.ending === "bad" ? "bg-red-100 text-red-800" : "bg-black/5 text-ink-2"}`}>{(scene.ending ?? "ending").toUpperCase()}</span>
+          <span className={`rounded px-1.5 text-[10.5px] font-bold ${scene.ending === "good" ? "bg-emerald-100 text-emerald-800" : scene.ending === "bad" ? "bg-red-100 text-red-800" : "bg-shade/5 text-ink-2"}`}>{(scene.ending ?? "ending").toUpperCase()}</span>
         )}
       </div>
       <div className="space-y-1.5 px-3 py-2">
@@ -106,6 +107,7 @@ const nodeTypes = { scene: SceneNode };
 
 function MapCanvas({ content, ops, readOnly, selected, setSelected }: { content: Content; ops: FormOps; readOnly: boolean; selected: string | null; setSelected: (id: string | null) => void }) {
   const rf = useReactFlow();
+  const dark = useDark();
   const problems = useMemo(() => analyzeScenario(content as ScenarioContent), [content]);
   const auto = useMemo(() => layout(content), [content]);
   const start = startScene(content).id;
@@ -152,7 +154,7 @@ function MapCanvas({ content, ops, readOnly, selected, setSelected }: { content:
           // No labels: each card's rows already say what every link is.
           ariaLabel: `${e.label} → ${content.scenes.find((x) => x.id === e.to)?.label ?? "scene"}`,
           markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
-          style: { strokeWidth: 1.6, stroke: e.via.startsWith("choice") ? "#3d55e8" : "#8a91a3", strokeDasharray: e.via.startsWith("choice") ? undefined : "5 4" },
+          style: { strokeWidth: 1.6, stroke: e.via.startsWith("choice") ? "var(--color-pick-ink)" : "#8a91a3", strokeDasharray: e.via.startsWith("choice") ? undefined : "5 4" },
           type: "smoothstep",
         })),
     [content],
@@ -244,10 +246,11 @@ function MapCanvas({ content, ops, readOnly, selected, setSelected }: { content:
       fitView
       fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
       minZoom={0.2}
+      colorMode={dark ? "dark" : "light"}
       proOptions={{ hideAttribution: true }}
       deleteKeyCode={readOnly ? null : ["Delete", "Backspace"]}
     >
-      <Background gap={20} size={1.2} color="#d9dce3" />
+      <Background gap={20} size={1.2} color="var(--color-line)" />
       <Controls showInteractive={false} />
       <MiniMap pannable zoomable nodeColor={(n) => ((n.data as SceneData).trapped ? "#ef4444" : isEnding((n.data as SceneData).scene) ? "#10b981" : "#3d55e8")} />
     </ReactFlow>
@@ -330,7 +333,7 @@ export function ScenarioMap({ block, ops, readOnly, onClose }: { block: BlockOf<
   const btn = "btn-ghost h-8 border border-line px-2.5 text-[12.5px]";
 
   return (
-    <div ref={box} role="dialog" aria-modal="true" aria-label="Scenario map" className="outline-none fixed inset-0 z-40 grid grid-rows-[52px_1fr] bg-white">
+    <div ref={box} role="dialog" aria-modal="true" aria-label="Scenario map" className="outline-none fixed inset-0 z-40 grid grid-rows-[52px_1fr] bg-panel">
       <header className="flex items-center gap-2 border-b border-line px-3">
         <GitFork size={17} className="text-ink-3" />
         <h2 className="mr-2 truncate text-[14px] font-bold">{content.title || "Scenario"} · map</h2>
@@ -355,7 +358,7 @@ export function ScenarioMap({ block, ops, readOnly, onClose }: { block: BlockOf<
             <AlertTriangle size={14} /> {problemList.length ? `${problemList.length} problem${problemList.length === 1 ? "" : "s"}` : "No problems"}
           </button>
           {showProblems && problemList.length > 0 && (
-            <ul className="absolute right-0 top-10 z-10 w-[340px] space-y-0.5 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+            <ul className="absolute right-0 top-10 z-10 w-[340px] space-y-0.5 rounded-xl border border-line bg-panel p-1.5 shadow-lg">
               {problemList.map((p, i) => (
                 <li key={i}>
                   <button type="button" className="w-full rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-red-50" onClick={() => (p.id && setSelected(p.id), setTab("scene"), setShowProblems(false))}>
@@ -390,7 +393,7 @@ export function ScenarioMap({ block, ops, readOnly, onClose }: { block: BlockOf<
                 <>
                   <label className="block text-[12px] font-semibold text-ink-2">
                     Scene
-                    <select className="mt-1 h-8 w-full rounded-md border border-control bg-white px-2 text-[13px]" value={selected ?? ""} onChange={(e) => setSelected(e.target.value || null)}>
+                    <select className="mt-1 h-8 w-full rounded-md border border-control bg-panel px-2 text-[13px]" value={selected ?? ""} onChange={(e) => setSelected(e.target.value || null)}>
                       <option value="">Choose a scene…</option>
                       {refs.scenes.map((s) => (
                         <option key={s.id} value={s.id}>

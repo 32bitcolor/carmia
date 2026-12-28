@@ -49,7 +49,7 @@ function NewCourseDialog({ templates, folder, onClose }: { templates: StartOptio
               return (
                 <label
                   key={t.id}
-                  className={`relative flex cursor-pointer flex-col gap-2.5 rounded-xl border p-3.5 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-accent/20 ${on ? "border-accent bg-accent/[0.04] ring-1 ring-accent" : "border-line hover:border-ink-3/40 hover:bg-black/[0.015]"}`}
+                  className={`relative flex cursor-pointer flex-col gap-2.5 rounded-xl border p-3.5 transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-accent/20 ${on ? "border-accent bg-accent/[0.04] ring-1 ring-accent" : "border-line hover:border-ink-3/40 hover:bg-shade/[0.015]"}`}
                 >
                   <input type="radio" name="template" value={t.id} checked={on} onChange={() => setChoice(t.id)} className="sr-only" />
                   <span className={`grid size-9 place-items-center rounded-lg ${on ? "bg-accent text-accent-ink" : "bg-canvas text-ink-2"}`} aria-hidden>

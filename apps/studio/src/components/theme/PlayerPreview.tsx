@@ -70,10 +70,10 @@ export function PlayerPreview({ course, device, landscape, page, lessonId, title
     <div ref={box} className="relative grid h-full min-h-0 w-full place-items-center overflow-hidden">
       {listening && size.w > 0 && (
         <div
-          className={`overflow-hidden bg-white shadow-[0_24px_70px_-24px_rgb(0_0_0/0.35)] ring-1 ring-black/10 ${device === "desktop" ? "rounded-lg" : "rounded-[22px] ring-[6px] ring-[#1d2026]"}`}
+          className={`overflow-hidden bg-paper shadow-[0_24px_70px_-24px_rgb(0_0_0/0.35)] ring-1 ring-shade/10 ${device === "desktop" ? "rounded-lg" : "rounded-[22px] ring-[6px] ring-[#1d2026]"}`}
           style={{ width: dw * scale, height: h * scale }}
         >
-          <iframe ref={frame} src={src} title={title} className="origin-top-left border-0 bg-white" style={{ width: dw, height: h, transform: `scale(${scale})` }} />
+          <iframe ref={frame} src={src} title={title} className="origin-top-left border-0 bg-paper" style={{ width: dw, height: h, transform: `scale(${scale})` }} />
         </div>
       )}
     </div>
@@ -85,14 +85,14 @@ export function DeviceSwitch({ device, onDevice, landscape, onLandscape, dark = 
   const off = dark ? "text-white/70 hover:text-white" : "text-ink-3 hover:text-ink";
   return (
     <div className="flex items-center gap-1">
-      <div role="radiogroup" aria-label="Device" className={`flex rounded-lg p-0.5 ${dark ? "bg-white/10" : "bg-black/[0.05]"}`}>
+      <div role="radiogroup" aria-label="Device" className={`flex rounded-lg p-0.5 ${dark ? "bg-white/10" : "bg-shade/[0.05]"}`}>
         {DEVICES.map((d) => (
-          <button key={d.id} type="button" role="radio" aria-checked={device === d.id} aria-label={d.label} title={d.label} onClick={() => onDevice(d.id)} className={`grid h-8 w-9 place-items-center rounded-md transition ${device === d.id ? "bg-white text-ink shadow-sm" : off}`}>
+          <button key={d.id} type="button" role="radio" aria-checked={device === d.id} aria-label={d.label} title={d.label} onClick={() => onDevice(d.id)} className={`grid h-8 w-9 place-items-center rounded-md transition ${device === d.id ? "bg-raised text-ink shadow-sm" : off}`}>
             <d.icon size={15} />
           </button>
         ))}
       </div>
-      <button type="button" aria-pressed={landscape} disabled={device === "desktop"} aria-label="Landscape" title={device === "desktop" ? "Turn a tablet or phone sideways" : landscape ? "Portrait" : "Landscape"} onClick={() => onLandscape(!landscape)} className={`grid h-8 w-9 place-items-center rounded-md transition disabled:opacity-40 ${landscape && device !== "desktop" ? (dark ? "bg-white text-ink" : "bg-ink text-white") : off}`}>
+      <button type="button" aria-pressed={landscape} disabled={device === "desktop"} aria-label="Landscape" title={device === "desktop" ? "Turn a tablet or phone sideways" : landscape ? "Portrait" : "Landscape"} onClick={() => onLandscape(!landscape)} className={`grid h-8 w-9 place-items-center rounded-md transition disabled:opacity-40 ${landscape && device !== "desktop" ? (dark ? "bg-white text-black" : "bg-ink text-panel") : off}`}>
         <RotateCw size={15} />
       </button>
     </div>

@@ -38,9 +38,9 @@ export function useMenu(open: boolean, onClose: () => void, ref: React.RefObject
   }, [open, ref, opener]);
 }
 
-export const menuBox = "z-50 min-w-56 rounded-xl border border-line bg-white p-1.5 text-left shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]";
+export const menuBox = "z-50 min-w-56 rounded-xl border border-line bg-panel p-1.5 text-left shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]";
 export const menuItem =
-  "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-black/[0.04] hover:text-ink focus:bg-black/[0.04] focus:text-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent";
+  "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] text-ink-2 hover:bg-shade/[0.04] hover:text-ink focus:bg-shade/[0.04] focus:text-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent";
 export const menuHeading = "px-2.5 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3";
 
 export function MenuItem({ icon, label, hint, onSelect, disabled, danger, title }: { icon?: ReactNode; label: string; hint?: string; onSelect?: () => void; disabled?: boolean; danger?: boolean; title?: string }) {
@@ -68,7 +68,7 @@ export function Panel({ title, icon, onClose, children, footer, minimized, onMin
       aria-labelledby={id}
       aria-describedby={describedBy}
       data-editor-panel=""
-      className="flex min-h-0 flex-1 flex-col border-l border-line bg-white max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:w-[340px] max-lg:shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.3)]"
+      className="flex min-h-0 flex-1 flex-col border-l border-line bg-panel max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:w-[340px] max-lg:shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.3)]"
       style={minimized ? { height: "auto" } : undefined}
       onKeyDown={(e) => {
         if (e.key === "Escape" && !e.defaultPrevented) {
@@ -113,7 +113,7 @@ export function Toggle({ checked, onChange, label, id, disabled }: { checked: bo
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 ${checked ? "bg-accent" : "bg-control"}`}
     >
-      <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+      <span className={`inline-block size-4 rounded-full bg-panel shadow transition-transform motion-reduce:transition-none ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
     </button>
   );
 }
@@ -123,7 +123,7 @@ export function Note({ children, tone = "info" }: { children: ReactNode; tone?: 
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="rounded border border-line border-b-2 bg-white px-1.5 py-px font-sans text-[11px] font-semibold text-ink-2">{children}</kbd>;
+  return <kbd className="rounded border border-line border-b-2 bg-panel px-1.5 py-px font-sans text-[11px] font-semibold text-ink-2">{children}</kbd>;
 }
 
 /** A modal dialog (native <dialog>: focus trapping and Esc come with it). */
@@ -141,7 +141,7 @@ export function Dialog({ title, children, onClose, footer, open = true }: { titl
       ref={ref}
       aria-labelledby={id}
       onCancel={(e) => (e.preventDefault(), onClose())}
-      className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl border border-line bg-white p-0 text-ink shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] backdrop:bg-black/30"
+      className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl border border-line bg-panel p-0 text-ink shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)] backdrop:bg-black/30"
     >
       <div className="space-y-3 p-5">
         <h2 id={id} className="text-[16px] font-semibold">

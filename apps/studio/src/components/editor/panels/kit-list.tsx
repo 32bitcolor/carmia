@@ -119,13 +119,13 @@ export function ItemList<T extends { id: string }>({
           <Plus size={15} /> Add {noun}
         </button>
         {canPaste && !atMax && (
-          <button type="button" className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-semibold text-ink-3 hover:bg-black/5 hover:text-ink" aria-expanded={pasting} onClick={() => setPasting((p) => !p)}>
+          <button type="button" className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-semibold text-ink-3 hover:bg-shade/5 hover:text-ink" aria-expanded={pasting} onClick={() => setPasting((p) => !p)}>
             <ClipboardPaste size={14} /> Paste list
           </button>
         )}
       </div>
       {pasting && (
-        <div className="space-y-2 rounded-xl border border-line bg-white p-2.5">
+        <div className="space-y-2 rounded-xl border border-line bg-panel p-2.5">
           <textarea
             className={`${inputCls} h-28 resize-y py-2 leading-snug`}
             aria-label={`Paste ${label.toLowerCase()}, one per line`}
@@ -167,14 +167,14 @@ function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, 
   const menuRef = useMenu(menu, () => setMenu(false));
   const bodyId = useId();
   return (
-    <Reorder.Item value={id} dragListener={false} dragControls={drag} onDragEnd={onDragEnd} className={`rounded-xl border bg-white transition-shadow ${open ? "border-accent/40 shadow-sm" : "border-line"}`}>
+    <Reorder.Item value={id} dragListener={false} dragControls={drag} onDragEnd={onDragEnd} className={`rounded-xl border bg-panel transition-shadow ${open ? "border-accent/40 shadow-sm" : "border-line"}`}>
       <div className="flex items-center gap-1 py-1.5 pr-1 pl-1">
         <button type="button" aria-label={`Drag to reorder ${noun} ${index + 1}`} className="grid h-8 w-5 shrink-0 cursor-grab touch-none place-items-center rounded text-ink-3 hover:text-ink active:cursor-grabbing" onPointerDown={(e) => drag.start(e)}>
           <GripVertical size={14} />
         </button>
         <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-0.5 text-left" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
           {info.thumb ? (
-            <img src={info.thumb} alt="" className="size-9 shrink-0 rounded-md object-cover ring-1 ring-black/5" />
+            <img src={info.thumb} alt="" className="size-9 shrink-0 rounded-md object-cover ring-1 ring-shade/5" />
           ) : (
             <span className="grid size-9 shrink-0 place-items-center rounded-md bg-canvas text-[12px] font-bold text-ink-3">{index + 1}</span>
           )}
@@ -185,12 +185,12 @@ function Row({ id, info, index, count, noun, open, canRemove, canAdd, onToggle, 
         </button>
         {accessory}
         <div ref={menuRef} className="relative">
-          <button type="button" aria-label={`${noun} ${index + 1} actions`} aria-haspopup="menu" aria-expanded={menu} className="grid size-8 place-items-center rounded-md text-ink-3 hover:bg-black/5 hover:text-ink" onClick={() => setMenu((m) => !m)}>
+          <button type="button" aria-label={`${noun} ${index + 1} actions`} aria-haspopup="menu" aria-expanded={menu} className="grid size-8 place-items-center rounded-md text-ink-3 hover:bg-shade/5 hover:text-ink" onClick={() => setMenu((m) => !m)}>
             <MoreHorizontal size={15} />
           </button>
           {menu && (
             <>
-              <div role="menu" aria-label={`${noun} ${index + 1} actions`} className="absolute top-9 right-0 z-20 grid w-40 rounded-lg border border-line bg-white p-1 shadow-lg" onClick={() => setMenu(false)}>
+              <div role="menu" aria-label={`${noun} ${index + 1} actions`} className="absolute top-9 right-0 z-20 grid w-40 rounded-lg border border-line bg-panel p-1 shadow-lg" onClick={() => setMenu(false)}>
                 <button type="button" role="menuitem" disabled={index === 0} className="btn-ghost h-8 justify-start gap-2 px-2 text-[13px] disabled:opacity-40" onClick={() => onMove(index - 1)}>
                   <ArrowUp size={14} /> Move up
                 </button>

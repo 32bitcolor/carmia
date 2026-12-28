@@ -18,7 +18,7 @@ export async function HelpShell({ children }: { children: ReactNode }) {
     );
   return (
     <div className="min-h-dvh bg-panel">
-      <header className="border-b border-line bg-white">
+      <header className="border-b border-line bg-panel">
         <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between px-5 sm:px-8">
           <Link href="/help" className="flex items-center gap-2.5">
             <Logo />

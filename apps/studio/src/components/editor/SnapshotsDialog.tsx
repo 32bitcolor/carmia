@@ -47,7 +47,7 @@ export function SnapshotsDialog({ courseId, readOnly, onClose }: { courseId: str
         animate={{ y: 0, scale: 1 }}
         exit={{ y: 8, scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="flex max-h-[85vh] w-[min(600px,100%)] flex-col rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
+        className="flex max-h-[85vh] w-[min(600px,100%)] flex-col rounded-2xl bg-panel shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="snap-title" className="text-[17px] font-bold">
@@ -91,7 +91,7 @@ export function SnapshotsDialog({ courseId, readOnly, onClose }: { courseId: str
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13.5px] font-semibold">
                       {s.name}
-                      {s.auto && <span className="ml-1.5 rounded bg-black/5 px-1.5 py-0.5 text-[11px] font-medium text-ink-2">automatic</span>}
+                      {s.auto && <span className="ml-1.5 rounded bg-shade/5 px-1.5 py-0.5 text-[11px] font-medium text-ink-2">automatic</span>}
                     </p>
                     <p className="text-[12px] text-ink-3">
                       {new Date(s.createdAt).toLocaleString()}

@@ -103,7 +103,7 @@ export function More({ label = "More options", children }: { label?: string; chi
 
 /* ------------------------------------------------------------------- inputs */
 
-export const inputCls = "h-9 w-full rounded-lg border border-control bg-white px-3 text-[13.5px] outline-none transition placeholder:text-ink-3 focus:border-accent focus:ring-2 focus:ring-accent/15";
+export const inputCls = "h-9 w-full rounded-lg border border-control bg-panel px-3 text-[13.5px] outline-none transition placeholder:text-ink-3 focus:border-accent focus:ring-2 focus:ring-accent/15";
 
 export function TextInput({ label, value, onChange, placeholder, hint, maxLength }: { label: string; value?: string; onChange: (v: string | undefined) => void; placeholder?: string; hint?: ReactNode; maxLength?: number }) {
   const id = useId();
@@ -126,7 +126,7 @@ export function InlineInput({ label, value, onChange, placeholder, hint }: { lab
 export function RichInput({ label, value, onChange, placeholder, hint }: { label: string; value?: string; onChange: (v: string | undefined) => void; placeholder?: string; hint?: ReactNode }) {
   return (
     <Field label={label} hint={hint}>
-      <RichField compact label={label} html={value ?? ""} placeholder={placeholder} onChange={(h) => onChange(h || undefined)} className="min-h-[72px] rounded-lg border border-control bg-white px-3 py-2 text-[13.5px] focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15" />
+      <RichField compact label={label} html={value ?? ""} placeholder={placeholder} onChange={(h) => onChange(h || undefined)} className="min-h-[72px] rounded-lg border border-control bg-panel px-3 py-2 text-[13.5px] focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15" />
     </Field>
   );
 }
@@ -150,7 +150,7 @@ export function Seg<T extends string>({ label, value, options, onChange, hint, i
             aria-label={iconOnly ? o.label : undefined}
             title={iconOnly ? o.label : undefined}
             onClick={() => onChange(o.id)}
-            className={`flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-1.5 text-[12.5px] font-semibold transition ${value === o.id ? "bg-white text-ink shadow-sm ring-1 ring-black/5" : "text-ink-3 hover:text-ink"}`}
+            className={`flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-md px-1.5 text-[12.5px] font-semibold transition ${value === o.id ? "bg-raised text-ink shadow-sm ring-1 ring-shade/5" : "text-ink-3 hover:text-ink"}`}
           >
             {o.icon}
             {!iconOnly && <span className="truncate">{o.label}</span>}
@@ -180,7 +180,7 @@ export function Switch({ label, hint, on, onChange, disabled }: { label: string;
         onClick={() => onChange(!on)}
         className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition ${on ? "bg-accent" : "bg-control"}`}
       >
-        <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow transition-transform ${on ? "translate-x-4" : ""}`} />
+        <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-panel shadow transition-transform ${on ? "translate-x-4" : ""}`} />
       </button>
     </div>
   );

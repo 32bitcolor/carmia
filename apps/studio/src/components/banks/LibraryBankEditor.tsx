@@ -105,10 +105,10 @@ export function LibraryBankEditor({ id, initial, version: v0, canEdit, canDelete
       <Link href="/banks" className="text-[13px] text-ink-3 hover:text-ink hover:underline">
         ← Question banks
       </Link>
-      <div className="space-y-3 rounded-xl border border-line bg-white p-4">
+      <div className="space-y-3 rounded-xl border border-line bg-panel p-4">
         <div className="flex items-center gap-2">
           <Library size={18} className="text-ink-3" aria-hidden />
-          <input aria-label="Bank title" className="h-10 min-w-0 flex-1 rounded-md px-2 text-[20px] font-bold tracking-tight outline-none hover:bg-black/[0.03] focus:bg-black/[0.03]" value={draft.title} readOnly={!canEdit} onChange={(e) => ops.set(["title"], e.target.value)} />
+          <input aria-label="Bank title" className="h-10 min-w-0 flex-1 rounded-md px-2 text-[20px] font-bold tracking-tight outline-none hover:bg-shade/[0.03] focus:bg-shade/[0.03]" value={draft.title} readOnly={!canEdit} onChange={(e) => ops.set(["title"], e.target.value)} />
           <span className="whitespace-nowrap text-[12.5px] text-ink-3">
             Version {version} · {draft.questions.length} question{draft.questions.length === 1 ? "" : "s"}
           </span>

@@ -15,7 +15,7 @@ import { KIND_ICON, KIND_LABEL, type Content } from "./canvas-model";
 
 export type SideTab = "layers" | "order";
 
-const icon = "grid size-7 place-items-center rounded text-ink-3 hover:bg-black/5 disabled:opacity-30";
+const icon = "grid size-7 place-items-center rounded text-ink-3 hover:bg-shade/5 disabled:opacity-30";
 const tabBtn = (on: boolean) => `-mb-px border-b-2 px-1.5 pb-2 text-[12.5px] font-semibold ${on ? "border-accent text-ink" : "border-transparent text-ink-3 hover:text-ink-2"}`;
 
 export function CanvasSidePanel({
@@ -159,7 +159,7 @@ export function CanvasReadingOrder({ content, device, selected, readOnly, ops, o
               onDragEnd={() => setDrag(null)}
               onDragOver={(ev) => onDragOver(ev, i)}
               onDrop={onDrop}
-              className={`group relative flex items-center gap-0.5 rounded-md ${on ? "bg-accent/10" : "hover:bg-black/[0.03]"} ${drag?.id === e.id ? "opacity-50" : ""}`}
+              className={`group relative flex items-center gap-0.5 rounded-md ${on ? "bg-accent/10" : "hover:bg-shade/[0.03]"} ${drag?.id === e.id ? "opacity-50" : ""}`}
             >
               {line && <span aria-hidden className={`pointer-events-none absolute inset-x-1 h-0.5 rounded bg-accent ${line === "before" ? "-top-px" : "-bottom-px"}`} />}
               {!readOnly && <GripVertical size={13} aria-hidden className="ml-0.5 shrink-0 cursor-grab text-ink-3" />}
@@ -172,7 +172,7 @@ export function CanvasReadingOrder({ content, device, selected, readOnly, ops, o
                 onClick={() => onSelect(e.id)}
                 onKeyDown={(ev) => onRowKey(ev, e.id, i)}
               >
-                <span aria-hidden className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-white">{i + 1}</span>
+                <span aria-hidden className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-ink px-1 text-[10.5px] font-bold tabular-nums text-panel">{i + 1}</span>
                 <I size={13} aria-hidden className="shrink-0 text-ink-3" />
                 {/* The name comes from the visible text (label in name); the list already says "n of N". */}
                 <span className={`truncate ${e.hidden || off ? "text-ink-3 italic" : ""}`} title={name}>

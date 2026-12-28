@@ -90,7 +90,7 @@ function FolderCard({ f, href }: { f: LibraryFolder; href: string }) {
   return (
     <li className="relative">
       <Link href={href} className="card flex items-center gap-3 p-3.5 pr-12 transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-14px_rgb(0_0_0/0.25)]">
-        <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${f.kind === "TEAM" ? "bg-accent/10 text-accent" : "bg-black/[0.05] text-ink-2"}`} aria-hidden>
+        <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${f.kind === "TEAM" ? "bg-accent/10 text-accent" : "bg-shade/[0.05] text-ink-2"}`} aria-hidden>
           <Icon size={19} />
         </span>
         <span className="min-w-0 leading-tight">
@@ -357,7 +357,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </thead>
               <tbody>
                 {page.map((c) => (
-                  <tr key={c.id} className="border-b border-line last:border-0 hover:bg-black/[0.02]">
+                  <tr key={c.id} className="border-b border-line last:border-0 hover:bg-shade/[0.02]">
                     <td className="px-4 py-2.5">
                       <Link href={`/courses/${c.id}`} className="flex items-center gap-3 font-semibold text-ink hover:underline">
                         <span className="relative h-9 w-14 shrink-0 overflow-hidden rounded-md" style={{ background: `linear-gradient(135deg, ${c.color}, color-mix(in oklab, ${c.color} 55%, #000))` }} aria-hidden>

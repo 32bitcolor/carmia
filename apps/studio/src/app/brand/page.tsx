@@ -22,13 +22,13 @@ export default async function BrandPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/brand/fonts" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
+            <Link href="/brand/fonts" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13.5px]">
               Font library
             </Link>
-            <Link href="/brand/presets" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
+            <Link href="/brand/presets" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13.5px]">
               Format presets
             </Link>
-            <Link href="/brand/glossaries" className="btn-ghost h-9 border border-line bg-white px-3 text-[13.5px]">
+            <Link href="/brand/glossaries" className="btn-ghost h-9 border border-line bg-panel px-3 text-[13.5px]">
               Translation glossaries
             </Link>
             {canManage && <ImportKitDialog />}

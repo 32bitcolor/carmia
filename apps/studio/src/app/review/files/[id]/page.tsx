@@ -16,11 +16,11 @@ export default async function FileReviewPage({ params }: { params: Promise<{ id:
   const user = await requireUser();
   const fr = await getFileReview(user, (await params).id);
   if (!fr) notFound();
-  const chip = "inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2 py-0.5 text-[11.5px] font-semibold text-ink-2";
+  const chip = "inline-flex items-center gap-1 rounded-full bg-shade/[0.05] px-2 py-0.5 text-[11.5px] font-semibold text-ink-2";
   return (
     <AppShell user={user} active="review">
       <main className="flex h-[100dvh] min-h-0 flex-col">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-panel px-4 py-3">
           <Link href="/review" className="btn-ghost h-8 px-2" aria-label="Back to In review">
             <ArrowLeft size={16} />
           </Link>

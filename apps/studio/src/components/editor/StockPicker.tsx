@@ -84,13 +84,13 @@ export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQue
         animate={{ y: 0, scale: 1 }}
         exit={{ y: 8, scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="flex h-[min(760px,90vh)] w-[min(1040px,100%)] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
+        className="flex h-[min(760px,90vh)] w-[min(1040px,100%)] flex-col overflow-hidden rounded-2xl bg-panel shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
       >
         <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
           <Search size={18} className="text-ink-3" />
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search millions of free images…" aria-label="Search images" className="h-9 flex-1 bg-transparent text-[15px] outline-none" />
           {loading && <Loader2 size={16} className="animate-spin text-ink-3" />}
-          <select aria-label="Image source" value={source} onChange={(e) => setSource(e.target.value as typeof source)} className="h-8 rounded-md border border-control bg-white px-2 text-[13px] text-ink-2">
+          <select aria-label="Image source" value={source} onChange={(e) => setSource(e.target.value as typeof source)} className="h-8 rounded-md border border-control bg-panel px-2 text-[13px] text-ink-2">
             <option value="auto">All open libraries</option>
             <option value="openverse">Openverse</option>
             <option value="commons">Wikimedia Commons</option>
@@ -145,7 +145,7 @@ export function StockPicker({ initialQuery = "", onPick, onClose }: { initialQue
                       </span>
                       <AnimatePresence>
                         {importing === img.id && (
-                          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 grid place-items-center bg-white/70 text-sm font-semibold text-ink">
+                          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 grid place-items-center bg-panel/70 text-sm font-semibold text-ink">
                             <span className="flex items-center gap-2">
                               <Loader2 size={16} className="animate-spin" /> Adding…
                             </span>

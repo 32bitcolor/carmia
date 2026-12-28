@@ -40,7 +40,7 @@ function Card({ selected, onPick, disabled, title, children, badges }: { selecte
       aria-checked={selected}
       disabled={disabled}
       onClick={onPick}
-      className={`group overflow-hidden rounded-xl border bg-white text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${selected ? "border-accent ring-2 ring-accent/30" : "border-line hover:border-ink-3/40 hover:shadow-sm"}`}
+      className={`group overflow-hidden rounded-xl border bg-panel text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${selected ? "border-accent ring-2 ring-accent/30" : "border-line hover:border-ink-3/40 hover:shadow-sm"}`}
     >
       {children}
       <span className="flex items-center gap-1.5 border-t border-line px-2.5 py-2">

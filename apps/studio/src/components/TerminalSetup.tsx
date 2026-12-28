@@ -47,7 +47,7 @@ export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-ink-2">Run these in your terminal. Signing in with your browser is easiest; a personal token suits machines without a browser and scripts.</p>
         </div>
-        <div role="tablist" aria-label="Assistant" className="flex rounded-lg bg-black/[0.05] p-0.5">
+        <div role="tablist" aria-label="Assistant" className="flex rounded-lg bg-shade/[0.05] p-0.5">
           {TOOLS.map((t) => (
             <button
               key={t.id}
@@ -64,7 +64,7 @@ export function TerminalSetup({ mcpUrl }: { mcpUrl: string }) {
                 document.getElementById(`tab-${next}`)?.focus();
               }}
               tabIndex={tool === t.id ? 0 : -1}
-              className={`h-8 rounded-md px-3 text-[13px] font-semibold transition ${tool === t.id ? "bg-white text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
+              className={`h-8 rounded-md px-3 text-[13px] font-semibold transition ${tool === t.id ? "bg-raised text-ink shadow-sm" : "text-ink-2 hover:text-ink"}`}
             >
               {t.label}
             </button>

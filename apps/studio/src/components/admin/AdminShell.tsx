@@ -26,7 +26,7 @@ export function AdminShell({ user, active, title, intro, children, actions }: { 
         <nav aria-label="Administration" className="-mx-4 flex gap-1 relative overflow-x-auto px-4 text-sm md:mx-0 md:block md:space-y-0.5 md:overflow-visible md:px-0">
           <p className="hidden px-2.5 pb-2 text-[11px] font-semibold tracking-wide text-ink-3 md:block">ADMINISTRATION</p>
           {NAV.map((n) => (
-            <Link key={n.id} href={n.href} aria-current={active === n.id ? "page" : undefined} className={`btn-ghost h-9 shrink-0 justify-start whitespace-nowrap px-2.5 md:w-full ${active === n.id ? "bg-black/[0.05] text-ink" : "text-ink-2"}`}>
+            <Link key={n.id} href={n.href} aria-current={active === n.id ? "page" : undefined} className={`btn-ghost h-9 shrink-0 justify-start whitespace-nowrap px-2.5 md:w-full ${active === n.id ? "bg-shade/[0.05] text-ink" : "text-ink-2"}`}>
               <n.icon size={15} /> {n.label}
             </Link>
           ))}

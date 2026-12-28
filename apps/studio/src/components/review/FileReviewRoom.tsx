@@ -142,7 +142,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
           aria-label={`Pin ${pins.get(c.id)}: ${c.authorName}`}
           onClick={(e) => (e.stopPropagation(), focusThread(c.id))}
           style={{ left: `${c.x! * 100}%`, top: `${c.y! * 100}%` }}
-          className={`absolute z-10 grid h-7 w-7 -translate-x-1/2 -translate-y-full place-items-center rounded-full rounded-bl-none border-2 border-white text-[12px] font-bold text-white shadow-md ${c.id === active ? "bg-amber-500" : c.status === "RESOLVED" ? "bg-emerald-700" : "bg-[#2a3fb8]"}`}
+          className={`absolute z-10 grid h-7 w-7 -translate-x-1/2 -translate-y-full place-items-center rounded-full rounded-bl-none border-2 border-white text-[12px] font-bold text-white shadow-md ${c.id === active ? "bg-amber-500" : c.status === "RESOLVED" ? "bg-success" : "bg-[#2a3fb8]"}`}
         >
           {pins.get(c.id)}
         </button>
@@ -159,7 +159,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
   return (
     <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[1fr_380px]">
       <div className="flex min-h-0 flex-col">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-2">
           {versions.length > 1 ? (
             <>
               <label htmlFor="fr-version" className="sr-only">
@@ -193,7 +193,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
                 onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
               />
               {duration > 0 && (
-                <div role="group" className="relative mt-3 h-7 rounded-md bg-white ring-1 ring-line" aria-label="Comments on the timeline">
+                <div role="group" className="relative mt-3 h-7 rounded-md bg-panel ring-1 ring-line" aria-label="Comments on the timeline">
                   {comments
                     .filter((c) => c.version === shown && c.timecode != null && (filter === "all" || c.status !== "RESOLVED"))
                     .map((c) => (
@@ -204,7 +204,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
                         title={`${timeLabel(c.timecode!)} · ${c.authorName}`}
                         onClick={() => (show(c), focusThread(c.id))}
                         style={{ left: `${Math.min(100, (c.timecode! / duration) * 100)}%` }}
-                        className={`absolute top-1 h-5 w-2.5 -translate-x-1/2 rounded-sm ${c.id === active ? "bg-amber-500" : c.status === "RESOLVED" ? "bg-emerald-700" : "bg-[#2a3fb8]"}`}
+                        className={`absolute top-1 h-5 w-2.5 -translate-x-1/2 rounded-sm ${c.id === active ? "bg-amber-500" : c.status === "RESOLVED" ? "bg-success" : "bg-[#2a3fb8]"}`}
                       />
                     ))}
                 </div>
@@ -224,7 +224,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
         </div>
       </div>
 
-      <aside className="flex min-h-0 flex-col border-l border-line bg-white" aria-label="Comments">
+      <aside className="flex min-h-0 flex-col border-l border-line bg-panel" aria-label="Comments">
         <div className="border-b border-line p-3">
           {older ? (
             <p role="status" className="text-[13px] text-ink-2">
@@ -290,7 +290,7 @@ export function FileReviewRoom({ api, kind, versions, currentVersion, canComment
           </h2>
           <div role="radiogroup" aria-label="Show comments" className="inline-flex rounded-lg bg-canvas p-0.5 text-[12px]">
             {(["open", "all"] as const).map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={filter === s} onClick={() => setFilter(s)} className={`h-7 rounded-md px-2.5 font-semibold ${filter === s ? "bg-white shadow-sm" : "text-ink-3"}`}>
+              <button key={s} type="button" role="radio" aria-checked={filter === s} onClick={() => setFilter(s)} className={`h-7 rounded-md px-2.5 font-semibold ${filter === s ? "bg-raised shadow-sm" : "text-ink-3"}`}>
                 {s === "open" ? "Open" : "All"}
               </button>
             ))}
@@ -419,7 +419,7 @@ function PdfPage({ doc, n, size, writable, onPick, onInView, pins, pending, poin
   return (
     <div id={`page-${n}`} className="relative" data-page={n}>
       <p className="mb-1 text-[11.5px] font-semibold text-ink-3">Page {n}</p>
-      <div ref={wrap} className={`relative w-full bg-white shadow-sm ring-1 ring-black/5 ${writable ? "cursor-crosshair" : ""}`} style={{ aspectRatio: `${size.w} / ${size.h}` }} onClick={(e) => writable && onPick(n, pointOf(e))}>
+      <div ref={wrap} className={`relative w-full bg-panel shadow-sm ring-1 ring-shade/5 ${writable ? "cursor-crosshair" : ""}`} style={{ aspectRatio: `${size.w} / ${size.h}` }} onClick={(e) => writable && onPick(n, pointOf(e))}>
         <canvas ref={canvas} className="block h-full w-full" aria-label={`Page ${n}`} role="img" />
         {pins(n)}
         {pending(n)}

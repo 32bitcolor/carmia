@@ -49,10 +49,10 @@ export function AddMemberForm() {
           </p>
           <p className="mt-1 text-emerald-900">This one-time password won’t be shown again:</p>
           <div className="mt-2 flex items-center gap-2">
-            <code className="rounded-md border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[13px]">{state.created.password}</code>
+            <code className="rounded-md border border-emerald-200 bg-panel px-2.5 py-1.5 font-mono text-[13px]">{state.created.password}</code>
             <button
               type="button"
-              className="btn-ghost h-8 border border-emerald-200 bg-white"
+              className="btn-ghost h-8 border border-emerald-200 bg-panel"
               onClick={() => (navigator.clipboard.writeText(state.created!.password), setCopied(true))}
             >
               {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy"}

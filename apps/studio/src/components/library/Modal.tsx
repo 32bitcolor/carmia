@@ -23,7 +23,7 @@ export function Modal({ title, onClose, children, footer, width = 520, busy = fa
         exit={{ y: 8, scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
         style={{ width: `min(${width}px, 100%)` }}
-        className="flex max-h-[90vh] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
+        className="flex max-h-[90vh] flex-col overflow-hidden rounded-2xl bg-panel shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3.5">
           <h2 id={id} className="min-w-0 truncate text-[15px] font-semibold">

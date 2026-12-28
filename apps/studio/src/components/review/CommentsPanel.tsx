@@ -36,7 +36,7 @@ export function CommentsPanel({ courseId, course, comments, reload, target, onTa
   };
   const targetLesson = course.lessons.find((l) => l.blocks.some((b) => b.id === target));
   return (
-    <aside className="flex min-h-0 flex-col border-l border-line bg-white" aria-label="Comments">
+    <aside className="flex min-h-0 flex-col border-l border-line bg-panel" aria-label="Comments">
       <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
         <h2 className="flex items-center gap-1.5 text-[13.5px] font-bold">
           <MessagesSquare size={15} /> Comments
@@ -44,7 +44,7 @@ export function CommentsPanel({ courseId, course, comments, reload, target, onTa
         <div className="flex items-center gap-1">
           <div role="radiogroup" aria-label="Show" className="inline-flex rounded-lg bg-canvas p-0.5 text-[12px]">
             {(["OPEN", "RESOLVED"] as const).map((s) => (
-              <button key={s} role="radio" aria-checked={filter === s} onClick={() => setFilter(s)} className={`h-7 rounded-md px-2.5 font-semibold ${filter === s ? "bg-white shadow-sm" : "text-ink-3"}`}>
+              <button key={s} role="radio" aria-checked={filter === s} onClick={() => setFilter(s)} className={`h-7 rounded-md px-2.5 font-semibold ${filter === s ? "bg-raised shadow-sm" : "text-ink-3"}`}>
                 {s === "OPEN" ? `Open (${comments.filter((c) => c.status !== "RESOLVED").length})` : "Resolved"}
               </button>
             ))}

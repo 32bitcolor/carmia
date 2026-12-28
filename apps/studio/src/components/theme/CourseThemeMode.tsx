@@ -139,7 +139,7 @@ export function CourseThemeMode({ doc, course, theme, kits, undo, lessonId, set,
       transition={{ duration: 0.15 }}
       className="fixed inset-0 z-50 grid grid-rows-[56px_auto_minmax(0,1fr)] bg-canvas md:grid-rows-[56px_minmax(0,1fr)]"
     >
-      <header className="flex min-w-0 items-center gap-2 border-b border-line bg-white px-3 sm:px-4">
+      <header className="flex min-w-0 items-center gap-2 border-b border-line bg-panel px-3 sm:px-4">
         <button type="button" className="btn-ghost h-9 px-2" onClick={onClose} aria-label="Back to the editor" title="Back to the editor (Esc)">
           <ArrowLeft size={17} />
         </button>
@@ -161,16 +161,16 @@ export function CourseThemeMode({ doc, course, theme, kits, undo, lessonId, set,
       </header>
 
       {/* Phones: settings or preview, one at a time. */}
-      <div role="tablist" aria-label="Theme view" className="flex gap-1 border-b border-line bg-white px-3 py-2 md:hidden">
+      <div role="tablist" aria-label="Theme view" className="flex gap-1 border-b border-line bg-panel px-3 py-2 md:hidden">
         {(["edit", "preview"] as const).map((p) => (
-          <button key={p} type="button" role="tab" aria-selected={pane === p} onClick={() => setPane(p)} className={`h-9 flex-1 rounded-lg text-[14px] font-semibold ${pane === p ? "bg-accent text-white" : "text-ink-2 hover:bg-black/[0.04]"}`}>
+          <button key={p} type="button" role="tab" aria-selected={pane === p} onClick={() => setPane(p)} className={`h-9 flex-1 rounded-lg text-[14px] font-semibold ${pane === p ? "bg-accent text-accent-ink" : "text-ink-2 hover:bg-shade/[0.04]"}`}>
             {p === "edit" ? "Settings" : "Preview"}
           </button>
         ))}
       </div>
 
       <div className="grid min-h-0 grid-cols-1 md:grid-cols-[minmax(0,456px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,500px)_minmax(0,1fr)]">
-        <div className={`min-h-0 grid-cols-[88px_minmax(0,1fr)] border-line bg-white md:grid md:border-r ${pane === "edit" ? "grid max-md:grid-cols-1 max-md:grid-rows-[auto_minmax(0,1fr)]" : "hidden"}`}>
+        <div className={`min-h-0 grid-cols-[88px_minmax(0,1fr)] border-line bg-panel md:grid md:border-r ${pane === "edit" ? "grid max-md:grid-cols-1 max-md:grid-rows-[auto_minmax(0,1fr)]" : "hidden"}`}>
           <nav aria-label="Theme sections" className="min-h-0 overflow-x-auto border-line max-md:border-b md:overflow-y-auto md:border-r">
             <ul className="flex gap-1 p-2 md:flex-col">
               {sections.map((s) => (
@@ -179,7 +179,7 @@ export function CourseThemeMode({ doc, course, theme, kits, undo, lessonId, set,
                     type="button"
                     aria-current={active === s.id ? "true" : undefined}
                     onClick={() => open(s)}
-                    className={`flex w-full flex-col items-center gap-1 rounded-lg px-1.5 py-2 text-center text-[11px] leading-tight font-semibold transition max-md:flex-row max-md:px-3 max-md:text-[12.5px] ${active === s.id ? "bg-accent/10 text-accent" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`}
+                    className={`flex w-full flex-col items-center gap-1 rounded-lg px-1.5 py-2 text-center text-[11px] leading-tight font-semibold transition max-md:flex-row max-md:px-3 max-md:text-[12.5px] ${active === s.id ? "bg-accent/10 text-accent" : "text-ink-2 hover:bg-shade/[0.04] hover:text-ink"}`}
                   >
                     <span aria-hidden>{s.icon}</span>
                     {s.label}
@@ -189,7 +189,7 @@ export function CourseThemeMode({ doc, course, theme, kits, undo, lessonId, set,
             </ul>
           </nav>
           <section aria-labelledby="theme-section-title" className="min-h-0 overflow-y-auto">
-            <div className="sticky top-0 z-10 border-b border-line bg-white px-5 py-3">
+            <div className="sticky top-0 z-10 border-b border-line bg-panel px-5 py-3">
               <h3 id="theme-section-title" className="text-[15px] font-bold">
                 {current.label}
               </h3>
@@ -199,11 +199,11 @@ export function CourseThemeMode({ doc, course, theme, kits, undo, lessonId, set,
         </div>
 
         <div className={`min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] md:grid ${pane === "preview" ? "grid" : "hidden"}`}>
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white/70 px-4 py-2">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel/70 px-4 py-2">
             {!micro && (
-              <div role="radiogroup" aria-label="Preview page" className="flex rounded-lg bg-black/[0.05] p-0.5">
+              <div role="radiogroup" aria-label="Preview page" className="flex rounded-lg bg-shade/[0.05] p-0.5">
                 {(["cover", "lesson"] as const).map((p) => (
-                  <button key={p} type="button" role="radio" aria-checked={page === p} disabled={p === "cover" && !hasCover && !deck} onClick={() => setPage(p)} className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition disabled:opacity-40 ${page === p ? "bg-white text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}>
+                  <button key={p} type="button" role="radio" aria-checked={page === p} disabled={p === "cover" && !hasCover && !deck} onClick={() => setPage(p)} className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition disabled:opacity-40 ${page === p ? "bg-raised text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}>
                     {p === "cover" ? <ImageIcon size={14} aria-hidden /> : <BookOpen size={14} aria-hidden />} {p === "cover" ? (deck ? "Title slide" : "Cover") : deck ? "Slides" : "Lesson"}
                   </button>
                 ))}

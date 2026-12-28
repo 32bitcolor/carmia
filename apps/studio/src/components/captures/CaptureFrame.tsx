@@ -72,7 +72,7 @@ export function CaptureFrame({ capture, title, thumb = false, showAnchor = false
   };
 
   const view = (
-    <div ref={box} className={`relative w-full overflow-hidden bg-white ${className}`} style={{ height: scale ? height * scale : undefined, aspectRatio: scale ? undefined : `${width} / ${height}` }}>
+    <div ref={box} className={`relative w-full overflow-hidden bg-paper ${className}`} style={{ height: scale ? height * scale : undefined, aspectRatio: scale ? undefined : `${width} / ${height}` }}>
       {scale > 0 && (
         <iframe
           ref={frame}

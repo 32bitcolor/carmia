@@ -5,7 +5,7 @@ import { TopicIcon } from "./topic-icons";
 
 /** Every topic, with only the one being read open (opening another closes it). */
 export function HelpNav({ id, articles, active, topic }: { /** Two menus share a page (one per screen size), and browsers close same-named groups together. */ id: string; articles: HelpMeta[]; active?: string; topic?: string }) {
-  const row = "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] font-medium text-ink-2 hover:bg-black/[0.04] hover:text-ink";
+  const row = "flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] font-medium text-ink-2 hover:bg-shade/[0.04] hover:text-ink";
   return (
     <nav aria-label="Help topics">
       <Link href="/help" className={row}>
@@ -24,7 +24,7 @@ export function HelpNav({ id, articles, active, topic }: { /** Two menus share a
             <ul className="mt-0.5 mb-2 ml-[18px] border-l border-line pl-2">
               {t.articles.map((a) => (
                 <li key={a.slug}>
-                  <Link href={`/help/${a.slug}`} aria-current={active === a.slug ? "page" : undefined} className={`block rounded-md px-2.5 py-1.5 text-[13.5px] leading-snug ${active === a.slug ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-black/[0.04] hover:text-ink"}`}>
+                  <Link href={`/help/${a.slug}`} aria-current={active === a.slug ? "page" : undefined} className={`block rounded-md px-2.5 py-1.5 text-[13.5px] leading-snug ${active === a.slug ? "bg-accent/10 font-semibold text-ink" : "text-ink-2 hover:bg-shade/[0.04] hover:text-ink"}`}>
                     {a.title}
                   </Link>
                 </li>

@@ -92,7 +92,7 @@ export function TranslationsDialog({ course, readOnly, onClose }: { course: Cour
         animate={{ y: 0, scale: 1 }}
         exit={{ y: 8, scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="max-h-[90vh] w-[min(620px,100%)] overflow-y-auto rounded-2xl bg-white shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
+        className="max-h-[90vh] w-[min(620px,100%)] overflow-y-auto rounded-2xl bg-panel shadow-[0_40px_100px_-20px_rgb(0_0_0/0.45)]"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 id="tr-title" className="flex items-center gap-2 text-[15px] font-semibold">

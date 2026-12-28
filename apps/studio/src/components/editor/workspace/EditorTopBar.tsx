@@ -51,7 +51,7 @@ export function EditorTopBar({
 }) {
   const { show } = dialogs;
   return (
-    <header className="flex min-w-0 items-center gap-2 border-b border-line bg-white px-3 max-sm:gap-1 max-sm:px-1.5 xl:gap-3">
+    <header className="flex min-w-0 items-center gap-2 border-b border-line bg-panel px-3 max-sm:gap-1 max-sm:px-1.5 xl:gap-3">
       <Link href="/" className="btn-ghost shrink-0 px-2" aria-label="All courses">
         <ArrowLeft size={17} />
       </Link>
@@ -62,7 +62,7 @@ export function EditorTopBar({
       )}
       <input
         aria-label="Course title"
-        className="min-w-[4.5rem] flex-1 truncate rounded-md bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight outline-none hover:bg-black/[0.04] focus:bg-black/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+        className="min-w-[4.5rem] flex-1 truncate rounded-md bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight outline-none hover:bg-shade/[0.04] focus:bg-shade/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         value={course.title}
         readOnly={readOnly}
         onChange={(e) => setTitle(e.target.value)}

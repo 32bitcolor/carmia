@@ -72,7 +72,7 @@ export function IconPicker({ label = "Icon", value, onChange, optional = true, h
   return (
     <Field label={label} hint={hint}>
       <div className="flex items-center gap-2">
-        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3 text-left text-[13px] hover:border-ink-3">
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-left text-[13px] hover:border-ink-3">
           {value ? (
             <>
               <span className="grid size-6 place-items-center rounded-md bg-accent/10 text-[15px] text-accent">
@@ -92,7 +92,7 @@ export function IconPicker({ label = "Icon", value, onChange, optional = true, h
         )}
       </div>
       {open && (
-        <div id={id} role="radiogroup" aria-label={label} className="grid grid-cols-8 gap-1 rounded-lg border border-line bg-white p-1.5">
+        <div id={id} role="radiogroup" aria-label={label} className="grid grid-cols-8 gap-1 rounded-lg border border-line bg-panel p-1.5">
           {ICON_NAMES.map((n) => (
             <button
               key={n}
@@ -102,7 +102,7 @@ export function IconPicker({ label = "Icon", value, onChange, optional = true, h
               aria-label={n.replace("-", " ")}
               title={n.replace("-", " ")}
               onClick={() => (onChange(n), setOpen(false))}
-              className={`grid aspect-square place-items-center rounded-md text-[16px] transition ${value === n ? "bg-accent text-white" : "text-ink-2 hover:bg-canvas hover:text-ink"}`}
+              className={`grid aspect-square place-items-center rounded-md text-[16px] transition ${value === n ? "bg-accent text-accent-ink" : "text-ink-2 hover:bg-canvas hover:text-ink"}`}
             >
               <Icon name={n} />
             </button>
@@ -178,7 +178,7 @@ export function FileInput({ label, path, accept, placeholder, hint, allowUrl = t
         }}
       />
       {uploaded ? (
-        <div className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2">
+        <div className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2">
           <FileUp size={15} className="shrink-0 text-accent" />
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{name ?? `Uploaded ${value!.split(".").pop()?.toUpperCase()} file`}</span>
           <button type="button" className="text-[12px] font-semibold text-accent hover:underline" onClick={() => ref.current?.click()}>
@@ -191,7 +191,7 @@ export function FileInput({ label, path, accept, placeholder, hint, allowUrl = t
       ) : (
         <div className="flex gap-1.5">
           {allowUrl && <input id={id} className={inputCls} placeholder={placeholder} value={value ?? ""} onChange={(e) => ops.set(path, e.target.value)} />}
-          <button type="button" className={`${allowUrl ? "" : "w-full justify-center"} btn-ghost h-9 shrink-0 border border-line bg-white px-2.5 text-[12.5px]`} disabled={busy} onClick={() => ref.current?.click()}>
+          <button type="button" className={`${allowUrl ? "" : "w-full justify-center"} btn-ghost h-9 shrink-0 border border-line bg-panel px-2.5 text-[12.5px]`} disabled={busy} onClick={() => ref.current?.click()}>
             {busy ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />} {busy ? "Uploading…" : "Upload"}
           </button>
         </div>

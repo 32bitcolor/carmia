@@ -170,7 +170,7 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
         aria-labelledby={`${id}-l ${id}-v`}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-white px-3 text-left transition hover:border-ink-3/40 disabled:opacity-60"
+        className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-panel px-3 text-left transition hover:border-ink-3/40 disabled:opacity-60"
       >
         <span id={`${id}-v`} className="min-w-0 flex-1 truncate text-[15px]" style={{ fontFamily: value ? cssStack(value, fallback) : undefined }}>
           {value ? fontName(value) : defaultLabel ?? "Theme default"}
@@ -178,7 +178,7 @@ export function FontSelect({ label, value, fallback, onPick, disabled, allowDefa
         {busy ? <Loader2 size={15} className="animate-spin text-ink-3" /> : <ChevronDown size={15} className="text-ink-3" aria-hidden />}
       </button>
       {open && (
-        <div role="dialog" aria-label={`Choose ${label.toLowerCase()}`} className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-xl border border-line bg-white shadow-xl" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+        <div role="dialog" aria-label={`Choose ${label.toLowerCase()}`} className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-xl border border-line bg-panel shadow-xl" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
           <FontList
             value={value}
             busy={busy}
