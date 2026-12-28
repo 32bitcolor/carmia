@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { importFile, type ImportReport } from "@carmia/import";
 import { Course, type CourseInput } from "@carmia/schema";
 import { importUrlImage } from "./asset-import";
-import { processImage, saveAsset } from "./assets";
+import { importedImage, saveAsset } from "./assets";
 import { audit } from "./audit";
 import type { SessionUser } from "./auth";
 import { listedCourseIds } from "./access";
@@ -95,10 +95,10 @@ export async function importCourse(user: SessionUser, name: string, data: Uint8A
       continue;
     }
     try {
-      const img = await processImage(Buffer.from(m.data));
-      const k = `${randomBytes(12).toString("hex")}.webp`;
+      const img = await importedImage(Buffer.from(m.data));
+      const k = `${randomBytes(12).toString("hex")}.${img.ext}`;
       await saveAsset(k, img.data);
-      await prisma.asset.create({ data: { key: k, name: m.name.slice(0, 200), mime: "image/webp", width: img.width, height: img.height, bytes: img.data.length, uploaderId: user.id } });
+      await prisma.asset.create({ data: { key: k, name: m.name.slice(0, 200), mime: img.mime, width: img.width, height: img.height, bytes: img.data.length, uploaderId: user.id } });
       stored.set(key, { src: `/assets/${k}`, width: img.width, height: img.height });
     } catch {
       stored.set(key, null);

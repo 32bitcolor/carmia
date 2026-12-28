@@ -128,6 +128,23 @@ export async function originalImage(input: Buffer | string): Promise<{ data: Buf
   return { data: input, width: turned ? h : meta.width, height: turned ? meta.width : h, ...fmt };
 }
 
+/**
+ * A picture from an imported course, as it should be stored: WebP like any upload, or the GIF as it came when it's a
+ * recording with too many frames to encode again (a course must not lose it). Its first frame still has to decode.
+ */
+export async function importedImage(input: Buffer): Promise<{ data: Buffer; width: number; height: number; ext: string; mime: string }> {
+  try {
+    return { ...(await processImage(input)), ext: "webp", mime: "image/webp" };
+  } catch (e) {
+    const long = await sharp(input, { animated: true, limitInputPixels: false }).metadata().catch(() => null);
+    if (long?.format !== "gif" || (long.pages ?? 1) < 2) throw e;
+    const first = sharp(input, { failOn: "error" });
+    const { width, height } = await first.metadata();
+    await first.stats();
+    return { data: input, width: width!, height: height!, ...ORIGINAL.gif! };
+  }
+}
+
 export async function saveAsset(key: string, data: Buffer) {
   if (!SAFE_KEY.test(key)) throw new Error("bad key");
   await mkdir(/* turbopackIgnore: true */ ASSET_DIR, { recursive: true });
