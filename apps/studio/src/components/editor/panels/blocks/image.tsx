@@ -16,6 +16,7 @@ function Content() {
   const [body, setBody] = useField<string | undefined>("body");
   const [side, setSide] = useField<"left" | "right">("imageSide");
   const [size, setSize] = useField<"small" | "medium" | "large">("imageSize");
+  const [actual, setActual] = useField<boolean | undefined>("actualSize");
   const [align, setAlign] = useField<"center" | "start">("textAlign");
   const [overlay, setOverlay] = useField<number | undefined>("overlay");
   const [zoom, setZoom] = useField<boolean>("zoom");
@@ -30,6 +31,18 @@ function Content() {
     <>
       <Section>
         <ImagePicker path={["content", "image"]} aspect={aspect} hint={overText ? "Text sits over the picture: the focus point keeps the subject in view on every screen." : undefined} />
+        {v === "centered" && (
+          <Seg
+            label="Size"
+            value={actual ? "actual" : "column"}
+            onChange={(x) => setActual(x === "actual" || undefined)}
+            options={[
+              { id: "column", label: "Fill the column" },
+              { id: "actual", label: "Actual size" },
+            ]}
+            hint={actual ? "Never enlarged, and centered: best for badges, icons and small pictures." : undefined}
+          />
+        )}
         {cropped && (
           <Seg
             label="Shape"

@@ -17,7 +17,7 @@ export function registerBrandTools({ user, agent, tool, assertCourse }: ToolCont
     name: r.name,
     is_default: r.isDefault,
     version: r.version,
-    colors: { primary: r.kit.colors.primary, secondary: r.kit.colors.secondary, accent: r.kit.colors.accent, neutral: r.kit.colors.neutral },
+    colors: { primary: r.kit.colors.primary, secondary: r.kit.colors.secondary, accent: r.kit.colors.accent, neutral: r.kit.colors.neutral, heading: r.kit.colors.heading },
     fonts: { heading: r.kit.typography.heading.family, body: r.kit.typography.body.family },
     shape: r.kit.shape,
     mode: r.kit.mode,
@@ -31,7 +31,7 @@ export function registerBrandTools({ user, agent, tool, assertCourse }: ToolCont
   const KitFields = {
     name: z.string().min(1).max(80).optional(),
     description: z.string().max(500).optional(),
-    colors: z.object({ primary: z.string().optional(), secondary: z.string().nullable().optional(), accent: z.string().nullable().optional(), neutral: z.string().nullable().optional() }).optional().describe("Any CSS colors. null removes a color"),
+    colors: z.object({ primary: z.string().optional(), secondary: z.string().nullable().optional(), accent: z.string().nullable().optional(), neutral: z.string().nullable().optional(), heading: z.string().nullable().optional().describe("Headings and titles; null for near-black") }).optional().describe("Any CSS colors. null removes a color"),
     heading_font: z.string().optional().describe("A font from list_fonts, or any Google Fonts family (its files are stored here)"),
     body_font: z.string().optional(),
     heading_weight: z.number().int().min(100).max(900).optional(),
@@ -47,7 +47,7 @@ export function registerBrandTools({ user, agent, tool, assertCourse }: ToolCont
     imagery: z.string().max(2000).optional(),
     locks: z.array(z.enum(["colors", "typography", "shape", "mode", "motion", "logo"])).optional().describe("Owners only: parts courses can't override (people or AI)"),
   };
-  type KitFieldArgs = { name?: string; description?: string; colors?: { primary?: string; secondary?: string | null; accent?: string | null; neutral?: string | null }; heading_font?: string; body_font?: string; heading_weight?: number; shape?: "sharp" | "soft" | "round"; mode?: "light" | "dark"; motion?: "calm" | "crisp" | "playful" | "cinematic"; base?: string; logo_url?: string; logo_on_dark_url?: string; voice?: string; do?: string[]; dont?: string[]; imagery?: string; locks?: BrandKit["locks"] };
+  type KitFieldArgs = { name?: string; description?: string; colors?: { primary?: string; secondary?: string | null; accent?: string | null; neutral?: string | null; heading?: string | null }; heading_font?: string; body_font?: string; heading_weight?: number; shape?: "sharp" | "soft" | "round"; mode?: "light" | "dark"; motion?: "calm" | "crisp" | "playful" | "cinematic"; base?: string; logo_url?: string; logo_on_dark_url?: string; voice?: string; do?: string[]; dont?: string[]; imagery?: string; locks?: BrandKit["locks"] };
 
   /** Fold agent-supplied fields into a kit, sourcing fonts and logos as needed. */
   async function withFields(base: BrandKitInput, a: KitFieldArgs): Promise<BrandKit> {
@@ -56,7 +56,7 @@ export function registerBrandTools({ user, agent, tool, assertCourse }: ToolCont
     if (a.description !== undefined) kit.description = a.description;
     if (a.colors) {
       const { normalizeColor } = await import("@carmia/brand");
-      for (const k of ["primary", "secondary", "accent", "neutral"] as const) {
+      for (const k of ["primary", "secondary", "accent", "neutral", "heading"] as const) {
         const v = a.colors[k];
         if (v === undefined) continue;
         if (v === null) {

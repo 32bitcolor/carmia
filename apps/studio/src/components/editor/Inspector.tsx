@@ -325,6 +325,8 @@ export function Inspector({ block, theme, ops, onClose, lessons, banks = [], onO
               <PaddingControl side="Bottom" value={s.paddingBottom} onChange={(v) => ops.set(["style", "paddingBottom"], v)} />
               {!!contentSchema.properties?.heading && (
                 <>
+                  <p className="text-[12px] font-semibold text-ink-2">Heading</p>
+                  <Segmented label="Heading alignment" value={s.headingAlign ?? "start"} options={["start", "center", "end"] as const} onChange={(v) => ops.set(["style", "headingAlign"], v === "start" ? undefined : v)} />
                   <p className="text-[12px] font-semibold text-ink-2">Below the heading</p>
                   <Segmented label="Space below the heading" value={s.headingSpacing ?? "S"} options={["S", "M", "L"] as const} onChange={(v) => ops.set(["style", "headingSpacing"], v === "S" ? undefined : v)} />
                 </>

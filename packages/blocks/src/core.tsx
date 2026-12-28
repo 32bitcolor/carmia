@@ -703,6 +703,7 @@ export function Frame({
     "--cf-pb": pad(s.paddingBottom),
     ...(s.backgroundImage && s.overlayOpacity !== undefined && { "--cf-overlay": s.overlayOpacity }),
     ...(s.headingSpacing && s.headingSpacing !== "S" && { "--cf-heading-gap": s.headingSpacing === "M" ? "1.3em" : "2.1em" }),
+    ...(s.headingAlign && s.headingAlign !== "start" && { "--cf-heading-align": s.headingAlign }),
     ...(s.cornerRadius !== undefined && { "--cf-radius-sm": `${s.cornerRadius}px`, "--cf-radius-md": `${s.cornerRadius}px`, "--cf-radius-lg": `${s.cornerRadius}px` }),
     ...vars,
   } as CSSProperties;

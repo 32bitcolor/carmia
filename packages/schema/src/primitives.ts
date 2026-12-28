@@ -86,6 +86,7 @@ export const BlockStyle = z
     paddingTop: Padding.default("M"),
     paddingBottom: Padding.default("M"),
     headingSpacing: z.enum(["S", "M", "L"]).optional().describe("Space between the block's heading and its content (default S)"),
+    headingAlign: z.enum(["start", "center", "end"]).optional().describe("Where the block's heading sits: start (the default), center or end. Text in the body has its own alignment, per paragraph"),
     corners: z.enum(["theme", "square", "rounded"]).optional().describe("Corners of the block's images, videos and frames: the theme's, square, or rounded"),
     cornerRadius: z.number().int().min(0).max(100).optional().describe("Corners in exact pixels, instead of `corners`: a note, images, videos, frames and cards"),
     plainCards: z.boolean().optional().describe("Cards in this block (accordion rows, steps, flashcards, questions…) take the block's own background instead of a raised white one"),

@@ -28,7 +28,7 @@ A brand kit is your organization's theme plus its voice: colors, fonts, logo, sh
 
 Check the result against the preview and adjust it. The kit's sections are down the left; the preview shows a sample course in the real player, on a desktop, tablet or phone, in light or dark.
 
-- **Colors**: primary, secondary, accent and neutral; **Text on the primary color** (Auto, Light text or Dark text, like Rise's Contrast); and the **Brand palette**, extra named colors offered in every color picker of courses that use the kit.
+- **Colors**: primary, secondary, accent, neutral and **Headings** (the color of headings and titles; leave it empty for near-black); **Text on the primary color** (Auto, Light text or Dark text, like Rise's Contrast); and the **Brand palette**, extra named colors offered in every color picker of courses that use the kit.
 - **Fonts**: **Headings** and **Body text**, from your organization's [font library](/help/font-library) or 1,900+ open fonts, self-hosted.
 - **Logo**, **Style** (corners, motion, default appearance), **Voice** (guidance for writers and AI assistants) and **Settings**.
 

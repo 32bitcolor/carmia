@@ -203,3 +203,26 @@ describe("chart colors", () => {
     expect(series.slice(0, 3)).toEqual([t.palettes.primary[600], t.palettes.accent[600], t.palettes.secondary[600]]);
   });
 });
+
+describe("heading color", () => {
+  const COLORS = ["#002b49", "#41c8c3", "#ffd166", "#c00000", "#ffffff", "#000000", "#7c3aed"];
+  it("is readable on every background in both modes, and exact wherever it already reads", () => {
+    for (const headingColor of COLORS)
+      for (const mode of ["light", "dark"] as const) {
+        const t = resolveTheme({ mode, brand: { primary: "#0b5fff", headingColor } }, ["#f0fcfd", "#002b49"]);
+        for (const [name, v] of [...Object.entries(t.surfaces), ...Object.entries(t.custom)]) {
+          expect(contrast(v.fgHeading, v.bg), `${headingColor} ${mode} ${name}`).toBeGreaterThanOrEqual(4.5);
+          if (name !== "brand" && contrast(headingColor, v.bg) >= 4.5) expect(v.fgHeading).toBe(headingColor);
+          expect(contrast(v.fgStrong!, v.bg)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+  });
+  it("leaves bold words, and themes without one, as they were", () => {
+    const plain = resolveTheme({ brand: { primary: "#0b5fff" } });
+    const navy = resolveTheme({ brand: { primary: "#0b5fff", headingColor: "#002b49" } });
+    expect(navy.surfaces.page.fgStrong).toBe(plain.surfaces.page.fgHeading);
+    expect(plain.surfaces.page.fgStrong).toBeUndefined();
+    expect(themeToCss(plain)).not.toMatch(/fg-strong|undefined/);
+    expect(themeToCss(navy)).toContain("--cf-fg-heading:#002b49;--cf-fg-strong:");
+  });
+});

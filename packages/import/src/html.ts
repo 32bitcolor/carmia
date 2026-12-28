@@ -496,6 +496,31 @@ export function richText(html: string, r: Report, opts: { heading?: boolean } = 
   return { ...(heading && { heading }), body: parts.join("") };
 }
 
+/**
+ * A heading as its author set it: alignment, and the words with the colors, links and emphasis chosen for them. Its
+ * weight and its usual size stay the theme's.
+ */
+export function headingText(html: string, r: Report): { text: string; align?: "center" | "end" } {
+  const items = flow(parseDocument(html ?? "", { decodeEntities: true }).children);
+  let text = trimInline(items.map((e) => (typeof e === "string" ? esc(clean(e)) : inline(e.children, r, true))).join(" ").replace(/<br>/g, " ").replace(/\s+/g, " "))
+    .replace(/<\/?strong>/g, "")
+    .replace(/ style="([^"]*)"/g, (_, css: string) => {
+      const kept = css.split("; ").filter((d) => { const px = /^font-size: ([\d.]+)px$/.exec(d); return !px || Number(px[1]) < 24 || Number(px[1]) > 44; });
+      return kept.length ? ` style="${kept.join("; ")}"` : "";
+    })
+    .trim();
+  // A span with nothing left to say goes.
+  const open: boolean[] = [];
+  text = text.replace(/<(\/?)span\b[^>]*>/g, (tag, close: string) => {
+    if (!close) open.push(tag !== "<span>");
+    return (close ? open.pop() : open.at(-1)) ? tag : "";
+  });
+  if (!/<\w/.test(text)) text = plainText(html); // no formatting: plain words, not HTML
+  const first = items.find((e) => typeof e !== "string");
+  const align = first && typeof first !== "string" ? paragraphStyle(first.attribs.style).align : undefined;
+  return { text, ...(align === "center" && { align: "center" as const }), ...(align === "right" && { align: "end" as const }) };
+}
+
 /** Plain text from rich text (titles, labels). */
 export function plainText(html: string): string {
   return clean(parseDocument(html ?? "", { decodeEntities: true }).children.map(textOf).join(""));

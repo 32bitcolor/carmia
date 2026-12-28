@@ -38,6 +38,7 @@ export const ThemeSettings = z
         secondary: z.string().optional(),
         accent: z.string().optional(),
         neutral: z.string().optional().describe("A gray from the brand: its hue and tint color every neutral"),
+        headingColor: z.string().optional().describe("Color of headings and titles (default: near-black, or near-white on dark backgrounds). Adjusted where it wouldn't be readable; bold words and labels keep the usual color"),
         headingFont: z.string().optional(),
         bodyFont: z.string().optional(),
         headingFallback: FontFallback.optional(),

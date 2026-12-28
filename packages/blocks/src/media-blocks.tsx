@@ -174,10 +174,11 @@ export function ImageBlock({ block }: BlockProps<BlockOf<"image">>) {
   }
 
   const full = v === "full" || v === "banner";
+  const actual = v === "centered" && block.content.actualSize;
   return (
     <Frame block={block} width={full ? "full" : "text"} bleed={full}>
       <figure className="cf-figure">
-        <div className="cf-figure__frame" data-shape={v === "banner" ? undefined : block.content.shape}>
+        <div className="cf-figure__frame" data-shape={v === "banner" ? undefined : block.content.shape} data-actual={actual ? (image.width ? "sized" : "file") : undefined} style={actual && image.width ? { maxWidth: image.width } : undefined}>
           <Zoomable block={block}>
             <Img media={image} />
           </Zoomable>

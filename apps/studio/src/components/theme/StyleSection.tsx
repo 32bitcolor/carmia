@@ -61,7 +61,7 @@ export function StyleSection({ theme, kits, busy, locked, onKit, onPreset, canMa
     () =>
       kits.map((k) => {
         const [primary, secondary, accent, neutral] = k.colors ?? [];
-        return resolveTheme({ preset: "meridian", mode: k.mode, brand: { primary, secondary, accent, neutral, headingFont: k.heading?.family, bodyFont: k.body?.family, headingWeight: k.heading?.weight, headingFallback: k.heading?.fallback as never, bodyFallback: k.body?.fallback as never } });
+        return resolveTheme({ preset: "meridian", mode: k.mode, brand: { primary, secondary, accent, neutral, headingColor: k.headingColor, headingFont: k.heading?.family, bodyFont: k.body?.family, headingWeight: k.heading?.weight, headingFallback: k.heading?.fallback as never, bodyFallback: k.body?.fallback as never } });
       }),
     [kits],
   );

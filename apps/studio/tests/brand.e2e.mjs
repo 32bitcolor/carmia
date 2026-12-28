@@ -108,6 +108,23 @@ else {
   await call("update_brand_kit", { kit_id: an.id, locks: [] });
 }
 
+// The heading color: set it in the kit editor, apply the kit, and the course has it; an assistant can take it away.
+await page.goto(`${base}/brand/${an.id}`);
+const headings = page.getByRole("textbox", { name: "Headings hex" });
+await headings.fill("#002B49"); await headings.press("Enter");
+await page.frameLocator("iframe").locator(".cf-theme").first().waitFor();
+const seen = () => page.frameLocator("iframe").locator(".cf-theme").first().evaluate((el) => getComputedStyle(el).getPropertyValue("--cf-fg-heading").trim());
+for (let i = 0; i < 40 && (await seen()) !== "#002b49"; i++) await page.waitForTimeout(250);
+check((await seen()) === "#002b49", "the kit's preview shows the heading color");
+await page.screenshot({ path: `${out}/kit-heading-color.png` });
+await page.getByRole("button", { name: /^Save/ }).first().click();
+let kitNow;
+for (let i = 0; i < 40; i++) { kitNow = (await call("get_brand_kit", { kit_id: an.id })).data; if (kitNow.colors.heading) break; await page.waitForTimeout(250); }
+check(kitNow.colors.heading === "#002b49", "the kit editor saves the heading color");
+await call("apply_brand_kit", { course_id: course.id, kit_id: an.id });
+check((await call("get_course", { course_id: course.id, detail: "full" })).data.theme.brand.headingColor === "#002b49", "courses with the kit get its heading color");
+check(!(await call("update_brand_kit", { kit_id: an.id, colors: { heading: null } })).data.colors.heading, "an assistant can put headings back to automatic");
+
 // Claude skill export → re-import gives the same brand.
 const ctx2 = await (await browserType.launch()).newContext();
 const p2 = await ctx2.newPage();

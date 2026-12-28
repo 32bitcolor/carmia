@@ -11,6 +11,8 @@ export interface SurfaceTokens {
   bg: string;
   fg: string;
   fgHeading: string;
+  /** Bold words, labels and table headers, when headings have a color of their own (otherwise they share fgHeading). */
+  fgStrong?: string;
   fgMuted: string;
   /** Decorative lines: card edges, dividers. Too light to mark a control. */
   border: string;
@@ -139,6 +141,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     neutral: palette(neutralSrc, neutralTint),
   };
   const brandHex = toHex(primary);
+  const headingColor = brand.headingColor ? toHex(toOklch(brand.headingColor)) : undefined;
   const N = palettes.neutral;
   const P = palettes.primary;
 
@@ -159,7 +162,12 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
     const headSeed = dark ? toHex({ mode: "oklch", l: 0.985, c: 0.006, h: tint }) : toHex({ mode: "oklch", l: 0.2, c: 0.025, h: tint });
     const mutedSeed = dark ? toHex({ mode: "oklch", l: 0.76, c: 0.015, h: tint }) : toHex({ mode: "oklch", l: 0.48, c: 0.018, h: tint });
     const fg = track(`${name}.fg`, solve(fgSeed, bg, 7));
-    const fgHeading = track(`${name}.fgHeading`, solve(headSeed, bg, 7));
+    const strong = solve(headSeed, bg, 7);
+    // The brand's heading color: exactly where it reads, darkened where a light background needs it. On a dark
+    // background a color too dark to read gives way to the usual light heading, and so does the theme color's own band.
+    const own = headingColor && name !== "brand" ? headingColor : undefined;
+    const reads = !!own && contrast(own, bg) >= 4.5;
+    const fgHeading = track(`${name}.fgHeading`, !own ? strong : reads ? { hex: own, adjusted: false } : { hex: dark ? strong.hex : solve(own, bg, 4.5).hex, adjusted: true });
     const fgMuted = track(`${name}.fgMuted`, solve(mutedSeed, bg, 4.5));
     const accentHex = track(`${name}.accent`, solve(opts.accentSeed, bg, 4.5));
     const fill = opts.fill ?? accentHex;
@@ -175,6 +183,7 @@ export function resolveTheme(settings: Partial<ThemeSettings> = {}, backgrounds:
       bg,
       fg,
       fgHeading,
+      ...(headingColor && { fgStrong: strong.hex }),
       fgMuted,
       border: mix(bg, fg, dark ? 0.2 : 0.13),
       control: controlLine(bg, hover, fg),

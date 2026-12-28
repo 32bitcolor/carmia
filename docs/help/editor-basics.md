@@ -26,7 +26,7 @@ Click a block to select it. Its toolbar lets you drag it (grip), open its settin
 
 - **Layout** switches the block's design (for example a statement's *bold*, *rule*, *band* or *marker*) without losing content.
 - **Content** holds every field, including ones you can't type on the canvas (image alt text, quiz answers, links).
-- **Style** sets the background, width, spacing and the entrance animation. Spacing is a step (0, S, M, L, XL) or **Custom**: an exact number of pixels from 0 to 200 for the top and bottom. Blocks with a heading also have **Below the heading** (S, M or L) for the space between the heading and the content. For the background, pick one of the theme's surfaces or any **custom color**: text, links and buttons on it are adjusted automatically so they stay readable. A block can also have a **background image**, with the background color washed over it; **Color over the image** sets how strongly (below 70%, text can be hard to read, and **Check** says so).
+- **Style** sets the background, width, spacing and the entrance animation. Spacing is a step (0, S, M, L, XL) or **Custom**: an exact number of pixels from 0 to 200 for the top and bottom. Blocks with a heading can put it at the start, center or end. They also have **Below the heading** (S, M or L) for the space between the heading and the content. For the background, pick one of the theme's surfaces or any **custom color**: text, links and buttons on it are adjusted automatically so they stay readable. A block can also have a **background image**, with the background color washed over it; **Color over the image** sets how strongly (below 70%, text can be hard to read, and **Check** says so).
 
 ## Drag in images, video and audio
 

@@ -185,6 +185,7 @@ export function resolveDraft(d: Draft): Resolved {
       ...(inferred.secondary && { secondary: inferred.secondary.hex }),
       ...(inferred.accent && { accent: inferred.accent.hex }),
       ...(inferred.neutral && { neutral: inferred.neutral.hex }),
+      ...(inferred.heading && { heading: inferred.heading.hex }),
       palette: inferred.palette.map((p) => ({ ...p, value: normalizeColor(p.value)! })),
     },
     typography: { heading: font(fonts.heading, "heading"), body: font(fonts.body, "body") },

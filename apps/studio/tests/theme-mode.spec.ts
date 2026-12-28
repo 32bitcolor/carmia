@@ -57,6 +57,16 @@ test("Theme mode edits the course live and Discard changes puts it back", async 
   await expect(dlg.getByText(/passes WCAG AA/)).toBeVisible();
   await expect(dlg.getByRole("button", { name: "Discard changes" })).toBeEnabled();
 
+  // Headings take a color of their own, and go back to automatic.
+  const automatic = await playerVar(page, "--cf-fg-heading");
+  const heading = dlg.getByRole("textbox", { name: "Heading color hex" });
+  await heading.fill("#002B49");
+  await heading.press("Enter");
+  await expect.poll(() => playerVar(page, "--cf-fg-heading"), { timeout: 10_000 }).toBe("#002b49");
+  await axe(page, "heading color");
+  await dlg.getByRole("group", { name: "Heading color" }).getByRole("button", { name: "Use automatic" }).click();
+  await expect.poll(() => playerVar(page, "--cf-fg-heading"), { timeout: 10_000 }).toBe(automatic);
+
   // Fonts: a pairing changes the player's heading font.
   await sections.getByRole("button", { name: "Fonts" }).click();
   await axe(page, "fonts");

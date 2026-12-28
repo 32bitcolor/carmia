@@ -33,6 +33,7 @@ If the course uses a **locked** kit, the locked parts can't be changed here. An 
 
 - **Theme color**: pick one of the presets or set your own. It's used for buttons, brand bands and the menu's highlights.
 - **Accent color**: small touches of color. **Use automatic** picks one that goes with the theme color.
+- **Heading color**: headings and titles, in the course and on its cover. Bold words, menus and labels keep the usual text color. **Use automatic** goes back to near-black. On a dark background where your color couldn't be read, headings turn light.
 - **Text on the theme color** (Rise calls this *Contrast*): **Auto** chooses light or dark text for you. **Light text** or **Dark text** keeps that text color; if the theme color is too close to pass WCAG AA, Carmia adjusts the color slightly and tells you. The sample shows the contrast ratio.
 - **Appearance**: whether the course opens in **Light** or **Dark**. Learners can still switch.
 - **Brand colors**: the colors offered in every color picker in this course, one click away. A brand kit fills them from its palette; add or remove your own.

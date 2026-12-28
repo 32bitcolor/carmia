@@ -14,6 +14,7 @@ Pick blocks for what learners need to *do*, not for variety. A good lesson alter
 ## Block options worth knowing
 
 - **Text** has *Subheading* and *Subheading + paragraph* layouts for a smaller (H3) heading.
+- **Image → Centered** has a **Size**: **Fill the column**, or **Actual size**, which never enlarges the picture. Use it for badges, icons and small screenshots, which blur when stretched.
 - **Image → Image and text** has an **Image size**: small (about a third of the row), medium (half) or large (two thirds). On phones the image sits above the text.
 - **Process → Timeline** items take a **Date** ("1998", "Q3", "Step 1").
 - **Flashcards**: each side shows *Text*, *Image* (centered, with text) or *Full* (the picture fills the card), and the back can have its own image. **Card size** (small, medium or large) sets how big the cards are: smaller cards fit more to a row, and a row with fewer cards is centered. In the *Stack* layout it sets the card's width.

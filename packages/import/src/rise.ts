@@ -8,7 +8,7 @@
  */
 import { applyRiseSettings } from "./rise-settings.ts";
 import type { BlockInput, CODE_LANGUAGES, CourseInput } from "@carmia/schema";
-import { plainText, richText, tableFromHtml } from "./html.ts";
+import { headingText, plainText, richText, tableFromHtml } from "./html.ts";
 import { makeIds, Report } from "./types.ts";
 
 /* ---------------------------------------------------------------- extract */
@@ -219,6 +219,29 @@ function backgroundFor(settings: RiseBlock["settings"]): { surface: string; back
 interface ConvertOptions {
   /** Prefix for asset paths (Rise exports keep media under `assets/`). */
   assetBase?: string;
+}
+
+/**
+ * The color more than half of a course's headings were given: it becomes the course's own heading color, and comes off
+ * those headings, so a theme or brand kit can change them all. Headings in another color keep it.
+ */
+function sharedHeadingColor(lessons: { blocks?: BlockInput[] }[]): string | undefined {
+  const WHOLE = /^<span style="color: (#[0-9a-f]{6})((?:; [^"]*)?)">((?:(?!<\/?span\b).)*)<\/span>$/;
+  const headings = lessons.flatMap((l) => l.blocks ?? []).flatMap((b) => {
+    const content = b.type === "text" ? (b.content as { heading?: string } | undefined) : undefined;
+    return content?.heading ? [{ content, whole: WHOLE.exec(content.heading) }] : [];
+  });
+  const count = new Map<string, number>();
+  for (const { whole } of headings) if (whole) count.set(whole[1]!, (count.get(whole[1]!) ?? 0) + 1);
+  const [color, n] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [];
+  if (!color || !n || n < 2 || n * 2 <= headings.length) return undefined;
+  for (const { content, whole } of headings) {
+    if (whole?.[1] !== color) continue;
+    const rest = whole[2]!.slice(2);
+    const words = whole[3]!;
+    content.heading = rest ? `<span style="${rest}">${words}</span>` : /<\w/.test(words) ? words : plainText(words);
+  }
+  return color;
 }
 
 const VIDEO_HOST = /(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com)/i;
@@ -523,6 +546,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     const common = { id: id(), style: style(b) };
     const first = items[0];
     const out = (block: Record<string, unknown>) => [{ ...common, ...block } as BlockInput];
+    const aligned = (align?: "center" | "end") => (align ? { style: { ...common.style, headingAlign: align } } : {});
     const skip = (): BlockInput[] => {
       r.skip(`${b.type}${b.variant ? ` / ${b.variant}` : ""}`, "No Carmia equivalent yet");
       return [];
@@ -549,16 +573,19 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         }
         if (v.includes("column")) return out({ type: "text", variant: "columns", content: { columns: items.slice(0, 4).map((i) => rich(i.paragraph).body), ...((b.settings as { images?: boolean } | undefined)?.images === true && { columnImages: items.slice(0, 4).map((i) => { const image = media(i.media); return image ? { image } : {}; }) }) } });
         if (v === "heading" || v === "subheading") {
-          const heading = plainText(first?.heading ?? first?.paragraph ?? "");
-          return heading ? out({ type: "text", variant: v === "subheading" ? "subheading" : "heading", content: { heading } }) : [];
+          const heading = headingText(first?.heading ?? first?.paragraph ?? "", r);
+          return heading.text ? out({ type: "text", variant: v === "subheading" ? "subheading" : "heading", ...aligned(heading.align), content: { heading: heading.text } }) : [];
         }
-        const heading = first?.heading ? plainText(first.heading) : undefined;
+        // A plain paragraph can still hold the heading it had before its author changed the block's type. Rise never
+        // shows it.
+        const headed = v !== "paragraph" && first?.heading ? headingText(first.heading, r) : undefined;
+        const heading = headed?.text;
         const body = rich(first?.paragraph, !heading);
         const h = heading || body.heading;
         if (!h && !body.body) return [];
         // Rise's "Paragraph with subheading" keeps its smaller heading.
         const sub = v.includes("subheading");
-        return out({ type: "text", variant: h && body.body ? (sub ? "subheading-paragraph" : "heading-paragraph") : h ? (sub ? "subheading" : "heading") : "paragraph", content: { ...(h && { heading: h }), body: body.body } });
+        return out({ type: "text", variant: h && body.body ? (sub ? "subheading-paragraph" : "heading-paragraph") : h ? (sub ? "subheading" : "heading") : "paragraph", ...aligned(headed?.align), content: { ...(h && { heading: h }), body: body.body } });
       }
       case "statement": {
         if (v.includes("note")) return out({ type: "note", variant: "accent", content: { body: rich(first?.paragraph).body } });
@@ -607,7 +634,10 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
         }
         // Rise's "Image centered" is variant "hero"; "Banner" is a short full-width strip.
         const variant = v.includes("banner") ? "banner" : v.includes("full") ? "full" : "centered";
-        return out({ type: "image", variant, content: { image: img, zoom: b.settings?.zoomOnClick !== false, ...imageLink(first?.media), ...(caption && { caption }) } });
+        // Rise never enlarges a centered picture: one smaller than its column sits in the middle at its own size.
+        const column = b.settings?.mediaWidth === "2" ? 1200 : 760;
+        const small = variant === "centered" && !!img.width && img.width < column;
+        return out({ type: "image", variant, content: { image: img, ...(small && { actualSize: true }), zoom: b.settings?.zoomOnClick !== false, ...imageLink(first?.media), ...(caption && { caption }) } });
       }
       case "gallery":
         return gallery();
@@ -750,7 +780,7 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
           return { id: id(), title: plainText(i.title ?? "") || "Untitled", body: rich(i.description).body || "<p></p>", ...(m && { media: m, ...((v === "accordion" || v === "tabs") && imageAlign(i.media)) }), ...(clip && { video: clip }), ...(date && { date }) };
         });
         const zoom = b.settings?.zoomOnClick !== false;
-        if (v === "accordion") return out({ type: "accordion", content: { items: panels, zoom } });
+        if (v === "accordion") return out({ type: "accordion", variant: "cards", content: { items: panels, zoom } });
         if (v === "tabs" && panels.length >= 2) return out({ type: "tabs", content: { items: panels, zoom } });
         if ((v === "process" || v === "timeline") && panels.length >= 2) return out({ type: "process", variant: v === "timeline" ? "timeline" : "slides", content: { items: panels, zoom } });
         if (v.includes("flashcard") || fam === "flashcard")
@@ -1025,8 +1055,11 @@ export function convertRise(data: RiseData, opts: ConvertOptions = {}): { course
     .filter((f, i, all) => all.findIndex((x) => x.key === f.key) === i)
     .slice(0, 24)
     .map((f) => ({ family: f.name, src: `${base}lib/fonts/${f.key}`, weight: /^\d{3}$/.test(f.weight ?? "") ? f.weight! : "400", style: f.style === "italic" ? "italic" : "normal" }));
+  const headingColor = sharedHeadingColor(lessons as { blocks?: BlockInput[] }[]);
+  if (headingColor) r.note(`Most headings were ${headingColor}, so that's now the course's heading color. Change it in Theme, under Colors, or in a brand kit.`);
   const brand = {
     primary: t.colorAccent ?? c.color,
+    ...(headingColor && { headingColor }),
     // Rise's grays are pure grays (page #f5f5f5, text black): don't tint them toward the brand.
     neutral: "#808080",
     ...(heading[0] && { headingFont: heading[0].name }),

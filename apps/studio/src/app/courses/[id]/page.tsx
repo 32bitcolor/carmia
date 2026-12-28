@@ -35,6 +35,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
     id, name, version, isDefault,
     logo: (kit.logo.primary ?? kit.logo.mark ?? kit.logo.onDark)?.src,
     colors: [kit.colors.primary, kit.colors.secondary, kit.colors.accent, kit.colors.neutral].filter((c): c is string => !!c),
+    headingColor: kit.colors.heading,
     heading: { family: kit.typography.heading.family, weight: kit.typography.heading.weight, fallback: kit.typography.heading.fallback },
     body: { family: kit.typography.body.family, fallback: kit.typography.body.fallback },
     faces: [...kit.typography.heading.faces, ...kit.typography.body.faces].slice(0, 12),

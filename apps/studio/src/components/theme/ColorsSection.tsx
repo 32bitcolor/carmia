@@ -98,6 +98,22 @@ export function ColorsSection({ theme, tokens, at, locked, modeLocked }: { theme
       </fieldset>
 
       <fieldset disabled={locked} className="space-y-2 disabled:opacity-60">
+        <legend className="mb-2 text-[13px] font-bold">Heading color</legend>
+        <div className="flex items-center gap-2">
+          <Well label="Heading color" value={(theme.brand.headingColor ?? tokens.surfaces.page.fgHeading).toLowerCase()} onChange={(h) => at(["theme", "brand", "headingColor"], h)} />
+          <HexInput label="Heading color hex" value={theme.brand.headingColor} placeholder="Automatic" onCommit={(h) => at(["theme", "brand", "headingColor"], h)} />
+          {theme.brand.headingColor && (
+            <button type="button" className="text-[12px] text-ink-3 hover:text-ink" onClick={() => at(["theme", "brand", "headingColor"], undefined)}>
+              Use automatic
+            </button>
+          )}
+        </div>
+        <p className="text-[11.5px] leading-snug text-ink-3">
+          {tokens.adjustments.includes("page.fgHeading") && theme.brand.headingColor ? "Changed a little on the page so headings can be read." : "Headings and titles. Where a background would make it hard to read, Carmia adjusts it."}
+        </p>
+      </fieldset>
+
+      <fieldset disabled={locked} className="space-y-2 disabled:opacity-60">
         <legend className="mb-2 text-[13px] font-bold">Text on the theme color</legend>
         <Seg label="Contrast" value={theme.brand.contrast ?? "auto"} onChange={(v) => at(["theme", "brand", "contrast"], v === "auto" ? undefined : v)} options={[{ id: "auto", label: "Auto" }, { id: "light", label: "Light text" }, { id: "dark", label: "Dark text" }]} />
         <div className="flex items-center gap-3 rounded-lg border border-line p-2.5">

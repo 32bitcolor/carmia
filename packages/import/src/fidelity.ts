@@ -93,7 +93,9 @@ function check(data: RiseData, lesson: RiseData["course"]["lessons"][number], it
   const lessonOut = (course.lessons ?? [])[0] as { blocks?: unknown[]; quiz?: unknown } | undefined;
   const made = flatten(course.lessons);
   const hay = norm(made.text.join(" \u0001 "));
-  const want = texts(item);
+  // A plain paragraph's leftover heading never shows in Rise either.
+  const b = item as { type?: string; variant?: string; items?: { heading?: unknown }[] };
+  const want = texts(b.type === "text" && b.variant === "paragraph" ? { ...b, items: (b.items ?? []).map(({ heading: _old, ...rest }) => rest) } : item);
   const raw = norm(flattenRaw(course.lessons).join(" \u0001 "));
   const lostText = [...new Set(want)].filter((t) => !hay.includes(norm(t)) && !raw.includes(norm(t)));
   const it = item as { family?: string; variant?: string; items?: { background?: unknown }[] };

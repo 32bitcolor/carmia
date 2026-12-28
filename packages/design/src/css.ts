@@ -18,6 +18,7 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 
 function surfaceVars(t: SurfaceTokens): string {
   return Object.entries(t)
+    .filter(([, v]) => v !== undefined)
     .map(([k, v]) => `--cf-${kebab(k)}:${v};`)
     .join("");
 }

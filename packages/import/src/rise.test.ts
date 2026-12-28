@@ -345,7 +345,7 @@ describe("Rise layout variants (names as Rise stores them)", async () => {
   const r = await importFile("rise.zip", riseZip("xapi", riseInteractive));
   const b = Course.parse(r.course).lessons[1]!.blocks as { type: string; variant: string; content: Record<string, any> }[];
   it("statements, quotes, images, galleries and flashcard stacks", () => {
-    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["statement:shaded", "quote:on-image", "image:centered", "image:banner", "image:text-on-image", "gallery:carousel", "flashcards:stack", "accordion:default"]);
+    expect(b.map((x) => `${x.type}:${x.variant}`)).toEqual(["statement:shaded", "quote:on-image", "image:centered", "image:banner", "image:text-on-image", "gallery:carousel", "flashcards:stack", "accordion:cards"]);
     expect(b[1]!.content).toMatchObject({ name: "Jo Park", avatar: { src: "media:rise-lobby.jpg" }, image: { src: "media:rise-1_full.png" } });
     // Rise shows the words over the image as written: a bold first line stays a bold line.
     expect(b[4]!.content).toMatchObject({ body: "<p><strong>Over</strong></p><p>Text</p>" });
@@ -602,5 +602,51 @@ describe("Rise cover logo", () => {
   });
   it("leaves the logo out when Rise has none", () => {
     expect(Course.parse(convertRise(fixture as RiseData).course).cover.logo).toBeUndefined();
+  });
+});
+
+describe("a wrap-up lesson: badge, congratulations and takeaways", () => {
+  const NAVY = "rgb(0, 43, 73)";
+  const p = (html: string) => `<p style="text-align: center;">${html}</p>`;
+  const old = p(`<strong><span style="color: ${NAVY};">Congratulations! You&#39;ve&nbsp;</span></strong>`);
+  const heading = (id: string, html: string, variant = "heading") => ({ id, type: "text", family: "text", variant, settings: {}, items: [{ id: `${id}i`, heading: html }] });
+  const picture = (id: string, w: number, variant = "hero", settings = {}) => ({ id, type: "image", family: "image", variant, settings, items: [{ id: `${id}i`, caption: "", media: { image: { key: `rise/${id}.png`, dimensions: { originalWidth: w, originalHeight: w } } } }] });
+  const convert = (items: unknown[]) => {
+    const { course, report } = convertRise({ course: { id: "c", title: "C", lessons: [{ id: "l", title: "Takeaways", type: "blocks", items }] } } as never);
+    const parsed = Course.parse(course);
+    return { parsed, report, blocks: parsed.lessons[0]!.blocks as unknown as { type: string; variant: string; style: Record<string, unknown>; content: Record<string, unknown> }[] };
+  };
+
+  it("leaves out the heading a plain paragraph no longer shows, and keeps the words as they're set", () => {
+    const { blocks } = convert([{ id: "a", type: "text", family: "text", variant: "paragraph", settings: {}, items: [{ id: "ai", heading: old, paragraph: p('<span style="font-size: 20px;"><strong>Congratulations!</strong> You&#39;ve just completed</span>') }] }]);
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toMatchObject({ type: "text", variant: "paragraph" });
+    expect(blocks[0]!.content.heading).toBeUndefined();
+    expect(blocks[0]!.content.body).toBe('<p style="text-align: center"><span style="font-size: 20px"><strong>Congratulations!</strong> You\'ve just completed</span></p>');
+    // The variants that do show a heading keep it, with where it sits.
+    const both = convert([{ id: "a", type: "text", family: "text", variant: "heading paragraph", settings: {}, items: [{ id: "ai", heading: p("Shown"), paragraph: "<p>Body</p>" }] }]).blocks[0]!;
+    expect(both).toMatchObject({ variant: "heading-paragraph", content: { heading: "Shown", body: "<p>Body</p>" }, style: { headingAlign: "center" } });
+  });
+
+  it("headings keep their alignment, and plain ones stay plain words", () => {
+    const { blocks } = convert([heading("a", p("Q&amp;A: a &lt; b")), heading("b", '<p style="text-align: right">End</p>', "subheading"), heading("c", "<p>Start</p>")]);
+    expect(blocks.map((b) => [b.content.heading, b.style.headingAlign])).toEqual([["Q&A: a < b", "center"], ["End", "end"], ["Start", undefined]]);
+  });
+
+  it("a color most headings share becomes the course's heading color; another color stays on its heading", () => {
+    const navy = (t: string) => p(`<strong><span style="color: ${NAVY}; font-size: 36px;">${t}</span></strong>`);
+    const { parsed, blocks, report } = convert([heading("a", navy("One")), heading("b", navy("Q&amp;A")), heading("c", `<p><span style="font-size: 36px;"><span style="color: ${NAVY};">Three</span></span></p>`), heading("d", '<p><span style="color: #c00000">Careful</span></p>'), heading("e", "<p>Plain</p>")]);
+    expect(parsed.theme.brand.headingColor).toBe("#002b49");
+    expect(blocks.map((b) => b.content.heading)).toEqual(["One", "Q&A", "Three", '<span style="color: #c00000">Careful</span>', "Plain"]);
+    expect(report.notes?.join()).toContain("#002b49");
+    // Half isn't most: nothing changes for the others.
+    const half = convert([heading("a", navy("One")), heading("b", navy("Two")), heading("c", "<p>3</p>"), heading("d", "<p>4</p>")]);
+    expect(half.parsed.theme.brand.headingColor).toBeUndefined();
+    expect(half.blocks[0]!.content.heading).toBe('<span style="color: #002b49">One</span>');
+  });
+
+  it("a centered picture smaller than its column keeps its own size", () => {
+    const { blocks } = convert([picture("a", 200), picture("b", 1680), picture("c", 900, "hero", { mediaWidth: "2" }), picture("d", 200, "full")]);
+    expect(blocks.map((b) => b.content.actualSize)).toEqual([true, undefined, true, undefined]);
   });
 });

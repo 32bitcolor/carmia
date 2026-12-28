@@ -143,6 +143,7 @@ export const ImageBlock = block(
     imageSide: z.enum(["left", "right"]).default("left").describe("Image position for 'image-text'"),
     imageSize: z.enum(["small", "medium", "large"]).default("medium").describe("Image-text: how much of the width the image takes (small about a third, medium about half, large about two thirds)"),
     zoom: z.boolean().default(true).describe("Learners can click the image to see it full screen (centered, full, banner and image-text)"),
+    actualSize: z.boolean().optional().describe("Centered: show the picture no wider than its own pixels, in the middle, instead of filling the column. For badges, icons and small screenshots, which blur when enlarged"),
     link: ButtonAction.optional().describe("Clicking the image opens a web page, goes to a lesson or starts an email (instead of zooming)"),
     textAlign: z.enum(["center", "start"]).default("center").describe("Text-on-image: centered, or set on the left under a short rule (Rise's text overlay)"),
     overlay: z.number().min(0).max(0.9).optional().describe("Text-on-image: how dark the wash over the photo is (0 to 0.9; default 0.6)"),

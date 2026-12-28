@@ -27,6 +27,8 @@ interface InferredColors {
   secondary?: InferredColor;
   accent?: InferredColor;
   neutral?: InferredColor;
+  /** A color the source names for headings; near-black counts as the usual one and is left out. */
+  heading?: InferredColor;
   background?: InferredColor;
   /** Every distinct color, most important first, with a readable name. */
   palette: { name: string; value: string; role?: string }[];
@@ -71,6 +73,9 @@ const WORDS: Record<ColorRole, RegExp> = {
 };
 // Names that look like a role word but aren't ("on-primary" is text *on* the primary).
 const NOT_THE_COLOR = /\b(on|text-on|contrast|inverse|foreground-on|hover|active|pressed|disabled|muted|subtle|border|ring|shadow|outline)\b[- ]?(primary|brand|accent|secondary)?/;
+
+/** A token that names the color of headings ("color.brand.heading", "--heading"). */
+const HEADING = /\bheadings?\s*$/;
 
 const words = (s: string) =>
   s
@@ -117,7 +122,7 @@ function says(p: Pooled, role: ColorRole): number {
     const w = words(n);
     if (!WORDS[role].test(w) || (role !== "neutral" && NOT_THE_COLOR.test(w))) continue;
     // "brand.secondary" names the secondary color, not the primary.
-    if (role === "primary" && !/\bprimary\b/.test(w) && (WORDS.secondary.test(w) || WORDS.accent.test(w))) continue;
+    if (role === "primary" && !/\bprimary\b/.test(w) && (HEADING.test(w) || WORDS.secondary.test(w) || WORDS.accent.test(w))) continue;
     named = Math.max(named, role === "primary" && /\bprimary\b/.test(w) ? 2.5 : 2);
   }
   if (named) return named;
@@ -195,10 +200,13 @@ export function inferColors(cands: ColorCandidate[]): InferredColors {
     pick("neutral", midTone, midTone) ?? pick("neutral", tinted, (p) => tinted(p) && looks(p.hex).l < 0.75) ?? pick("neutral", (p) => looks(p.hex).c < 0.07 && !looks(p.hex).nearWhite, null);
   const background = pick("background", (p) => looks(p.hex).l > 0.85 || looks(p.hex).l < 0.25, null);
 
+  const named = cands.find((c) => c.name && HEADING.test(words(c.name)) && !NOT_THE_COLOR.test(words(c.name)) && normalizeColor(c.value) && looks(normalizeColor(c.value)!).chromatic);
+  const heading = named && { hex: normalizeColor(named.value)!, confidence: 0.88, reason: `named “${named.name}”` };
+
   const roleOf = new Map<string, string>();
   for (const [r, v] of Object.entries({ primary, secondary, accent, neutral, background })) if (v) roleOf.set(v.hex, r);
   const palette = pooled.slice(0, 24).map((p) => ({ name: label(p), value: p.hex, ...(roleOf.has(p.hex) && { role: roleOf.get(p.hex) }) }));
-  return { primary, secondary, accent, neutral, background, palette };
+  return { primary, secondary, accent, neutral, heading, background, palette };
 }
 
 /**

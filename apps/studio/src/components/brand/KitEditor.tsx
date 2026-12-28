@@ -11,12 +11,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chooseFontAction, confirmSiteFontAction, deleteKitAction, saveKitAction, setDefaultKitAction } from "@/app/brand/actions";
 import { fontName } from "../theme/FontSelect";
 
-type Role = "primary" | "secondary" | "accent" | "neutral";
+type Role = "primary" | "secondary" | "accent" | "neutral" | "heading";
 const ROLES: { id: Role; label: string; hint: string }[] = [
   { id: "primary", label: "Primary", hint: "Buttons, brand bands, highlights" },
   { id: "secondary", label: "Secondary", hint: "Supporting brand color" },
   { id: "accent", label: "Accent", hint: "Small pops of color" },
   { id: "neutral", label: "Neutral", hint: "Tints every gray" },
+  { id: "heading", label: "Headings", hint: "Headings and titles" },
 ];
 const LOCKS: { id: KitLock; label: string }[] = [
   { id: "colors", label: "Colors" },
@@ -211,7 +212,7 @@ export function KitEditor({ id, initial, version: v0, isDefault, canEdit, isOwne
                   key={r.id}
                   role={r}
                   value={kit.colors[r.id]}
-                  check={lowConfidence(r.id)}
+                  check={r.id !== "heading" && lowConfidence(r.id) /* "heading" there is the font */}
                   disabled={!canEdit}
                   onChange={(hex) => update((k) => ({ ...k, colors: { ...k.colors, [r.id]: hex } }))}
                   onRemove={r.id === "primary" ? undefined : () => update((k) => ({ ...k, colors: { ...k.colors, [r.id]: undefined } }))}

@@ -286,3 +286,27 @@ describe("kit swatches", async () => {
     expect(theme.brand.contrast).toBe("light");
   });
 });
+
+describe("a kit's heading color", async () => {
+  it("survives an export and import, without taking another color's role", async () => {
+    const [{ parseTokens }, { resolveDraft }] = [await import("./tokens.ts"), await import("./draft.ts")];
+    const again = (colors: { primary: string; secondary?: string; heading?: string }) => resolveDraft(parseTokens(JSON.stringify(toDTCG(BrandKit.parse({ name: "Acme", colors }))))).kit.colors;
+    const roles = ({ primary, secondary, accent, neutral, heading }: BrandKit["colors"]) => ({ primary, secondary, accent, neutral, heading });
+    for (const colors of [{ primary: "#41c8c3", secondary: "#7c3aed" }, { primary: "#002b49" }]) {
+      expect(again(colors).heading).toBeUndefined(); // near-black headings stay automatic
+      expect(roles(again({ ...colors, heading: "#002b49" }))).toEqual({ ...roles(again(colors)), heading: "#002b49" });
+    }
+  });
+  const { kitSwatches, kitToTheme, lockViolations, contrastReport } = await import("./apply.ts");
+  const { toTailwind } = await import("./export.ts");
+  it("reaches courses, color pickers and exports, and is held by the colors lock", () => {
+    const kit = BrandKit.parse({ name: "Acme", colors: { primary: "#41c8c3", heading: "#002b49" }, locks: ["colors"] });
+    const theme = kitToTheme(kit, { id: "k", version: 1 });
+    expect(theme.brand.headingColor).toBe("#002b49");
+    expect(kitSwatches(kit)).toContain("#002b49");
+    expect(contrastReport(kit).pass).toBe(true);
+    expect(toTailwind(kit)).toContain("--color-heading: #002b49;");
+    expect(lockViolations(theme, { brand: { headingColor: "#ff0000" } }).join()).toContain("headingColor");
+    expect(kitToTheme(BrandKit.parse({ name: "A", colors: { primary: "#41c8c3" } }), { id: "k", version: 1 }).brand).not.toHaveProperty("headingColor");
+  });
+});

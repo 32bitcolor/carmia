@@ -28,7 +28,7 @@ export const PANEL_META: Partial<Record<BlockType, PanelMeta>> = {
       { id: "hero", label: "Hero", hint: "Full screen, with a headline" },
       { id: "text-on-image", label: "Text on picture", hint: "Words over a darkened photo" },
     ],
-    covers: ["image", "caption", "heading", "body", "imageSide", "imageSize", "zoom", "link", "textAlign", "overlay", "shape", "overlayColor"],
+    covers: ["image", "caption", "heading", "body", "imageSide", "imageSize", "actualSize", "zoom", "link", "textAlign", "overlay", "shape", "overlayColor"],
   },
   process: {
     layouts: [

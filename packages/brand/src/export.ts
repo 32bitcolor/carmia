@@ -24,6 +24,7 @@ export function toDTCG(kit: BrandKit): Record<string, unknown> {
         ...(kit.colors.secondary && { secondary: color(kit.colors.secondary) }),
         ...(kit.colors.accent && { accent: color(kit.colors.accent) }),
         ...(kit.colors.neutral && { neutral: color(kit.colors.neutral) }),
+        ...(kit.colors.heading && { heading: color(kit.colors.heading) }),
       },
       palette: Object.fromEntries(Object.entries(t.palettes).map(([k, p]) => [k, scale(p)])),
       text: { default: color(t.surfaces.page.fg), heading: color(t.surfaces.page.fgHeading), muted: color(t.surfaces.page.fgMuted), link: color(t.surfaces.page.accent) },
@@ -55,6 +56,7 @@ export function toTailwind(kit: BrandKit): string {
   lines.push(`  --color-primary: ${kit.colors.primary};`);
   if (kit.colors.secondary) lines.push(`  --color-secondary: ${kit.colors.secondary};`);
   if (kit.colors.accent) lines.push(`  --color-accent: ${kit.colors.accent};`);
+  if (kit.colors.heading) lines.push(`  --color-heading: ${t.surfaces.page.fgHeading};`);
   lines.push(`  --color-link: ${t.surfaces.page.accent};`, `  --color-ink: ${t.surfaces.page.fg};`, `  --color-ink-muted: ${t.surfaces.page.fgMuted};`);
   lines.push(`  --font-heading: "${kit.typography.heading.family}", ${FALLBACKS[kit.typography.heading.fallback]};`, `  --font-sans: "${kit.typography.body.family}", ${FALLBACKS[kit.typography.body.fallback]};`);
   lines.push(`  --radius-sm: ${t.radius.sm}px;`, `  --radius-md: ${t.radius.md}px;`, `  --radius-lg: ${t.radius.lg}px;`);
@@ -83,7 +85,7 @@ export function toSkillMarkdown(kit: BrandKit, files: { logos: { path: string; k
     swatch("Page background", t.surfaces.page.bg, "Default page"),
     swatch("Text on primary", t.surfaces.brand.fg, "Text placed on the primary color"),
   ].filter(Boolean);
-  const extra = kit.colors.palette.filter((c) => ![kit.colors.primary, kit.colors.secondary, kit.colors.accent, kit.colors.neutral].includes(c.value)).slice(0, 12);
+  const extra = kit.colors.palette.filter((c) => ![kit.colors.primary, kit.colors.secondary, kit.colors.accent, kit.colors.neutral, kit.colors.heading].includes(c.value)).slice(0, 12);
   const font = (f: BrandKit["typography"]["heading"], role: string) =>
     `- **${role}:** ${f.family.replace(/ Variable$/, "")}${role === "Headings" && f.weight ? ` (weight ${f.weight})` : ""}, falling back to ${f.fallback === "serif" ? "Georgia, serif" : f.fallback === "mono" ? "a monospace font" : "Arial / system sans-serif"}.${f.intended ? ` (The brand's own typeface is ${f.intended}; use it instead where it's installed and licensed.)` : ""}`;
   const fontFiles = files.fonts.length ? `\nFont files are in \`fonts/\`:\n${bullet(files.fonts.map((f) => `\`${f.path}\` (${f.family} ${f.weight}${f.style === "italic" ? " italic" : ""})`))}\n` : "";

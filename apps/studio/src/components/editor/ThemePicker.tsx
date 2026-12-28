@@ -16,6 +16,8 @@ export interface KitOption {
   logo?: string;
   /** Primary, secondary, accent, neutral (those it has). */
   colors?: string[];
+  /** Color of headings and titles, if the kit has one. */
+  headingColor?: string;
   heading?: { family: string; weight?: number; fallback: string };
   body?: { family: string; fallback: string };
   /** Font files of the kit's heading and body fonts (to draw its card in them). */
