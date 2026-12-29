@@ -51,6 +51,7 @@ test("Theme mode edits the course live and Discard changes puts it back", async 
   await sections.getByRole("button", { name: "Colors" }).click();
   await axe(page, "colors");
   const before = await playerVar(page, "--cf-font-heading");
+  const accent = await playerVar(page, "--cf-accent");
   await dlg.getByRole("radiogroup", { name: "Theme color" }).getByRole("radio", { name: "Ruby" }).click();
   await expect(dlg.getByRole("radiogroup", { name: "Theme color" }).getByRole("radio", { name: "Ruby" })).toHaveAttribute("aria-checked", "true");
   await dlg.getByRole("radiogroup", { name: "Contrast" }).getByRole("radio", { name: "Light text" }).click();
@@ -58,6 +59,8 @@ test("Theme mode edits the course live and Discard changes puts it back", async 
   await expect(dlg.getByRole("button", { name: "Discard changes" })).toBeEnabled();
 
   // Headings take a color of their own, and go back to automatic.
+  // Automatic can be tinted towards the theme color: wait until the preview has Ruby.
+  await expect.poll(() => playerVar(page, "--cf-accent"), { timeout: 10_000 }).not.toBe(accent);
   const automatic = await playerVar(page, "--cf-fg-heading");
   const heading = dlg.getByRole("textbox", { name: "Heading color hex" });
   await heading.fill("#002B49");
