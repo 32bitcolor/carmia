@@ -254,8 +254,9 @@ export function Sidebar({ active, collapsed: initial, user, org, orgs = [], orgI
           <span className="truncate text-[15px] font-bold tracking-tight">{org.name}</span>
         </Link>
       </header>
+      {/* Above the import card (z-40), which on a phone would cover the bottom of the menu. */}
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <button type="button" aria-label="Close menu" tabIndex={-1} className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
           <div ref={drawer} id="cf-drawer" role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-panel shadow-xl">
             {nav(false, true)}

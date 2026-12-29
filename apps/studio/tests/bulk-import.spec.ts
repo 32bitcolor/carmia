@@ -194,6 +194,13 @@ test("bulk import: live panel, warnings and errors, retry, cancel, open all", as
   const box = await panel.boundingBox();
   expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true);
   expect(await axe(page, "section[aria-labelledby]"), "axe: panel on a phone").toEqual([]);
+  // The menu opens over the panel, so its last items can be used.
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await menu.getByRole("switch", { name: "Dark mode" }).click({ trial: true });
+  await menu.getByRole("link", { name: "Help" }).click({ trial: true });
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
 
   // Dismiss: gone, and still gone after a reload.
   await page.setViewportSize({ width: 1600, height: 1000 });
