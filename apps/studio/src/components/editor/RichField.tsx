@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { withoutPastedLanguages } from "@/lib/pasted-languages";
 import { FormatToolbar, type Panel } from "./FormatToolbar";
 import { awaitsCaret, onItemKey, takeCaret, type ItemKeys } from "./item-keys";
+import { KeepCaret } from "./keep-caret";
 import { PhraseLanguage } from "./phrase-language";
 import { useRichRefs } from "./rich-refs";
 import { InlineMath, Letters, LinkOpensIn, Paragraphs, stored, Subscript, Superscript, withoutPastedLook } from "./text-format";
@@ -83,6 +84,7 @@ export function RichField({ html: given, onChange, className, placeholder, compa
         link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: null }, isAllowedUri: (url, ctx) => /^#(term|fn|lesson):[\w-]+$/.test(url) || ctx.defaultValidate(url) },
       }),
       Highlight,
+      KeepCaret,
       PhraseLanguage,
       Letters,
       LinkOpensIn,

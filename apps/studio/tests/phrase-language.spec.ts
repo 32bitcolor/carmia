@@ -64,6 +64,52 @@ test("an author marks a phrase's language", async ({ page }) => {
   await expect.poll(body).toContain("We wish you bon appetit!");
 });
 
+// The editor library puts the selection back 20 ms after a focus. On a busy page that came just after End had moved the
+// caret, and the "!" replaced the selected words. Here it always comes then.
+test("a key pressed right after Escape moves the caret, however busy the page is", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { hold: boolean; ran: number; setTimeout: unknown };
+    w.hold = false;
+    w.ran = 0;
+    const held: (() => void)[] = [];
+    const later = window.setTimeout.bind(window);
+    w.setTimeout = (f: () => void, ms?: number, ...rest: unknown[]) => (w.hold && ms === 20 ? (held.push(f), 0) : later(f, ms, ...rest));
+    let end = false;
+    document.addEventListener("keydown", (e) => (end = e.key === "End"), true);
+    document.addEventListener("selectionchange", () => {
+      if (!end) return;
+      end = false;
+      for (const f of held.splice(0)) (w.ran++, f());
+    }, true);
+  });
+  await signIn(page);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "New course" }).click();
+  await page.fill("#title", `Caret ${Date.now().toString(36)}`);
+  await page.locator("label:has(input[name=template][value=blank])").click();
+  await page.click("button:has-text('Create course')");
+  await page.waitForURL(/\/courses\//);
+  await page.waitForSelector(".ed-block");
+  await page.waitForLoadState("networkidle");
+  const field = page.locator(".ed-block .cf-rich-edit").first();
+  await field.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("We wish you bon appetit");
+  await page.waitForTimeout(150);
+  for (let i = 0; i < "bon appetit".length; i++) await page.keyboard.press("Shift+ArrowLeft", { delay: 15 });
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  const panel = page.getByRole("group", { name: "Language of the phrase" });
+  await expect(panel.getByRole("searchbox")).toBeFocused();
+  await page.evaluate(() => void ((window as unknown as { hold: boolean }).hold = true));
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await page.keyboard.press("End");
+  // The library's own timer did run, at that moment.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { ran: number }).ran)).toBeGreaterThan(1);
+  await page.keyboard.type("!");
+  await expect(field).toHaveText("We wish you bon appetit!");
+});
+
 test("an author marks words in a heading and a lesson title, and sees them listed", async ({ page }) => {
   await signIn(page);
   await page.waitForLoadState("networkidle");
